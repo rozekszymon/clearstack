@@ -114,6 +114,10 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 - Large maps shrink to fit; zoom with the wheel, drag to pan, double click the background to reset.
 - Questions about live systems ("why is this dead-letter queue growing") need tools the agent does not have yet.
 
+## Used by
+
+- **Kresy Mroku** (Slavic Monster), a Unity RTS: the whole game as one map (monsters, powers, effects with films, buildings, levels, refs, bugs, skills, tokens), with the repo's own Claude Code in the chat. Its extractors are the worked example of `init/INIT_PROMPT.md`.
+
 ## Credits
 
 The idea of a structural view you review instead of a code diff comes from [GitHub Next Projections](https://github.com/githubnext/projections). ClearMap shares no code with it and does not need it.
