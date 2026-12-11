@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks (pinned, checksum verified)
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks dir --no-banner --redact .
+          /tmp/gitleaks git --no-banner --redact .
+      - name: Actions pinned to commit SHAs
+        run: |
+          if grep -rhoE 'uses:[[:space:]]*[^ #]+' .github/workflows | sed -E 's/uses:[[:space:]]*//' | grep -vE '^\./' | grep -vE '@[0-9a-f]{40}$'; then
+            echo "Pin every action to a full commit SHA." >&2; exit 1
+          fi
+
+  clear-explorer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clear-explorer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build ClearExplorer.slnx -warnaserror
+      - run: dotnet test --solution ClearExplorer.slnx
+
+  clear-map:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clear-map
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --check server.mjs
+      - run: npm audit --omit=dev --audit-level=high
