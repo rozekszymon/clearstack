@@ -9,5 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - ClearMap 0.1 (MVP): a structural map of a repository with a coding agent next to it; changes are made on a
   session branch and reviewed as a before/after map. See [clear-map/README.md](clear-map/README.md).
+- ClearMap: dense maps laid out with ELK (layered, orthogonal routes) and focus on hover or selection; a view-only
+  mode, a comparator of two commits, `--export` of the whole map as one static page, and notes with files on an
+  element, saved to the repo's inbox. elkjs (EPL-2.0) is listed in `clear-map/THIRD-PARTY-NOTICES.md`.
 - ClearExplorer 0.5: desktop app for Windows (`ClearExplorer.exe`, one self-contained file) and macOS
   (`ClearExplorer.app`), next to the `dotnet tool`. See [clear-explorer/CHANGELOG.md](clear-explorer/CHANGELOG.md).

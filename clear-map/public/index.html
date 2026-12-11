@@ -532,7 +532,7 @@ async function saveServer(payload) {
 let inboxHandle = null;
 async function saveStatic(e, payload, files) {
   if (!window.showDirectoryPicker) throw new Error('Chrome / Edge');
-  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'kresy-inbox' }); }
+  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'clearmap-inbox' }); }
   const cfg = STATIC.inbox, special = (cfg.kinds ?? {})[e.kind];
   const key = special ? e.id.slice(e.id.indexOf(':') + 1) : e.id;
   const d = new Date(), p = (n) => String(n).padStart(2, '0');

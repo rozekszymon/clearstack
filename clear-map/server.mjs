@@ -349,7 +349,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] })
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  // An element of an inbox kind (the effects of a game) keeps that kind, so the existing inbox flow handles it.
+  // An element of an inbox kind (e.g. the effects of a game) keeps that kind, so the existing inbox flow handles it.
   const special = (cfg.kinds ?? {})[entity.kind];
   const key = special ? entity.id.slice(entity.id.indexOf(':') + 1) : entity.id;
   const folder = path.join(inboxRoot(), `${stamp}_${special?.folder ?? 'mapa'}_${slug(key)}`);
@@ -361,7 +361,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] })
     names.push(name);
   }
   const lines = [
-    `rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
+    `rodzaj: ${special?.kind ?? cfg.defaultKind ?? 'Note from the map (ClearMap)'}`,
     `dotyczy: ${key} ${entity.label}`,
     `element mapy: ${entity.id}`,
     `kiedy: ${now.toLocaleString('pl-PL')}`,
@@ -391,6 +391,7 @@ async function writeComparePage() {
     .replace('__TOKEN__', '')
     .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
       .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7) }).replace(/</g, '\\u003c')};`);
+  mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);
