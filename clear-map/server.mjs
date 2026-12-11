@@ -18,6 +18,9 @@ const { values: args } = parseArgs({
     model: { type: 'string', default: process.env.CLEARMAP_MODEL || 'claude-opus-5-5' },
     // View only: no chat, no branch, works on a dirty tree (the map, filters, details and the commit comparator).
     view: { type: 'boolean', default: false },
+    // Full agent: the repo's own Claude Code (CLAUDE.md, skills, MCP servers), commands allowed; every command,
+    // MCP call and web request is shown in the chat and waits for Approve or Deny.
+    full: { type: 'boolean', default: false },
     // Static picture of a diff between two commits, for a PR: --compare A..B --out map.html
     compare: { type: 'string' },
     // Static page of the whole map as it is now (no server needed): --export map.html
@@ -143,6 +146,16 @@ const SYSTEM = `You work inside ClearMap, a local tool that shows a map (a struc
 - You have file tools only. Never try to commit, push or run commands: the person approves or rejects your change in the tool, which commits it on a session branch.
 - When you are done, say in two to four plain sentences what changed on the map (which elements appear, disappear or get rewired), in the person's language. No headings, no tables.`;
 
+const SYSTEM_FULL = `You work inside ClearMap, a local tool that shows a map of this repository next to this chat; the person works from the map and pastes notes, prompts and pictures here. You are the repo's own Claude Code: follow its CLAUDE.md, use its skills, do the whole job (read, edit, run scripts and tests, use the MCP servers), not only the files.
+- Commands, MCP calls and web requests run after the person approves each one in the chat; say in one short line before it why you need it.
+- Do not commit or push yourself: the person approves or rejects the change in the tool, which commits it on a session branch.
+- Answer in the person's language, plainly. When a change is done, say in two to four sentences what changed in the game and on the map.`;
+
+// Questions waiting for the person (full mode): id -> resolve(boolean).
+const asks = new Map();
+let askSeq = 0, allowAll = false;
+const AUTO = new Set(['Read', 'Glob', 'Grep', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'TodoWrite', 'Skill', 'ToolSearch']);
+
 function toolLine(block) {
   const input = block.input ?? {};
   const target = input.file_path || input.path || input.pattern || '';
@@ -170,10 +183,25 @@ async function chat(text, selectedId, send) {
       model: state.model,
       resume: state.sessionId ?? undefined,
       permissionMode: 'acceptEdits',
-      allowedTools: ['Read', 'Glob', 'Grep', 'Edit', 'Write'],
-      disallowedTools: ['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'NotebookEdit'],
-      settingSources: ['project'],
-      systemPrompt: { type: 'preset', preset: 'claude_code', append: [SYSTEM, ...(state.map.agent ?? [])].join('\n') },
+      ...(args.full ? {
+        allowedTools: [...AUTO],
+        disallowedTools: ['Agent', 'Task'],
+        settingSources: ['user', 'project', 'local'],
+        canUseTool: async (name, input) => {
+          if (AUTO.has(name) || allowAll) return { behavior: 'allow', updatedInput: input };
+          const id = String(++askSeq);
+          const detail = input.command ?? input.url ?? input.query ?? JSON.stringify(input).slice(0, 400);
+          send({ type: 'ask', id, name, detail: String(detail).slice(0, 2000), why: input.description ?? '' });
+          const ok = await new Promise((resolve) => asks.set(id, resolve));
+          asks.delete(id);
+          return ok ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The person denied this step in ClearMap.' };
+        },
+      } : {
+        allowedTools: ['Read', 'Glob', 'Grep', 'Edit', 'Write'],
+        disallowedTools: ['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'NotebookEdit'],
+        settingSources: ['project'],
+      }),
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: [args.full ? SYSTEM_FULL : SYSTEM, ...(state.map.agent ?? [])].join('\n') },
       includePartialMessages: true,
       abortController: abort,
       env,
@@ -191,7 +219,10 @@ async function chat(text, selectedId, send) {
       }
     } else if (message.type === 'result') {
       if (message.subtype !== 'success') send({ type: 'error', text: `The agent stopped: ${message.subtype}` });
-      send({ type: 'usage', seconds: Math.round((message.duration_ms ?? 0) / 1000), turns: message.num_turns });
+      const u = message.usage ?? {};
+      send({ type: 'usage', seconds: Math.round((message.duration_ms ?? 0) / 1000), turns: message.num_turns,
+        tokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.output_tokens ?? 0),
+        fresh: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0), cost: message.total_cost_usd ?? null });
     }
   }
 }
@@ -216,7 +247,7 @@ const routes = {
   'GET /api/state': async (req, res) => json(res, 200, {
     repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
     branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
-    view: args.view, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null,
+    view: args.view, full: args.full, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null,
   }),
   'GET /api/commits': async (req, res) => {
     const out = await git('log', '-40', '--format=%h%x09%cs%x09%s');
@@ -271,7 +302,13 @@ const routes = {
     await redraw();
     json(res, 200, { folder, ...mapPayload() });
   },
-  'POST /api/stop': async (req, res) => { abort?.abort(); json(res, 200, {}); },
+  'POST /api/permission': async (req, res) => {
+    const { id, allow, always } = await readBody(req);
+    if (always) allowAll = true;
+    asks.get(String(id))?.(!!allow);
+    json(res, 200, {});
+  },
+  'POST /api/stop': async (req, res) => { abort?.abort(); for (const r of asks.values()) r(false); json(res, 200, {}); },
   'POST /api/approve': async (req, res) => {
     const { message } = await readBody(req);
     const { files } = await pending();
@@ -328,7 +365,10 @@ function serveFile(url, res) {
   const wanted = url.searchParams.get('path') ?? '';
   // Inbox files live in the main working tree, also when ClearMap runs in a separate worktree.
   const inbox = state.map.inbox ? inboxRoot() : null;
-  const base = inbox && wanted.startsWith(`${state.map.inbox.dir}/`) ? path.dirname(inbox) : repo;
+  // Inbox files and other local-only folders (not in git) live in the main working tree, also when ClearMap runs
+  // in a separate worktree.
+  const local = mainTree && mainTree !== repo && !existsSync(path.resolve(repo, wanted));
+  const base = (inbox && wanted.startsWith(`${state.map.inbox.dir}/`)) || local ? (mainTree ?? repo) : repo;
   const file = path.resolve(base, wanted);
   const type = TYPES[path.extname(file).toLowerCase()];
   if (!file.startsWith(base + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) return json(res, 404, { error: 'No such file' });
@@ -349,7 +389,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] })
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  // An element of an inbox kind (e.g. the effects of a game) keeps that kind, so the existing inbox flow handles it.
+  // An element of an inbox kind (the effects of a game) keeps that kind, so the existing inbox flow handles it.
   const special = (cfg.kinds ?? {})[entity.kind];
   const key = special ? entity.id.slice(entity.id.indexOf(':') + 1) : entity.id;
   const folder = path.join(inboxRoot(), `${stamp}_${special?.folder ?? 'mapa'}_${slug(key)}`);
@@ -361,7 +401,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] })
     names.push(name);
   }
   const lines = [
-    `rodzaj: ${special?.kind ?? cfg.defaultKind ?? 'Note from the map (ClearMap)'}`,
+    `rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
     `dotyczy: ${key} ${entity.label}`,
     `element mapy: ${entity.id}`,
     `kiedy: ${now.toLocaleString('pl-PL')}`,
@@ -391,7 +431,6 @@ async function writeComparePage() {
     .replace('__TOKEN__', '')
     .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
       .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7) }).replace(/</g, '\\u003c')};`);
-  mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);

@@ -44,7 +44,6 @@ Then open http://127.0.0.1:4780/.
 | `--model` | `claude-opus-5-5` (or `CLEARMAP_MODEL`) | model for the agent; also switchable in the header |
 | `--view` | off | look only: no chat, no branch, works on a dirty tree (filters, details, comparator) |
 | `--compare A..B --out f.html` | | write a self-contained page with the map diff of two commits (for a PR) and exit |
-| `--export out.html` | | write the whole current map as a self-contained static page and exit |
 
 ## Define a map
 
@@ -85,7 +84,7 @@ The map definition may add:
 - `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts).
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
 
-A working example with all of it is the map of a game repo: characters, effects, levels and the files behind them.
+A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 
 ## How it works
 
@@ -120,17 +119,9 @@ pictures and films (drop, paste or pick) and, for effects, a verdict. Saving wri
 through the browser's folder picker (Chrome, Edge). The map's command reads the entries back, so every element shows its
 notes, pictures, the agent's reply (`odpowiedz.txt`) and whether it is done (`zrobione.txt`).
 
-## Dense maps
+## Full agent (`--full`)
 
-Maps with many links are laid out with the ELK layered algorithm ([Sugiyama style](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html),
-through [elkjs](https://github.com/kieler/elkjs)): layers left to right, orthogonal routes, edges to the same target merged,
-crossings minimised. Edges are drawn as rounded polylines. When the ELK result would be too small to read on the
-screen, ClearMap falls back to its own wrapped column layout.
-
-Hovering or selecting an element keeps it, its neighbours and their links lit and fades the rest. Above 40 links the
-labels are hidden until you focus; above 90 the lines themselves are drawn faint until you focus.
-
-## Third-party software
-
-ClearMap itself is MIT. It ships a copy of elkjs (`public/vendor/elk.bundled.js`), which is licensed under the
-Eclipse Public License 2.0; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+`--full` turns the chat into the repository's own Claude Code: it loads the user, project and local settings (CLAUDE.md,
+skills, MCP servers) and may run commands. Reading and editing files and using skills run on their own; every command,
+MCP call or web request is shown in the chat with Allow, Allow all from now on and Deny. A note on an element has
+„Send to the agent now”, which sends the note, the prompt and the pictures (saved to the inbox first) straight to the chat.

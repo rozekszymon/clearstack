@@ -122,6 +122,10 @@
   .noteform .row2 { display: flex; gap: 6px; align-items: center; }
   .noteform select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: 13px var(--sans); }
   .noteform button.save { background: var(--violet); color: var(--text); border: 0; border-radius: 8px; padding: 7px 14px; font: 600 13px var(--sans); cursor: pointer; margin-left: auto; }
+  .ask { border: 1px solid var(--orange); border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
+  .ask b { color: var(--orange); font-weight: 600; } .ask pre { white-space: pre-wrap; word-break: break-all; font: 12px var(--mono); margin: 6px 0; max-height: 160px; overflow: auto; }
+  .ask button { border: 1px solid var(--line); background: none; color: var(--text); border-radius: 8px; padding: 5px 10px; font: 600 12px var(--sans); cursor: pointer; }
+  .ask button.save { background: var(--violet); border-color: var(--violet); }
   #log { overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
   #log > * { flex-shrink: 0; }
   .hint { color: var(--muted); }
@@ -212,12 +216,14 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, filters and the comparator work; to chat, start ClearMap in a clean worktree without --view.',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now',
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, filtry i porównanie działają; czat działa, gdy ClearMap startuje w czystym worktree bez --view.',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz',
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -381,7 +387,7 @@ function showDetails() {
   box.append(chip, el('h2', '', e.label));
   if (e.detail) box.append(el('p', '', e.detail));
   const films = e.media ?? [];
-  const media = ['effect', 'monster power', 'level'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
+  const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
   if (media.length && fileUrl(media[0])) {
     const m = el('div', 'media');
     box.append(m);
@@ -505,6 +511,25 @@ function notesBox(e) {
   const status = el('span', 'note');
   const save = el('button', 'save', T.save); save.type = 'button';
   row.append(status, save);
+  if (!STATIC && !viewOnly) {
+    const now = el('button', 'save', T.sendNow); now.type = 'button';
+    now.onclick = async () => {
+      if (busy) return;
+      now.disabled = true;
+      try {
+        let where = '';
+        if (files.length || verdict?.value) {
+          const payload = { id: e.id, note: note.value, prompt: prompt.value, verdict: verdict?.value ?? '', files: await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))) };
+          where = await saveServer(payload);
+        }
+        const text = [note.value.trim(), prompt.value.trim() && `Prompt z Gemini:\n${prompt.value.trim()}`, where && `Obrazki i wpis: ${where}`].filter(Boolean).join('\n\n');
+        note.value = prompt.value = ''; files.length = 0; pend.textContent = '';
+        if (text) send(text);
+      } catch (err) { status.textContent = err.message; }
+      now.disabled = false;
+    };
+    row.append(now);
+  }
   save.onclick = async () => {
     save.disabled = true;
     try {
@@ -532,7 +557,7 @@ async function saveServer(payload) {
 let inboxHandle = null;
 async function saveStatic(e, payload, files) {
   if (!window.showDirectoryPicker) throw new Error('Chrome / Edge');
-  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'clearmap-inbox' }); }
+  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'kresy-inbox' }); }
   const cfg = STATIC.inbox, special = (cfg.kinds ?? {})[e.kind];
   const key = special ? e.id.slice(e.id.indexOf(':') + 1) : e.id;
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
@@ -858,6 +883,23 @@ function setBusy(value) {
   sendButton.textContent = busy ? T.stop : T.send;
 }
 
+// Full mode: a command, MCP call or web request waits here for the person's yes or no.
+function askBox(ev) {
+  const box = el('div', 'ask');
+  box.append(el('b', '', `${ev.name}${ev.why ? ` · ${ev.why}` : ''}`), el('pre', '', ev.detail));
+  const row = el('div', 'row2');
+  const answer = (allow, always) => async () => {
+    row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    await api('/api/permission', { id: ev.id, allow, always });
+    row.append(el('span', 'note', allow ? T.allowed : T.denied));
+  };
+  for (const [label, allow, always, cls] of [[T.allow, true, false, 'save'], [T.allowAll, true, true, ''], [T.deny, false, false, '']]) {
+    const b = el('button', cls, label); b.type = 'button'; b.onclick = answer(allow, always); row.append(b);
+  }
+  box.append(row);
+  return box;
+}
+
 async function send(text) {
   if (busy || !text.trim() || viewOnly) return;
   setBusy(true);
@@ -876,8 +918,9 @@ async function send(text) {
       rich(bubble, buffer);
       log.scrollTop = log.scrollHeight;
     } else if (event.type === 'tool') add(el('div', `tool${event.edit ? ' edit' : ''}`, `${event.edit ? 'edit' : event.name.toLowerCase()}  ${event.detail}`));
+    else if (event.type === 'ask') add(askBox(event));
     else if (event.type === 'error') add(el('div', 'note error', event.text));
-    else if (event.type === 'usage') add(el('div', 'note', `${event.seconds} s, ${event.turns} steps`));
+    else if (event.type === 'usage') add(el('div', 'note', `${event.seconds} s, ${event.turns} steps${event.tokens ? `, ${Math.round(event.fresh / 1000)}k new tokens (${Math.round(event.tokens / 1000)}k with cache)` : ''}`));
     else if (event.type === 'done') { draw(event); showReview(event); }
   };
   try {
@@ -1018,8 +1061,12 @@ $('map').addEventListener('wheel', (e) => {
   view.k = k;
   applyView();
 }, { passive: false });
+$('map').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+$('map').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 $('map').addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || e.target.closest('#problems')) return;
+  // Left or middle button drags the map (middle: no browser autoscroll).
+  if ((e.button !== 0 && e.button !== 1) || e.target.closest('#problems')) return;
+  if (e.button === 1) e.preventDefault();
   const start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
   dragged = false;
   const move = (m) => {
