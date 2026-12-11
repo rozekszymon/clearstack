@@ -37,6 +37,7 @@ internal static class AppHost
         builder.WebHost.UseUrls($"http://127.0.0.1:{options.Port}");
 
         var app = builder.Build();
+        app.Use(SecurityHeaders);
         app.UseResponseCompression();
         app.UseExceptionHandler();
         app.UseMiddleware<SessionTokenMiddleware>();
@@ -57,6 +58,24 @@ internal static class AppHost
             .MapPreferences()
             .MapAccess();
         return app;
+    }
+
+    // Scripts only from the tool itself, no framing, no referrer: a page loaded next to it cannot inject or embed it.
+    // Inline style attributes stay allowed (the UI sizes columns with them); inline scripts do not.
+    private const string ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+        "media-src 'self' blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+
+    private static Task SecurityHeaders(HttpContext context, RequestDelegate next)
+    {
+        var headers = context.Response.Headers;
+        headers.ContentSecurityPolicy = ContentSecurityPolicy;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        return next(context);
     }
 
     /// <summary>The page to open once the server listens: its address with the session token.</summary>

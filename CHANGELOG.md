@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Security
+
+- Audit against the security-first standard, documented in [SECURITY.md](SECURITY.md).
+- ClearExplorer: Content-Security-Policy (scripts only from the tool, no framing), `nosniff`, `X-Frame-Options`,
+  `Referrer-Policy: no-referrer`, COOP/CORP on every response.
+- ClearMap: constant-time token comparison, the same security headers, a CSP on the page, sandboxed repository
+  files (an SVG cannot run script) and no symlink escape from the repository.
+- CI: gitleaks (files and history), SHA-pinned actions, .NET build and tests, ClearMap syntax check and `npm audit`;
+  Dependabot for actions, NuGet and npm.
+
 ### Added
 
 - ClearMap 0.1 (MVP): a structural map of a repository with a coding agent next to it; changes are made on a
