@@ -1,6 +1,6 @@
-![Clear Azure: open tools for Azure. Entra ID, RBAC only, no keys.](assets/banner.png)
+![ClearStack: open tools for Azure and .NET. Entra ID, RBAC only, no keys.](assets/banner.png)
 
-# Clear Azure
+# ClearStack
 
 Small, sharp tools for people who build on Azure: C#, Terraform, Bicep and Azure DevOps. Every tool follows the
 same three rules:
