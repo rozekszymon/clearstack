@@ -2,8 +2,8 @@
 // ClearMap: a map of your repo on the left, a coding agent on the right.
 import http from 'node:http';
 import { execFile } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -295,14 +295,36 @@ const routes = {
   },
 };
 
+// Constant-time comparison, so the token cannot be guessed byte by byte from response times.
+function sameToken(candidate) {
+  const a = Buffer.from(String(candidate ?? ''));
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Every response: no framing, no MIME sniffing, no referrer (the token is in the page and in /file links).
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
+};
+
 const server = http.createServer(async (req, res) => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   const host = (req.headers.host || '').replace(/:\d+$/, '');
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Loopback only' });
   const url = new URL(req.url, 'http://localhost');
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8').replace('__TOKEN__', token);
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        // The page has one inline script (it carries the token); nothing else may run or be embedded.
+        'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      });
       return res.end(page);
     }
     if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
@@ -312,7 +334,7 @@ const server = http.createServer(async (req, res) => {
     }
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return json(res, 404, { error: 'Not found' });
-    if (req.headers['x-clearmap-token'] !== token) return json(res, 403, { error: 'Bad token' });
+    if (!sameToken(req.headers['x-clearmap-token'])) return json(res, 403, { error: 'Bad token' });
     await route(req, res);
   } catch (e) {
     console.error(e);
@@ -324,7 +346,7 @@ const server = http.createServer(async (req, res) => {
 // Pictures and films of the repo (thumbnails, GIFs) for the details panel; read-only, inside the repo only.
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };
 function serveFile(url, res) {
-  if (url.searchParams.get('t') !== token) return json(res, 403, { error: 'Bad token' });
+  if (!sameToken(url.searchParams.get('t'))) return json(res, 403, { error: 'Bad token' });
   const wanted = url.searchParams.get('path') ?? '';
   // Inbox files live in the main working tree, also when ClearMap runs in a separate worktree.
   const inbox = state.map.inbox ? inboxRoot() : null;
@@ -332,7 +354,10 @@ function serveFile(url, res) {
   const file = path.resolve(base, wanted);
   const type = TYPES[path.extname(file).toLowerCase()];
   if (!file.startsWith(base + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) return json(res, 404, { error: 'No such file' });
-  res.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=300' });
+  // A symlink inside the repo must not lead outside it.
+  if (!realpathSync(file).startsWith(realpathSync(base) + path.sep)) return json(res, 404, { error: 'No such file' });
+  // Repo files are shown, never run: an SVG with a script gets a sandbox without script rights.
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=300', 'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" });
   res.end(readFileSync(file));
 }
 
