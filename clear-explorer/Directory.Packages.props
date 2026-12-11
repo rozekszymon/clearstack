@@ -1,0 +1,30 @@
+<Project>
+  <!-- Central Package Management: every version lives here, .csproj files only name packages. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Azure SDK">
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Azure.ResourceManager" Version="1.14.0" />
+    <PackageVersion Include="Azure.ResourceManager.Storage" Version="1.9.0" />
+    <PackageVersion Include="Azure.ResourceManager.Authorization" Version="1.1.7" />
+    <PackageVersion Include="Azure.ResourceManager.CosmosDB" Version="1.5.0" />
+    <PackageVersion Include="Azure.ResourceManager.ServiceBus" Version="1.2.0" />
+    <PackageVersion Include="Azure.ResourceManager.AppService" Version="1.5.0" />
+    <PackageVersion Include="Azure.Data.Tables" Version="12.13.0" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageVersion Include="Azure.Storage.Queues" Version="12.28.2" />
+    <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
+  </ItemGroup>
+  <ItemGroup Label="Desktop">
+    <PackageVersion Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+  <ItemGroup Label="Analyzers">
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.353" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+  </ItemGroup>
+</Project>

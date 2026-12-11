@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClearExplorer/ClearExplorer.csproj" />
+    <Project Path="src/ClearExplorer.Desktop/ClearExplorer.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClearExplorer.Tests/ClearExplorer.Tests.csproj" />
+  </Folder>
+</Solution>

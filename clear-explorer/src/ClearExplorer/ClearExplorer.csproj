@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>ClearExplorer</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>clear-explorer</ToolCommandName>
+    <PackageId>ClearExplorer</PackageId>
+    <Version>0.5.0</Version>
+    <Description>Local Azure explorer for Storage (tables, blobs, queues), Service Bus and App Service settings. Entra ID and RBAC only, no keys.</Description>
+    <Authors>Szymon Rożek</Authors>
+    <PackageTags>azure;servicebus;storage;tables;rbac;explorer</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ClearExplorer.Tests" />
+    <InternalsVisibleTo Include="ClearExplorer.Desktop" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Azure.ResourceManager" />
+    <PackageReference Include="Azure.ResourceManager.Storage" />
+    <PackageReference Include="Azure.ResourceManager.Authorization" />
+    <PackageReference Include="Azure.ResourceManager.CosmosDB" />
+    <PackageReference Include="Azure.ResourceManager.ServiceBus" />
+    <PackageReference Include="Azure.ResourceManager.AppService" />
+    <PackageReference Include="Azure.Data.Tables" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="Azure.Storage.Queues" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" />
+  </ItemGroup>
+</Project>

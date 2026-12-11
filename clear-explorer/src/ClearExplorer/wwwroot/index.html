@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearExplorer</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">CLEAR EXPLORER</div>
+    <label class="sub-picker">
+      <span class="sr-only">Subscription</span>
+      <select id="subscription" aria-label="Subscription"></select>
+    </label>
+    <div class="spacer"></div>
+    <span id="mode" class="pill"></span>
+    <span id="account" class="account"></span>
+    <button id="access-btn" class="ghost small" title="Refresh access after a role change">↻ Access</button>
+  </header>
+
+  <div class="body">
+    <aside class="sidebar">
+      <nav class="sections" role="tablist">
+        <button role="tab" data-section="storage" class="active">Storage</button>
+        <button role="tab" data-section="servicebus">Service Bus</button>
+        <button role="tab" data-section="websites">App settings</button>
+      </nav>
+      <div class="tree-tools">
+        <input id="tree-filter" class="tree-filter" type="search" placeholder="Filter  ( / )" autocomplete="off">
+        <button id="tree-refresh" class="icon-btn" title="Reload lists from Azure" aria-label="Reload lists from Azure">↻</button>
+      </div>
+      <div class="tree" role="tree">
+        <div id="starred" class="starred" hidden></div>
+        <div id="tree"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <section id="view" class="view">
+        <div class="empty">
+          <h1>PICK A RESOURCE</h1>
+          <p class="accent">ENTRA ID. RBAC ONLY. NO KEYS.</p>
+          <p class="muted">Storage and Cosmos DB tables, blobs and queues, Service Bus queues and topics, and App Service settings, read with your own Azure sign-in.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span>Entra ID · RBAC only · no connection strings</span>
+    <span class="spacer"></span>
+    <span id="status"></span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirm" class="confirm">
+    <form method="dialog">
+      <span class="pill danger" id="confirm-pill">CONFIRM</span>
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <label for="confirm-input"><span>Type <code id="confirm-expected"></code> to confirm</span></label>
+      <input id="confirm-input" autocomplete="off" spellcheck="false">
+      <div class="confirm-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" id="confirm-ok" class="danger" disabled>Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

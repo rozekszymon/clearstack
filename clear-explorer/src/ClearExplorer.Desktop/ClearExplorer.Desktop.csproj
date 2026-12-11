@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>ClearExplorer.Desktop</RootNamespace>
+    <Version>0.5.0</Version>
+    <Product>ClearExplorer</Product>
+    <Company>Szymon Rożek</Company>
+    <ApplicationIcon>assets/clear-explorer.ico</ApplicationIcon>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ClearExplorer/ClearExplorer.csproj" />
+    <PackageReference Include="Photino.NET" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="assets/clear-explorer.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The UI of the web project: publish does not carry a referenced project's wwwroot on its own. -->
+    <None Include="../ClearExplorer/wwwroot/**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
