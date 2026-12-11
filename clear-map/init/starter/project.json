@@ -1,0 +1,17 @@
+{
+  "title": "Project map (starter)",
+  "command": ["python", ".clearmap/project_map.py"],
+  "revCommand": ["python", ".clearmap/project_map.py", "--rev", "{rev}"],
+  "ui": {
+    "lang": "en",
+    "filters": [
+      {"id": "code", "label": "Code", "groups": ["code"], "with": []},
+      {"id": "docs", "label": "Docs", "groups": ["docs"], "with": ["folder"]}
+    ],
+    "examples": [
+      "Read .clearmap/INIT_PROMPT.md and build the real map of this project",
+      "What in this repo is not on the map yet?"
+    ]
+  },
+  "agent": []
+}

@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -26,6 +26,9 @@ const { values: args } = parseArgs({
     // Static page of the whole map as it is now (no server needed): --export map.html
     export: { type: 'string' },
     out: { type: 'string' },
+    // A repo with no map yet: copy the starter map and the build prompt into .clearmap/, then open the map with the
+    // full agent; its first example asks the agent to build the project's real map (init/INIT_PROMPT.md).
+    init: { type: 'boolean', default: false },
   },
 });
 
@@ -50,6 +53,16 @@ const git = (...a) => {
   gitQueue = next.catch(() => {});
   return next;
 };
+
+if (args.init) {
+  const dir = path.join(repo, MAPS_DIR);
+  mkdirSync(dir, { recursive: true });
+  const has = readdirSync(dir).some((f) => f.endsWith('.json'));
+  if (!has) cpSync(path.join(here, 'init', 'starter'), dir, { recursive: true });
+  cpSync(path.join(here, 'init', 'INIT_PROMPT.md'), path.join(dir, 'INIT_PROMPT.md'));
+  console.log(has ? `${dir} already has a map; INIT_PROMPT.md refreshed.` : `Starter map and INIT_PROMPT.md copied to ${dir}.`);
+  args.full = true;
+}
 
 function loadMapDefinition() {
   const dir = path.join(repo, MAPS_DIR);
@@ -467,7 +480,9 @@ async function main() {
   state.startBranch = (await git('branch', '--show-current')).trim();
   mainTree = path.dirname(path.resolve(repo, (await git('rev-parse', '--git-common-dir')).trim()));
   if (args.compare || args.export) return writeComparePage();
-  if (!args.view && (await git('status', '--porcelain')).trim()) {
+  // After --init only the new .clearmap/ files may be uncommitted.
+  const dirty = (await git('status', '--porcelain')).split('\n').filter((l) => l.trim() && !(args.init && l.slice(3).startsWith(`${MAPS_DIR}/`)));
+  if (!args.view && dirty.length) {
     throw new Error(`ClearMap starts from a clean working tree, and ${repo} has uncommitted changes. Commit or stash them first, use a separate worktree, or open it with --view (no chat).`);
   }
   // The tree is clean, so what the map shows now is the base every later change is compared with.

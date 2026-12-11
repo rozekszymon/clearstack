@@ -45,6 +45,17 @@ Then open http://127.0.0.1:4780/.
 | `--view` | off | look only: no chat, no branch, works on a dirty tree (filters, details, comparator) |
 | `--compare A..B --out f.html` | | write a self-contained page with the map diff of two commits (for a PR) and exit |
 
+## Map your own project (`--init`)
+
+```
+node server.mjs --repo <your repo> --init
+```
+
+- Copies a starter map into `<your repo>/.clearmap/` (folders, files and docs, so the map opens at once), the extractor kit `clearmap_kit` (reads the working tree or any commit, builds the document) and `INIT_PROMPT.md`.
+- Opens the map with the full agent (`--full`). Its first example, "Read .clearmap/INIT_PROMPT.md and build the real map of this project", has your repo's own Claude Code find what the project is made of, write a read-only extractor with commit support, the map definition (tabs, colours, rules) and check it 1 to 1 against the data. You approve every command in the chat.
+- Commit `.clearmap/` with the project; from then on `node server.mjs --repo <your repo>` opens it. Run `--init` again later to refresh `INIT_PROMPT.md` (an existing map is kept).
+- The prompt is the method used for the Kresy Mroku map (a Unity game: units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.
+
 ## Define a map
 
 A map is a file `.clearmap/<id>.json` in the repository:
