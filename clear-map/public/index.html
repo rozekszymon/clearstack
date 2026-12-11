@@ -63,6 +63,16 @@
   .edge path { fill: none; stroke: #4a4842; stroke-width: 1.4; }
   .edge.hot path { stroke: var(--violet); stroke-width: 2.2; }
   .edge text { font: 10px var(--sans); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+  #graph.dense .edge path { stroke-opacity: .45; }
+  #graph.dense .edge text { display: none; }
+  #graph.crowded .edge path { stroke-opacity: .12; }
+  #graph.crowded .edge.added path, #graph.crowded .edge.removed path { stroke-opacity: .9; }
+  #graph .edge text { transition: opacity .12s; }
+  #graph.focus .node:not(.lit) { opacity: .14; }
+  #graph.focus .edge:not(.lit) { opacity: .05; }
+  #graph.focus .edge.lit path { stroke: var(--violet); stroke-width: 2.2; stroke-opacity: 1; }
+  #graph.focus .edge.lit text { display: block; fill: var(--text); }
+  .node, .edge { transition: opacity .12s; }
   .edge.added path { stroke: var(--green); stroke-width: 2; } .edge.added text { fill: var(--green); }
   .edge.removed path { stroke: var(--red); stroke-dasharray: 6 4; } .edge.removed text { fill: var(--red); }
   #problems { position: absolute; top: 0; left: 0; bottom: 0; width: 420px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 16px 18px; display: none; z-index: 2; }
@@ -73,8 +83,8 @@
   .prob:hover { border-color: var(--violet); }
   .prob .sev { font: 800 9px var(--sans); letter-spacing: .12em; margin-right: 6px; }
   .sev.error { color: var(--red); } .sev.warn { color: var(--orange); } .sev.info { color: var(--muted); }
-  aside { display: grid; grid-template-rows: minmax(0, auto) 1fr auto; border-left: 1px solid var(--line); min-height: 0; background: var(--panel); }
-  #details { overflow-y: auto; max-height: 58vh; border-bottom: 1px solid var(--line); }
+  aside { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-left: 1px solid var(--line); min-height: 0; background: var(--panel); }
+  #details { overflow-y: auto; max-height: 52vh; border-bottom: 1px solid var(--line); }
   #details:empty { display: none; }
   .det { padding: 16px 18px 12px; }
   .det .kindchip { font: 600 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
@@ -97,7 +107,22 @@
   .det .links button:hover { border-color: var(--violet); }
   .det .links button em { color: var(--muted); font-style: normal; margin-right: 4px; }
   .det .problist div { font-size: 13px; margin: 2px 0; }
-  #log { overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 120px; }
+  .notes .note-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 6px; font-size: 13px; background: var(--bg); }
+  .notes .note-item .meta { font: 11px var(--mono); color: var(--muted); display: flex; gap: 8px; }
+  .notes .note-item .meta b { color: var(--orange); font-weight: 400; } .notes .note-item.done .meta b { color: var(--green); }
+  .notes .note-item .reply { border-left: 3px solid var(--violet); padding-left: 8px; margin-top: 6px; color: #d8d3c8; }
+  .notes .note-item .thumbs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .notes .note-item .thumbs img, .notes .note-item .thumbs video { height: 56px; border-radius: 4px; cursor: pointer; }
+  .noteform { display: grid; gap: 6px; margin-top: 6px; }
+  .noteform textarea { min-height: 54px; font-size: 13px; }
+  .noteform .drop { border: 1px dashed var(--line); border-radius: 8px; padding: 10px; color: var(--muted); font-size: 12px; text-align: center; cursor: pointer; }
+  .noteform .drop.over { border-color: var(--violet); color: var(--text); }
+  .noteform .pending { display: flex; gap: 4px; flex-wrap: wrap; }
+  .noteform .pending img, .noteform .pending video { height: 48px; border-radius: 4px; }
+  .noteform .row2 { display: flex; gap: 6px; align-items: center; }
+  .noteform select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: 13px var(--sans); }
+  .noteform button.save { background: var(--violet); color: var(--text); border: 0; border-radius: 8px; padding: 7px 14px; font: 600 13px var(--sans); cursor: pointer; margin-left: auto; }
+  #log { overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
   #log > * { flex-shrink: 0; }
   .hint { color: var(--muted); }
   .hint button { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--text); font: inherit; cursor: pointer; }
@@ -139,6 +164,7 @@
   button.send { background: var(--violet); height: 44px; }
   button.icon { background: none; border-color: var(--line); height: 44px; padding: 8px 12px; }
   button.icon.live { border-color: var(--red); color: var(--red); }
+  body.static aside { grid-template-rows: minmax(0, 1fr) 0 0; } body.static #details { max-height: none; }
   body.static form, body.static #log, body.static .compare, body.static #model, body.static #branch { display: none; }
 </style>
 </head>
@@ -172,6 +198,7 @@
     </form>
   </aside>
 </main>
+<script src="/vendor/elk.bundled.js"></script>
 <script>
 /*__STATIC__*/
 const TOKEN = '__TOKEN__';
@@ -185,11 +212,13 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, filters and the comparator work; to chat, start ClearMap in a clean worktree without --view.',
+    notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, filtry i porównanie działają; czat działa, gdy ClearMap startuje w czystym worktree bez --view.',
+    notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
 let T = STR.en;
@@ -199,7 +228,7 @@ const api = (path, body) => fetch(path, {
   headers: { 'x-clearmap-token': TOKEN, 'content-type': 'application/json' },
   body: body === undefined ? undefined : JSON.stringify(body),
 });
-const fileUrl = (p) => (STATIC ? null : `/file?t=${TOKEN}&path=${encodeURIComponent(p)}`);
+const fileUrl = (p) => (STATIC ? (STATIC.files == null ? null : STATIC.files + p.split('/').map(encodeURIComponent).join('/')) : `/file?t=${TOKEN}&path=${encodeURIComponent(p)}`);
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -294,16 +323,25 @@ function layout(entities, relationships) {
 }
 
 // Columns run left to right or top to bottom, whichever shows the map larger in the pane.
-function arrange(columns, vertical) {
-  const W = 236, H = 60, ALONG = vertical ? 50 : 110, ACROSS = vertical ? 22 : 18;
-  const most = Math.max(...columns.map((c) => c.length));
+// A long column wraps into several side by side (wrap = most rows per column), so a big filter stays readable.
+function arrange(columns, vertical, wrap = Infinity) {
+  const W = 236, H = 60, ALONG = vertical ? 50 : 110, ACROSS = vertical ? 22 : 18, INNER = vertical ? 18 : 16;
+  const rows = Math.min(wrap, Math.max(...columns.map((c) => c.length)));
   const pos = new Map();
-  columns.forEach((col, layer) => col.forEach((id, i) => {
-    const across = i + (most - col.length) / 2;
-    pos.set(id, vertical ? { x: across * (W + ACROSS), y: layer * (H + ALONG) } : { x: layer * (W + ALONG), y: across * (H + ACROSS) });
-  }));
-  const long = (size) => columns.length * (size + ALONG) - ALONG, wide = (size) => most * (size + ACROSS) - ACROSS;
-  return { pos, W, H, vertical, width: vertical ? wide(W) : long(W), height: vertical ? long(H) : wide(H) };
+  let offset = 0;
+  columns.forEach((col) => {
+    const sub = Math.ceil(col.length / rows);
+    const shown = Math.min(col.length, rows);
+    col.forEach((id, i) => {
+      const lane = Math.floor(i / rows), k = i % rows;
+      const across = k + (rows - shown) / 2;
+      const along = offset + lane * ((vertical ? H : W) + INNER);
+      pos.set(id, vertical ? { x: across * (W + ACROSS), y: along } : { x: along, y: across * (H + ACROSS) });
+    });
+    offset += sub * ((vertical ? H : W) + INNER) - INNER + ALONG;
+  });
+  const long = offset - ALONG, wide = (size, gap) => rows * (size + gap) - gap;
+  return { pos, W, H, vertical, width: vertical ? wide(W, ACROSS) : long, height: vertical ? long : wide(H, ACROSS) };
 }
 
 function select(id, redraw = true) {
@@ -342,8 +380,9 @@ function showDetails() {
   chip.style.color = kindColor(e.kind);
   box.append(chip, el('h2', '', e.label));
   if (e.detail) box.append(el('p', '', e.detail));
-  const media = [...(e.thumb ? [e.thumb] : []), ...(e.media ?? [])];
-  if (media.length && !STATIC) {
+  const films = e.media ?? [];
+  const media = ['effect', 'monster power', 'level'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
+  if (media.length && fileUrl(media[0])) {
     const m = el('div', 'media');
     box.append(m);
     showMedia(m, media[0]);
@@ -385,6 +424,7 @@ function showDetails() {
     }
     box.append(t);
   }
+  if (inboxOn()) box.append(notesBox(e));
   const byId = new Map(graph.entities.map((x) => [x.id, x]));
   const rels = graph.relationships.filter((r) => r.from === e.id || r.to === e.id);
   if (rels.length) {
@@ -405,53 +445,246 @@ function showDetails() {
   d.append(box);
 }
 
-let pos = null;
-function render() {
-  if (!graph) return;
+// --- Notes: the person's remarks, Gemini prompts and pictures on an element, into the repo's inbox ---------------
+const inboxOn = () => (STATIC ? !!STATIC.inbox : !!serverInbox);
+let serverInbox = null;
+const VIDEO = /\.(mp4|webm)$/i;
+function mediaEl(src, onclick) {
+  const url = fileUrl(src);
+  if (!url) return el('span');
+  const m = VIDEO.test(src) ? el('video') : el('img');
+  m.src = url;
+  if (VIDEO.test(src)) { m.muted = true; m.loop = true; m.autoplay = true; }
+  if (onclick) m.onclick = onclick;
+  return m;
+}
+function notesBox(e) {
+  const box = el('div', 'notes');
+  box.append(el('h4', '', `${T.notes}${e.notes?.length ? ` (${e.notes.length})` : ''}`));
+  for (const n of [...(e.notes ?? [])].reverse()) {
+    const item = el('div', `note-item${n.done ? ' done' : ''}`);
+    const meta = el('div', 'meta');
+    meta.append(el('span', '', n.when), el('b', '', n.done ? T.doneTxt : T.waiting));
+    if (n.verdict) meta.append(el('span', '', `${T.verdict}: ${n.verdict}`));
+    item.append(meta);
+    if (n.text) item.append(el('div', '', n.text));
+    if (n.prompt) { const d = el('details'); d.append(el('summary', '', 'Prompt'), el('div', '', n.prompt)); item.append(d); }
+    if (n.files?.length) {
+      const th = el('div', 'thumbs');
+      const big = $('details').querySelector('.media');
+      n.files.forEach((f) => th.append(mediaEl(f, () => big && showMedia(big, f))));
+      item.append(th);
+    }
+    if (n.reply) { const r = el('div', 'reply'); r.append(el('b', '', `${T.claude}: `), n.reply); item.append(r); }
+    box.append(item);
+  }
+  const form = el('div', 'noteform');
+  const note = el('textarea'); note.placeholder = T.notePh;
+  const prompt = el('textarea'); prompt.placeholder = T.promptPh;
+  const drop = el('div', 'drop', T.dropTxt);
+  const pend = el('div', 'pending');
+  const fileIn = el('input'); fileIn.type = 'file'; fileIn.multiple = true; fileIn.hidden = true;
+  const files = [];
+  const addFiles = (list) => { for (const f of list) { files.push(f); const u = URL.createObjectURL(f); const m = f.type.startsWith('video') ? el('video') : el('img'); m.src = u; pend.append(m); } };
+  drop.onclick = () => fileIn.click();
+  fileIn.onchange = () => addFiles(fileIn.files);
+  drop.ondragover = (ev) => { ev.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = (ev) => { ev.preventDefault(); drop.classList.remove('over'); addFiles(ev.dataTransfer.files); };
+  form.onpaste = (ev) => {
+    const fs = [...ev.clipboardData.items].filter((i) => i.kind === 'file').map((i, k) => { const f = i.getAsFile(); return new File([f], f.name && f.name !== 'image.png' ? f.name : `zrzut_${Date.now()}_${k}.png`, { type: f.type }); });
+    if (fs.length) { ev.preventDefault(); addFiles(fs); }
+  };
+  const row = el('div', 'row2');
+  let verdict = null;
+  if (e.kind === 'effect') {
+    verdict = el('select');
+    for (const [v, l] of [['', `${T.verdict}…`], ['zatwierdzony', 'zatwierdzony'], ['do poprawy', 'do poprawy']]) verdict.append(new Option(l, v));
+    row.append(verdict);
+  }
+  const status = el('span', 'note');
+  const save = el('button', 'save', T.save); save.type = 'button';
+  row.append(status, save);
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      const payload = { id: e.id, note: note.value, prompt: prompt.value, verdict: verdict?.value ?? '', files: await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))) };
+      const where = STATIC ? await saveStatic(e, payload, files) : await saveServer(payload);
+      status.textContent = `${T.saved} ${where}`;
+      note.value = prompt.value = ''; files.length = 0; pend.textContent = '';
+    } catch (err) { status.textContent = err.message; }
+    save.disabled = false;
+  };
+  form.append(note, prompt, drop, fileIn, pend, row);
+  box.append(form);
+  return box;
+}
+const toBase64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+async function saveServer(payload) {
+  const res = await (await api('/api/note', payload)).json();
+  if (res.error) throw new Error(res.error);
+  const keep = selection?.id;
+  draw(res);
+  if (keep) select(keep);
+  return res.folder;
+}
+// Without a server the page writes the entry itself, like the inbox page: the File System Access API (Chrome, Edge).
+let inboxHandle = null;
+async function saveStatic(e, payload, files) {
+  if (!window.showDirectoryPicker) throw new Error('Chrome / Edge');
+  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'kresy-inbox' }); }
+  const cfg = STATIC.inbox, special = (cfg.kinds ?? {})[e.kind];
+  const key = special ? e.id.slice(e.id.indexOf(':') + 1) : e.id;
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const slug = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+  const name = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${special?.folder ?? 'mapa'}_${slug}`;
+  const dir = await inboxHandle.getDirectoryHandle(name, { create: true });
+  const write = async (n, data) => { const f = await dir.getFileHandle(n, { create: true }); const w = await f.createWritable(); await w.write(data); await w.close(); };
+  const names = [];
+  for (const f of files) { const n = f.name.replace(/[^\w.\-]/g, '_'); await write(n, f); names.push(n); }
+  const lines = [`rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`, `dotyczy: ${key} ${e.label}`, `element mapy: ${e.id}`, `kiedy: ${d.toLocaleString('pl-PL')}`];
+  if (payload.verdict) lines.push(`werdykt: ${payload.verdict}`);
+  if (names.length) lines.push(`pliki: ${names.join(', ')}`);
+  lines.push('');
+  if (payload.prompt.trim()) lines.push('Prompt do przegenerowania:', payload.prompt.trim(), '');
+  lines.push('Moje uwagi:', payload.note.trim(), '');
+  await write('notatka.txt', lines.join('\n'));
+  return `inbox/${name}`;
+}
+
+let pos = null, renderTicket = 0;
+const elk = window.ELK ? new window.ELK() : null;
+const layoutCache = new Map();
+const NODE_W = 236, NODE_H = 60;
+
+// ELK (Eclipse Layout Kernel, the layered/Sugiyama layout of the elkjs project): real crossing minimisation and
+// orthogonal routes with merged edge bundles. Falls back to the column layout when ELK is missing or the result
+// would be a thin tower (one huge layer).
+async function elkLayout(ents, edges) {
+  const key = ents.map((e) => e.id).join('|') + '#' + edges.map((r) => r.id).join('|');
+  if (layoutCache.has(key)) return layoutCache.get(key);
+  const g = {
+    id: 'root',
+    layoutOptions: {
+      'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.edgeRouting': 'ORTHOGONAL',
+      'elk.layered.mergeEdges': 'true', 'elk.layered.spacing.nodeNodeBetweenLayers': '70',
+      'elk.spacing.nodeNode': '16', 'elk.layered.spacing.edgeEdgeBetweenLayers': '6', 'elk.spacing.edgeEdge': '6',
+      'elk.layered.crossingMinimization.thoroughness': '25', 'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+      'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+      'elk.separateConnectedComponents': 'true', 'elk.layered.compaction.connectedComponents': 'true',
+    },
+    children: ents.map((e) => ({ id: e.id, width: NODE_W, height: NODE_H })),
+    edges: edges.map((r) => ({ id: r.id, sources: [r.from], targets: [r.to] })),
+  };
+  const out = await elk.layout(g);
+  const pos = new Map(out.children.map((c) => [c.id, { x: c.x, y: c.y }]));
+  const routes = new Map();
+  const walk = (list, dx = 0, dy = 0) => list?.forEach((e) => e.sections?.forEach((sec) => {
+    routes.set(e.id, [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: p.x + dx, y: p.y + dy })));
+  }));
+  walk(out.edges);
+  const res = { pos, routes, W: NODE_W, H: NODE_H, width: out.width, height: out.height };
+  layoutCache.set(key, res);
+  return res;
+}
+
+// Rounded orthogonal polyline through the ELK bend points.
+function roundedPath(pts, r = 8) {
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], a = pts[i - 1], b = pts[i + 1];
+    const la = Math.min(r, Math.hypot(p.x - a.x, p.y - a.y) / 2), lb = Math.min(r, Math.hypot(b.x - p.x, b.y - p.y) / 2);
+    const ux = Math.sign(p.x - a.x), uy = Math.sign(p.y - a.y), vx = Math.sign(b.x - p.x), vy = Math.sign(b.y - p.y);
+    d += `L${p.x - ux * la} ${p.y - uy * la}Q${p.x} ${p.y} ${p.x + vx * lb} ${p.y + vy * lb}`;
+  }
+  const last = pts[pts.length - 1];
+  return `${d}L${last.x} ${last.y}`;
+}
+
+// Focus + context: the selected or hovered node, its neighbours and their links stay lit, the rest fades.
+function focus(id) {
   const root = $('graph');
-  root.textContent = '';
+  const target = id ?? selection?.id ?? null;
+  root.classList.toggle('focus', !!target);
+  if (!target) return;
+  const near = new Set([target]);
+  root.querySelectorAll('.edge').forEach((g) => {
+    const lit = g.dataset.from === target || g.dataset.to === target;
+    g.classList.toggle('lit', lit);
+    if (lit) { near.add(g.dataset.from); near.add(g.dataset.to); }
+  });
+  root.querySelectorAll('.node').forEach((n) => n.classList.toggle('lit', near.has(n.dataset.id)));
+}
+
+async function render() {
+  if (!graph) return;
+  const ticket = ++renderTicket;
   const ents = visible();
-  const { columns, edges } = layout(ents, graph.relationships);
-  if (!columns.length) return;
+  const ids = new Set(ents.map((e) => e.id));
+  const edges = graph.relationships.filter((r) => ids.has(r.from) && ids.has(r.to) && r.from !== r.to);
   const pane = $('map').getBoundingClientRect(), pad = 12;
   const fit = (a) => Math.min((pane.width - 56) / (a.width + 2 * pad), (pane.height - 90) / (a.height + 2 * pad), 1.1);
+  let chosen = null;
+  if (elk && ents.length) {
+    try { chosen = await elkLayout(ents, edges); } catch (e) { console.warn('ELK failed, column layout instead', e); }
+    if (ticket !== renderTicket) return;
+  }
+  const { columns } = layout(ents, graph.relationships);
+  if (!columns.length) { $('graph').textContent = ''; return; }
   const options = [arrange(columns, false), arrange(columns, true)];
-  const chosen = fit(options[0]) >= fit(options[1]) * 0.8 ? options[0] : options[1];
-  const { W, H, vertical, width, height } = chosen;
+  for (const rows of [6, 8, 10, 12, 14, 18, 24]) if (rows < Math.max(...columns.map((c) => c.length))) options.push(arrange(columns, false, rows));
+  // ELK wins when its nodes stay readable (its routes are much cleaner); a tower or a tiny map loses to the columns.
+  const score = (o) => fit(o) * (o.vertical ? 0.8 : 1) * (o.routes ? 1.5 : 1);
+  if (chosen && fit(chosen) >= 0.45) options.push(chosen);
+  chosen = options.reduce((best, o) => (score(o) > score(best) ? o : best));
+  const root = $('graph');
+  root.textContent = '';
+  const { W, H, vertical, width, height, routes } = chosen;
   pos = chosen.pos;
   const zoom = Math.max(fit({ width, height }), 0.18);
   root.setAttribute('viewBox', `${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`);
   root.setAttribute('width', (width + 2 * pad) * zoom);
   root.setAttribute('height', (height + 2 * pad) * zoom);
+  // Many links: faint lines without labels; very many: lines show only around the hovered or selected node.
+  root.classList.toggle('dense', edges.length > 40);
+  root.classList.toggle('crowded', edges.length > 90);
   const defs = svg('defs');
-  for (const [name, color] of [['', '#4a4842'], ['hot', '#674AFC'], ['added', '#2FAD6B'], ['removed', '#E0313F']]) {
-    const marker = svg('marker', { id: `arrow${name}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+  for (const [name, color] of [['', '#5a574f'], ['hot', '#674AFC'], ['added', '#2FAD6B'], ['removed', '#E0313F']]) {
+    const marker = svg('marker', { id: `arrow${name}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });
     marker.append(svg('path', { d: 'M0 0L10 5L0 10z', fill: color }));
     defs.append(marker);
   }
   root.append(defs);
-  const labels = edges.length <= 45;
+  const edgeLayer = svg('g'), nodeLayer = svg('g');
+  root.append(edgeLayer, nodeLayer);
   for (const r of edges) {
     const a = pos.get(r.from), b = pos.get(r.to);
-    const main = vertical ? 'y' : 'x', size = vertical ? H : W;
-    const forward = b[main] >= a[main];
-    const start = { x: a.x + W / 2, y: a.y + H / 2 }, end = { x: b.x + W / 2, y: b.y + H / 2 };
-    start[main] = forward ? a[main] + size : a[main];
-    end[main] = forward ? b[main] : b[main] + size;
-    const bend = Math.max(30, Math.abs(end[main] - start[main]) / 2) * (forward ? 1 : -1);
-    const c1 = { ...start }, c2 = { ...end };
-    c1[main] += bend;
-    c2[main] -= bend;
-    const hot = selection && (r.from === selection.id || r.to === selection.id);
-    const status = r.status === 'added' || r.status === 'removed' ? r.status : hot ? 'hot' : '';
-    const g = svg('g', { class: `edge ${status}` });
-    g.append(svg('path', { d: `M${start.x} ${start.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${end.x} ${end.y}`, 'marker-end': `url(#arrow${status})` }));
-    if (labels || hot || status === 'added' || status === 'removed') {
+    let d, label;
+    const route = routes?.get(r.id);
+    if (route) {
+      d = roundedPath(route);
+      const mid = route[Math.floor(route.length / 2)], prev = route[Math.floor(route.length / 2) - 1] ?? route[0];
+      label = { x: (mid.x + prev.x) / 2, y: (mid.y + prev.y) / 2 - 5, anchor: 'middle' };
+    } else {
+      const main = vertical ? 'y' : 'x', size = vertical ? H : W;
+      const forward = b[main] >= a[main];
+      const start = { x: a.x + W / 2, y: a.y + H / 2 }, end = { x: b.x + W / 2, y: b.y + H / 2 };
+      start[main] = forward ? a[main] + size : a[main];
+      end[main] = forward ? b[main] : b[main] + size;
+      const bend = Math.max(30, Math.abs(end[main] - start[main]) / 2) * (forward ? 1 : -1);
+      const c1 = { ...start }, c2 = { ...end };
+      c1[main] += bend;
+      c2[main] -= bend;
+      d = `M${start.x} ${start.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${end.x} ${end.y}`;
       const t = vertical ? 0.5 : 0.3, u = 1 - t;
       const at = (k) => u * u * u * start[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * end[k];
-      g.append(svg('text', { x: at('x') + (vertical ? 8 : 0), y: at('y') + (vertical ? 4 : -6), 'text-anchor': vertical ? 'start' : 'middle' }, r.label ?? r.kind));
+      label = { x: at('x') + (vertical ? 8 : 0), y: at('y') + (vertical ? 4 : -6), anchor: vertical ? 'start' : 'middle' };
     }
-    root.append(g);
+    const status = r.status === 'added' || r.status === 'removed' ? r.status : '';
+    const g = svg('g', { class: `edge ${status}`, 'data-from': r.from, 'data-to': r.to });
+    g.append(svg('path', { d, 'marker-end': `url(#arrow${status})` }));
+    g.append(svg('text', { x: label.x, y: label.y, 'text-anchor': label.anchor }, r.label ?? r.kind));
+    edgeLayer.append(g);
   }
   const baseIds = new Set(ents.filter((e) => !filter?.groups || filter.groups.includes(e.group)).map((e) => e.id));
   for (const e of ents) {
@@ -462,7 +695,7 @@ function render() {
     g.append(svg('rect', { class: 'box', width: W, height: H, rx: 8 }));
     g.append(svg('rect', { x: 0, y: 0, width: 5, height: H, rx: 2, fill: kindColor(e.kind) }));
     let tx = 14;
-    if (e.thumb && !STATIC) {
+    if (e.thumb && fileUrl(e.thumb)) {
       g.append(svg('image', { href: fileUrl(e.thumb), x: 10, y: 7, width: 46, height: 46, preserveAspectRatio: 'xMidYMid slice' }));
       tx = 64;
     }
@@ -479,12 +712,15 @@ function render() {
     }
     g.append(svg('title', {}, `${e.kind}: ${e.label}${e.detail ? `\n${e.detail}` : ''}`));
     g.onclick = () => { if (!dragged) select(selection?.id === e.id ? null : e.id); };
-    root.append(g);
+    g.onmouseenter = () => focus(e.id);
+    g.onmouseleave = () => focus(null);
+    nodeLayer.append(g);
   }
+  focus(null);
   const count = (status) => graph.entities.filter((e) => e.status === status).length + graph.relationships.filter((r) => r.status === status).length;
   const legend = $('legend');
   legend.textContent = '';
-  legend.append(el('span', '', `${ents.length}/${graph.entities.length} ${T.elements}, ${edges.length} ${T.linksN}`));
+  legend.append(el('span', '', `${ents.length}/${graph.entities.length} ${T.elements}, ${edges.length} ${T.linksN}${routes ? ' · ELK' : ''}`));
   for (const status of ['added', 'changed', 'removed']) if (count(status)) legend.append(el('span', status, `${count(status)} ${T[status]}`));
 }
 
@@ -710,7 +946,7 @@ async function poll() {
     const model = $('model');
     if (!model.options.length) s.models.forEach((m) => model.append(new Option(m, m)));
     if (document.activeElement !== model) model.value = s.model;
-    $('branch').textContent = s.view ? 'view' : s.branch ? `${s.branch}  (from ${s.startBranch})` : `${s.startBranch} @ ${s.base}`;
+    $('branch').textContent = s.view ? 'view' : s.branch ? `${s.branch}  (from ${s.startBranch || s.base})` : `${s.startBranch} @ ${s.base}`;
     $('branch').className = s.branch ? 'pill' : 'pill ghost';
   } catch { /* the server restarts; keep polling */ }
   setTimeout(poll, 1500);
@@ -721,14 +957,16 @@ async function start() {
     document.body.classList.add('static');
     $('repo').textContent = STATIC.repo;
     $('title').textContent = ` / ${STATIC.title}`;
-    compareInfo = STATIC;
+    compareInfo = STATIC.whole ? null : STATIC;
     setupUi(STATIC.ui);
-    setBanner(`${T.changes}: ${STATIC.from} → ${STATIC.to}`);
+    if (STATIC.whole) setBanner('', `${STATIC.base} · ${STATIC.stamp}`);
+    else setBanner(`${T.changes}: ${STATIC.from} → ${STATIC.to}`);
     draw({ graph: STATIC.graph });
     return;
   }
   const s = await (await api('/api/state')).json();
   viewOnly = s.view;
+  serverInbox = s.inbox;
   if (viewOnly) { input.disabled = sendButton.disabled = true; }
   serverUi = s.ui;
   setupUi(serverUi);
@@ -744,7 +982,7 @@ async function start() {
   poll();
   draw(await (await api('/api/map')).json());
 }
-start();
+setTimeout(start);
 window.onresize = () => render();
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;

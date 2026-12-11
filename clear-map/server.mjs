@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -20,6 +20,8 @@ const { values: args } = parseArgs({
     view: { type: 'boolean', default: false },
     // Static picture of a diff between two commits, for a PR: --compare A..B --out map.html
     compare: { type: 'string' },
+    // Static page of the whole map as it is now (no server needed): --export map.html
+    export: { type: 'string' },
     out: { type: 'string' },
   },
 });
@@ -74,7 +76,7 @@ async function extract(rev) {
   return { entities, relationships, problems: doc.problems ?? [] };
 }
 
-const IGNORED = new Set(['problems', 'status', 'was']);
+const IGNORED = new Set(['problems', 'status', 'was', 'notes']);
 const same = (a, b) => JSON.stringify(a, (k, v) => (IGNORED.has(k) ? undefined : v)) === JSON.stringify(b, (k, v) => (IGNORED.has(k) ? undefined : v));
 
 function compare(before, after) {
@@ -194,10 +196,10 @@ async function chat(text, selectedId, send) {
   }
 }
 
-function readBody(req) {
+function readBody(req, limit = 1e6) {
   return new Promise((resolve, reject) => {
     let data = '';
-    req.on('data', (chunk) => { data += chunk; if (data.length > 1e6) req.destroy(); });
+    req.on('data', (chunk) => { data += chunk; if (data.length > limit) req.destroy(); });
     req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -214,7 +216,7 @@ const routes = {
   'GET /api/state': async (req, res) => json(res, 200, {
     repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
     branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
-    view: args.view, ui: state.map.ui ?? {},
+    view: args.view, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null,
   }),
   'GET /api/commits': async (req, res) => {
     const out = await git('log', '-40', '--format=%h%x09%cs%x09%s');
@@ -257,6 +259,18 @@ const routes = {
     state.model = model;
     json(res, 200, { model });
   },
+  // A note, a prompt, a verdict and pictures for one element, written into the repo's inbox (map.inbox.dir) as one
+  // entry folder, the way the repo's own pages do; the person's agent works the inbox through later.
+  'POST /api/note': async (req, res) => {
+    if (!state.map.inbox) return json(res, 409, { error: 'This map has no inbox' });
+    const body = await readBody(req, 80 * 1024 * 1024);
+    const entity = state.graph?.entities.find((e) => e.id === body.id);
+    if (!entity) return json(res, 400, { error: 'Unknown element' });
+    if (!body.note?.trim() && !body.prompt?.trim() && !body.verdict && !body.files?.length) return json(res, 400, { error: 'Empty note' });
+    const folder = writeNote(entity, body);
+    await redraw();
+    json(res, 200, { folder, ...mapPayload() });
+  },
   'POST /api/stop': async (req, res) => { abort?.abort(); json(res, 200, {}); },
   'POST /api/approve': async (req, res) => {
     const { message } = await readBody(req);
@@ -292,6 +306,10 @@ const server = http.createServer(async (req, res) => {
       return res.end(page);
     }
     if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
+    if (req.method === 'GET' && url.pathname === '/vendor/elk.bundled.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' });
+      return res.end(readFileSync(path.join(here, 'public', 'vendor', 'elk.bundled.js')));
+    }
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return json(res, 404, { error: 'Not found' });
     if (req.headers['x-clearmap-token'] !== token) return json(res, 403, { error: 'Bad token' });
@@ -307,21 +325,72 @@ const server = http.createServer(async (req, res) => {
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };
 function serveFile(url, res) {
   if (url.searchParams.get('t') !== token) return json(res, 403, { error: 'Bad token' });
-  const file = path.resolve(repo, url.searchParams.get('path') ?? '');
+  const wanted = url.searchParams.get('path') ?? '';
+  // Inbox files live in the main working tree, also when ClearMap runs in a separate worktree.
+  const inbox = state.map.inbox ? inboxRoot() : null;
+  const base = inbox && wanted.startsWith(`${state.map.inbox.dir}/`) ? path.dirname(inbox) : repo;
+  const file = path.resolve(base, wanted);
   const type = TYPES[path.extname(file).toLowerCase()];
-  if (!file.startsWith(repo + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) return json(res, 404, { error: 'No such file' });
+  if (!file.startsWith(base + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) return json(res, 404, { error: 'No such file' });
   res.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=300' });
   res.end(readFileSync(file));
 }
 
+let mainTree = null;
+function inboxRoot() {
+  return path.join(mainTree ?? repo, state.map.inbox.dir);
+}
+
+const slug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'wpis';
+
+function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] }) {
+  const cfg = state.map.inbox;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  // An element of an inbox kind (the effects of a game) keeps that kind, so the existing inbox flow handles it.
+  const special = (cfg.kinds ?? {})[entity.kind];
+  const key = special ? entity.id.slice(entity.id.indexOf(':') + 1) : entity.id;
+  const folder = path.join(inboxRoot(), `${stamp}_${special?.folder ?? 'mapa'}_${slug(key)}`);
+  mkdirSync(folder, { recursive: true });
+  const names = [];
+  for (const f of files) {
+    const name = path.basename(f.name || 'plik').replace(/[^\w.\-]/g, '_');
+    writeFileSync(path.join(folder, name), Buffer.from(f.data, 'base64'));
+    names.push(name);
+  }
+  const lines = [
+    `rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
+    `dotyczy: ${key} ${entity.label}`,
+    `element mapy: ${entity.id}`,
+    `kiedy: ${now.toLocaleString('pl-PL')}`,
+  ];
+  if (verdict) lines.push(`werdykt: ${verdict}`);
+  if (names.length) lines.push(`pliki: ${names.join(', ')}`);
+  lines.push('');
+  if (prompt.trim()) lines.push('Prompt do przegenerowania:', prompt.trim(), '');
+  lines.push('Moje uwagi:', note.trim(), '');
+  writeFileSync(path.join(folder, 'notatka.txt'), lines.join('\n'));
+  return path.relative(mainTree ?? repo, folder).replace(/\\/g, '/');
+}
+
 // A self-contained page with the diff of two commits, to attach to a pull request.
 async function writeComparePage() {
-  const [from, to] = args.compare.split('..');
-  const graph = compare(await extract(from), to ? await extract(to) : await extract());
+  const whole = !!args.export;
+  const [from, to] = whole ? [] : args.compare.split('..');
+  const now = whole ? await extract() : null;
+  const graph = whole ? compare(now, now) : compare(await extract(from), to ? await extract(to) : await extract());
+  const out = path.resolve(args.export || args.out || `clearmap_${from}_${to || 'now'}.html`.replace(/[^\w.-]/g, '_'));
+  // Pictures and films load from the repo, relative to the page (works when the page sits inside the repo).
+  const rel = path.relative(path.dirname(out), repo).replace(/\\/g, '/');
+  const files = path.isAbsolute(rel) ? null : (rel ? `${rel}/` : '');
+  const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const elkRel = path.relative(path.dirname(out), path.join(here, 'public', 'vendor', 'elk.bundled.js')).replace(/\\/g, '/');
   const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8')
     .replace('__TOKEN__', '')
-    .replace('/*__STATIC__*/', `window.STATIC = ${JSON.stringify({ graph, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {} }).replace(/</g, '\\u003c')};`);
-  const out = path.resolve(args.out || `clearmap_${from}_${to || 'now'}.html`.replace(/[^\w.-]/g, '_'));
+    .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
+      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7) }).replace(/</g, '\\u003c')};`);
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);
@@ -331,7 +400,8 @@ async function main() {
   state.map = loadMapDefinition();
   state.base = (await git('rev-parse', 'HEAD')).trim();
   state.startBranch = (await git('branch', '--show-current')).trim();
-  if (args.compare) return writeComparePage();
+  mainTree = path.dirname(path.resolve(repo, (await git('rev-parse', '--git-common-dir')).trim()));
+  if (args.compare || args.export) return writeComparePage();
   if (!args.view && (await git('status', '--porcelain')).trim()) {
     throw new Error(`ClearMap starts from a clean working tree, and ${repo} has uncommitted changes. Commit or stash them first, use a separate worktree, or open it with --view (no chat).`);
   }

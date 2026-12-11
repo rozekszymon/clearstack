@@ -41,7 +41,9 @@ Then open http://127.0.0.1:4780/.
 | `--repo` | current directory | the repository to open |
 | `--map`, `-m` | the first one in `.clearmap/` | map id (the file name without `.json`) |
 | `--port` | 4780 | port on 127.0.0.1 |
-| `--model` | `claude-fable-5-2` (or `CLEARMAP_MODEL`) | model for the agent; also switchable in the header |
+| `--model` | `claude-opus-5-5` (or `CLEARMAP_MODEL`) | model for the agent; also switchable in the header |
+| `--view` | off | look only: no chat, no branch, works on a dirty tree (filters, details, comparator) |
+| `--compare A..B --out f.html` | | write a self-contained page with the map diff of two commits (for a PR) and exit |
 
 ## Define a map
 
@@ -73,6 +75,17 @@ The command runs in the repository root and prints one JSON document:
 - `entities` may also be an object keyed by id.
 - Any language works. A working example is in [examples/service-bus-topology](examples/service-bus-topology).
 
+## Rich maps (since 2026-12-11)
+
+Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for filters), `props` (a field table in the details panel; a changed field shows old and new), `thumb` and `media` (repo paths of PNG/JPG/GIF/MP4, shown in the details panel) and `problems`. The document may also hold a top-level `problems` list (`severity` error/warn/info, `area`, `text`, `ids`), shown in the Problems panel. A relationship may carry `label`.
+
+The map definition may add:
+- `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
+- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts).
+- `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
+
+A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
+
 ## How it works
 
 - `server.mjs` runs the map command once on the clean tree (the base) and again after every agent turn, compares the two by id and serves the result.
@@ -97,3 +110,11 @@ The idea of a structural view you review instead of a code diff comes from [GitH
 ## License
 
 MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated with Anthropic.
+
+## Notes and references on an element
+
+A map can declare an `inbox` (`{"dir": "inbox", "kinds": {...}}`). The details panel then shows a form: a note, a prompt,
+pictures and films (drop, paste or pick) and, for effects, a verdict. Saving writes one entry folder
+(`<date>_<kind>_<id>/notatka.txt` plus the files) into that folder of the main working tree; the static export writes it
+through the browser's folder picker (Chrome, Edge). The map's command reads the entries back, so every element shows its
+notes, pictures, the agent's reply (`odpowiedz.txt`) and whether it is done (`zrobione.txt`).
