@@ -360,7 +360,24 @@ function select(id, redraw = true) {
   if (selection) chip.append(T.selected, el('b', '', `${selection.kind} ${selection.label}`));
   else chip.textContent = T.none;
   showDetails();
+  showExamples();
   if (redraw) render();
+}
+
+// Example requests fit what is selected: ui.examples is a list for everything, or an object keyed by kind
+// ("*" when nothing fits); {label} is the selected element's name.
+function showExamples() {
+  const box = $('examples');
+  if (!box || viewOnly) return;
+  box.textContent = '';
+  const ex = ui.examples ?? [];
+  const list = Array.isArray(ex) ? ex : (selection && ex[selection.kind]) || ex['*'] || [];
+  for (const text of list.map((t) => t.replaceAll('{label}', selection?.label ?? ''))) {
+    const b = el('button', '', text);
+    b.type = 'button';
+    b.onclick = () => send(text);
+    box.append(b);
+  }
 }
 
 function showMedia(box, src) {
@@ -863,7 +880,9 @@ function setupUi(u) {
   const hint = $('hint');
   if (hint) {
     hint.textContent = viewOnly ? T.viewOnly : T.hint;
-    if (!viewOnly) for (const ex of ui.examples ?? []) { const b = el('button', '', ex); b.type = 'button'; b.onclick = () => send(ex); hint.append(b); }
+    hint.append(el('div', '', ''));
+    hint.lastChild.id = 'examples';
+    showExamples();
   }
   setFilter(compareInfo ? 'changes' : ui.defaultFilter ?? filters[0].id);
   if (graph) select(selection?.id ?? null, false);

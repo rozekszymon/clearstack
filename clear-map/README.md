@@ -92,7 +92,7 @@ Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for fil
 
 The map definition may add:
 - `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
-- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts).
+- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element).
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
 
 A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
