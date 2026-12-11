@@ -1,0 +1,350 @@
+#!/usr/bin/env node
+// ClearMap: a map of your repo on the left, a coding agent on the right.
+import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { query } from '@anthropic-ai/claude-agent-sdk';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const { values: args } = parseArgs({
+  options: {
+    repo: { type: 'string', default: process.cwd() },
+    map: { type: 'string', short: 'm' },
+    port: { type: 'string', default: '4780' },
+    model: { type: 'string', default: process.env.CLEARMAP_MODEL || 'claude-opus-5-5' },
+    // View only: no chat, no branch, works on a dirty tree (the map, filters, details and the commit comparator).
+    view: { type: 'boolean', default: false },
+    // Static picture of a diff between two commits, for a PR: --compare A..B --out map.html
+    compare: { type: 'string' },
+    out: { type: 'string' },
+  },
+});
+
+const repo = path.resolve(args.repo);
+const token = randomBytes(16).toString('hex');
+const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'];
+const MAPS_DIR = '.clearmap';
+
+function run(cmd, cmdArgs) {
+  return new Promise((resolve, reject) => {
+    execFile(cmd, cmdArgs, { cwd: repo, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
+      if (err) reject(new Error(`${path.basename(cmd)} ${cmdArgs.join(' ')}: ${stderr || err.message}`));
+      else resolve(stdout);
+    });
+  });
+}
+
+// One git command at a time: a status poll must not meet a commit on index.lock.
+let gitQueue = Promise.resolve();
+const git = (...a) => {
+  const next = gitQueue.then(() => run('git', a));
+  gitQueue = next.catch(() => {});
+  return next;
+};
+
+function loadMapDefinition() {
+  const dir = path.join(repo, MAPS_DIR);
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
+  const maps = files.map((f) => ({ id: path.basename(f, '.json'), ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }));
+  const map = args.map ? maps.find((m) => m.id === args.map) : maps[0];
+  if (!map) throw new Error(`No map${args.map ? ` "${args.map}"` : ''} in ${dir}. A map is a JSON file with "title" and "command"; see the README.`);
+  if (!Array.isArray(map.command) || !map.command.length) throw new Error(`Map "${map.id}" needs "command": an array, the program that prints the map as JSON.`);
+  return map;
+}
+
+// A map command prints {"entities": [...], "relationships": [...]} for the files in its working directory.
+// Extra fields (group, props, thumb, media, problems...) pass through to the page; the diff looks at all but problems.
+// With rev, the map is read from that commit (map.revCommand, "{rev}" replaced), for the commit comparator.
+async function extract(rev) {
+  const [cmd, ...cmdArgs] = rev
+    ? (state.map.revCommand ?? [...state.map.command, '--rev', '{rev}']).map((a) => a.replace('{rev}', rev))
+    : state.map.command;
+  const doc = JSON.parse(await run(cmd, cmdArgs));
+  const list = (value) => (Array.isArray(value) ? value : Object.entries(value ?? {}).map(([id, v]) => ({ id, ...v })));
+  const entities = list(doc.entities).map((e) => ({
+    ...e, id: String(e.id), kind: e.kind ?? 'element', label: e.label ?? String(e.id), detail: e.detail ?? null,
+  }));
+  const relationships = list(doc.relationships).map((r) => ({
+    ...r, id: String(r.id ?? `${r.from} ${r.kind ?? ''} ${r.to}`), from: String(r.from), to: String(r.to), kind: r.kind ?? '',
+  }));
+  return { entities, relationships, problems: doc.problems ?? [] };
+}
+
+const IGNORED = new Set(['problems', 'status', 'was']);
+const same = (a, b) => JSON.stringify(a, (k, v) => (IGNORED.has(k) ? undefined : v)) === JSON.stringify(b, (k, v) => (IGNORED.has(k) ? undefined : v));
+
+function compare(before, after) {
+  const merge = (a, b) => {
+    const old = new Map(a.map((item) => [item.id, item]));
+    const out = b.map((item) => {
+      const was = old.get(item.id);
+      old.delete(item.id);
+      const status = !was ? 'added' : same(was, item) ? 'unchanged' : 'changed';
+      return { ...item, status, was: status === 'changed' ? was : undefined };
+    });
+    return out.concat([...old.values()].map((item) => ({ ...item, status: 'removed' })));
+  };
+  return { entities: merge(before.entities, after.entities), relationships: merge(before.relationships, after.relationships), problems: after.problems ?? [] };
+}
+
+const state = {
+  repoName: path.basename(repo),
+  map: null,
+  base: null,
+  baseGraph: null,
+  graph: null,
+  mapError: null,
+  startBranch: null,
+  branch: null,
+  busy: false,
+  sessionId: null,
+  lastPrompt: null,
+  model: args.model,
+};
+let abort = null;
+
+async function redraw() {
+  try {
+    state.graph = compare(state.baseGraph, await extract());
+    state.mapError = null;
+  } catch (e) {
+    state.mapError = e.message;
+  }
+}
+
+async function pending() {
+  await git('add', '-A');
+  const numstat = await git('diff', '--cached', '--numstat', 'HEAD');
+  const files = numstat.split('\n').filter(Boolean).map((line) => {
+    const [added, removed, file] = line.split('\t');
+    return { file, added: Number(added) || 0, removed: Number(removed) || 0 };
+  });
+  const diff = files.length ? await git('diff', '--cached', 'HEAD') : '';
+  return { files, diff };
+}
+
+async function ensureBranch() {
+  if (state.branch) return;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15).replace('T', '-');
+  const name = `clearmap/${stamp}`;
+  await git('switch', '-c', name);
+  state.branch = name;
+}
+
+const SYSTEM = `You work inside ClearMap, a local tool that shows a map (a structural picture extracted from the files of this repository) next to this chat. The person looks at the map, not at the code, and may have clicked one element of it before writing.
+- A question gets an answer; change files only when the person asks for a change.
+- Keep a change as small as the request. Follow the conventions of the files you touch.
+- You have file tools only. Never try to commit, push or run commands: the person approves or rejects your change in the tool, which commits it on a session branch.
+- When you are done, say in two to four plain sentences what changed on the map (which elements appear, disappear or get rewired), in the person's language. No headings, no tables.`;
+
+function toolLine(block) {
+  const input = block.input ?? {};
+  const target = input.file_path || input.path || input.pattern || '';
+  const short = target ? path.relative(repo, path.resolve(repo, String(target))) || String(target) : '';
+  return { name: block.name, detail: short.replace(/\\/g, '/'), edit: block.name === 'Edit' || block.name === 'Write' };
+}
+
+async function chat(text, selectedId, send) {
+  await ensureBranch();
+  const selected = state.graph?.entities.find((e) => e.id === selectedId);
+  const context = [`[Map shown: "${state.map.title}", defined in ${MAPS_DIR}/${state.map.id}.json]`];
+  if (selected) {
+    context.push(`[Selected on the map: ${selected.kind} "${selected.label}" (id ${selected.id})]`);
+    if (selected.props) context.push(`[Its fields on the map: ${JSON.stringify(selected.props)}]`);
+  }
+  state.lastPrompt = text;
+  abort = new AbortController();
+  const env = { ...process.env };
+  // The agent runs on the Claude Code login of this machine, never on a key.
+  for (const key of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT']) delete env[key];
+  const turn = query({
+    prompt: `${context.join('\n')}\n\n${text}`,
+    options: {
+      cwd: repo,
+      model: state.model,
+      resume: state.sessionId ?? undefined,
+      permissionMode: 'acceptEdits',
+      allowedTools: ['Read', 'Glob', 'Grep', 'Edit', 'Write'],
+      disallowedTools: ['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'NotebookEdit'],
+      settingSources: ['project'],
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: [SYSTEM, ...(state.map.agent ?? [])].join('\n') },
+      includePartialMessages: true,
+      abortController: abort,
+      env,
+    },
+  });
+  for await (const message of turn) {
+    if (message.session_id) state.sessionId = message.session_id;
+    if (message.type === 'stream_event') {
+      const event = message.event;
+      if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') send({ type: 'text', text: event.delta.text });
+      if (event.type === 'message_start') send({ type: 'turn' });
+    } else if (message.type === 'assistant') {
+      for (const block of message.message.content ?? []) {
+        if (block.type === 'tool_use') send({ type: 'tool', ...toolLine(block) });
+      }
+    } else if (message.type === 'result') {
+      if (message.subtype !== 'success') send({ type: 'error', text: `The agent stopped: ${message.subtype}` });
+      send({ type: 'usage', seconds: Math.round((message.duration_ms ?? 0) / 1000), turns: message.num_turns });
+    }
+  }
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => { data += chunk; if (data.length > 1e6) req.destroy(); });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+
+function json(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+const mapPayload = () => ({ graph: state.graph, error: state.mapError });
+
+const routes = {
+  'GET /api/state': async (req, res) => json(res, 200, {
+    repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
+    branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
+    view: args.view, ui: state.map.ui ?? {},
+  }),
+  'GET /api/commits': async (req, res) => {
+    const out = await git('log', '-40', '--format=%h%x09%cs%x09%s');
+    json(res, 200, out.split('\n').filter(Boolean).map((l) => { const [sha, date, subject] = l.split('\t'); return { sha, date, subject }; }));
+  },
+  'GET /api/compare': async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+    if (!/^[\w.~^/-]+$/.test(from ?? '') || (to && !/^[\w.~^/-]+$/.test(to))) return json(res, 400, { error: 'Bad commit' });
+    const before = await extract(from);
+    const after = to && to !== 'now' ? await extract(to) : await extract();
+    json(res, 200, { graph: compare(before, after), from, to: to || 'now' });
+  },
+  'GET /api/map': async (req, res) => json(res, 200, mapPayload()),
+  'POST /api/chat': async (req, res) => {
+    if (args.view) return json(res, 409, { error: 'View mode: start ClearMap without --view, in a clean worktree, to chat.' });
+    const { text, selection } = await readBody(req);
+    if (!text?.trim()) return json(res, 400, { error: 'Empty message' });
+    if (state.busy) return json(res, 409, { error: 'The agent is still working' });
+    state.busy = true;
+    res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+    const send = (event) => res.write(`${JSON.stringify(event)}\n`);
+    try {
+      await chat(text.trim(), selection, send);
+    } catch (e) {
+      send({ type: 'error', text: abort?.signal.aborted ? 'Stopped.' : e.message });
+    }
+    try {
+      await redraw();
+      send({ type: 'done', ...(await pending()), ...mapPayload() });
+    } catch (e) {
+      send({ type: 'error', text: e.message });
+    }
+    state.busy = false;
+    res.end();
+  },
+  'POST /api/model': async (req, res) => {
+    const { model } = await readBody(req);
+    if (!MODELS.includes(model)) return json(res, 400, { error: 'Unknown model' });
+    state.model = model;
+    json(res, 200, { model });
+  },
+  'POST /api/stop': async (req, res) => { abort?.abort(); json(res, 200, {}); },
+  'POST /api/approve': async (req, res) => {
+    const { message } = await readBody(req);
+    const { files } = await pending();
+    if (!files.length) return json(res, 409, { error: 'Nothing to approve' });
+    const subject = (message || state.lastPrompt || 'ClearMap change').split('\n')[0].slice(0, 72);
+    await git('commit', '-m', subject);
+    const commit = (await git('rev-parse', '--short', 'HEAD')).trim();
+    // An approved change is the new normal: the next change is compared with it.
+    state.baseGraph = await extract().catch(() => state.baseGraph);
+    await redraw();
+    json(res, 200, { commit, branch: state.branch, subject, ...mapPayload() });
+  },
+  'POST /api/reject': async (req, res) => {
+    const { files } = await pending();
+    if (!files.length) return json(res, 409, { error: 'Nothing to reject' });
+    // Rejected work is stashed, not deleted: `git stash list` gets it back.
+    const label = `clearmap rejected ${new Date().toISOString()}`;
+    await git('stash', 'push', '-m', label);
+    await redraw();
+    json(res, 200, { stash: label, ...mapPayload() });
+  },
+};
+
+const server = http.createServer(async (req, res) => {
+  const host = (req.headers.host || '').replace(/:\d+$/, '');
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Loopback only' });
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (req.method === 'GET' && url.pathname === '/') {
+      const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8').replace('__TOKEN__', token);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(page);
+    }
+    if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
+    const route = routes[`${req.method} ${url.pathname}`];
+    if (!route) return json(res, 404, { error: 'Not found' });
+    if (req.headers['x-clearmap-token'] !== token) return json(res, 403, { error: 'Bad token' });
+    await route(req, res);
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) json(res, 500, { error: e.message });
+    else res.end();
+  }
+});
+
+// Pictures and films of the repo (thumbnails, GIFs) for the details panel; read-only, inside the repo only.
+const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };
+function serveFile(url, res) {
+  if (url.searchParams.get('t') !== token) return json(res, 403, { error: 'Bad token' });
+  const file = path.resolve(repo, url.searchParams.get('path') ?? '');
+  const type = TYPES[path.extname(file).toLowerCase()];
+  if (!file.startsWith(repo + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) return json(res, 404, { error: 'No such file' });
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=300' });
+  res.end(readFileSync(file));
+}
+
+// A self-contained page with the diff of two commits, to attach to a pull request.
+async function writeComparePage() {
+  const [from, to] = args.compare.split('..');
+  const graph = compare(await extract(from), to ? await extract(to) : await extract());
+  const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8')
+    .replace('__TOKEN__', '')
+    .replace('/*__STATIC__*/', `window.STATIC = ${JSON.stringify({ graph, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {} }).replace(/</g, '\\u003c')};`);
+  const out = path.resolve(args.out || `clearmap_${from}_${to || 'now'}.html`.replace(/[^\w.-]/g, '_'));
+  writeFileSync(out, page);
+  const count = (s) => graph.entities.filter((e) => e.status === s).length;
+  console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);
+}
+
+async function main() {
+  state.map = loadMapDefinition();
+  state.base = (await git('rev-parse', 'HEAD')).trim();
+  state.startBranch = (await git('branch', '--show-current')).trim();
+  if (args.compare) return writeComparePage();
+  if (!args.view && (await git('status', '--porcelain')).trim()) {
+    throw new Error(`ClearMap starts from a clean working tree, and ${repo} has uncommitted changes. Commit or stash them first, use a separate worktree, or open it with --view (no chat).`);
+  }
+  // The tree is clean, so what the map shows now is the base every later change is compared with.
+  state.baseGraph = await extract();
+  state.graph = compare(state.baseGraph, state.baseGraph);
+  const port = Number(args.port);
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`ClearMap: http://127.0.0.1:${port}/`);
+    console.log(`  repo   ${repo} (${state.startBranch} @ ${state.base.slice(0, 7)})`);
+    console.log(`  map    ${state.map.id}: ${state.map.title}`);
+    console.log(`  model  ${state.model}`);
+  });
+}
+
+main().catch((e) => { console.error(e.message); process.exit(1); });

@@ -7,5 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap 0.1 (MVP): a structural map of a repository with a coding agent next to it; changes are made on a
+  session branch and reviewed as a before/after map. See [clear-map/README.md](clear-map/README.md).
 - ClearExplorer 0.5: desktop app for Windows (`ClearExplorer.exe`, one self-contained file) and macOS
   (`ClearExplorer.app`), next to the `dotnet tool`. See [clear-explorer/CHANGELOG.md](clear-explorer/CHANGELOG.md).

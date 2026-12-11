@@ -15,7 +15,7 @@ same three rules:
 | Tool | What it does | Status |
 | --- | --- | --- |
 | [ClearExplorer](clear-explorer/) | Browse Storage tables, blobs and queues, Cosmos DB tables, Service Bus (peek, dead letters, resubmit) and App Service settings. Shows your roles when access is missing, refreshes after PIM. Windows `.exe`, macOS `.app`, or a `dotnet tool`. | 0.5 |
-| ClearMap | Map of a repository's Azure resources and how they connect. | coming |
+| [ClearMap](clear-map/) | A map of your repository next to a coding agent: click an element, order a change, review it as a before/after picture, approve or reject. Local, Node 22, runs on your own Claude Code sign-in. | 0.1 (MVP) |
 
 ## Install ClearExplorer
 

@@ -1,0 +1,4 @@
+{
+  "title": "Service Bus topology: who sends, who listens",
+  "command": ["python", ".clearmap/service_bus_topology.py"]
+}

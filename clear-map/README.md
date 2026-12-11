@@ -1,0 +1,99 @@
+# ClearMap
+
+A map of your repository on the left, a coding agent on the right.
+Click an element on the map, ask about it or order a change, and review the result as a before/after picture instead of a wall of code.
+
+![The loop: select, order, review, approve](docs/loop.gif)
+
+A map is whatever structure matters in your repo: a Service Bus topology read from Terraform, a role-assignment table, a module graph. You define it with one small command that prints JSON. ClearMap draws it, diffs it and puts the agent next to it.
+
+The agent is Claude, run through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) on the Claude Code login of your machine. No API key goes into this tool. It is the only dependency.
+
+Status: MVP, 0.1.0. One map at a time, one chat, typed input (the dictation button is experimental).
+
+## The loop
+
+1. ClearMap shows the current state of the map.
+2. You click an element (the chat shows what is selected) and type a question or an order.
+3. The agent reads and edits files on a session branch `clearmap/<timestamp>`. It has file tools only: no shell, no network, no git.
+4. The map redraws against the state the session started from: added, changed and removed elements are marked. The chat lists the changed files and the code diff.
+5. **Approve** commits the change on the session branch. **Reject** puts the files back and keeps the attempt in `git stash`. Or type what to change and go round again.
+
+Nothing is pushed. Merging the session branch is yours to do.
+
+## Requirements
+
+- Node.js 20 or newer
+- [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in (`claude` once in a terminal)
+- A clean working tree in the repository you open, with at least one map in `.clearmap/`
+
+## Run
+
+```
+npm install
+node server.mjs --repo C:\path\to\repo
+```
+
+Then open http://127.0.0.1:4780/.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--repo` | current directory | the repository to open |
+| `--map`, `-m` | the first one in `.clearmap/` | map id (the file name without `.json`) |
+| `--port` | 4780 | port on 127.0.0.1 |
+| `--model` | `claude-fable-5-2` (or `CLEARMAP_MODEL`) | model for the agent; also switchable in the header |
+
+## Define a map
+
+A map is a file `.clearmap/<id>.json` in the repository:
+
+```json
+{
+  "title": "Service Bus topology: who sends, who listens",
+  "command": ["python", ".clearmap/service_bus_topology.py"]
+}
+```
+
+The command runs in the repository root and prints one JSON document:
+
+```json
+{
+  "entities": [
+    {"id": "topic:orders", "kind": "topic", "label": "orders"},
+    {"id": "subscription:orders-subscriber", "kind": "subscription", "label": "orders-subscriber", "detail": "source = 'webshop'"}
+  ],
+  "relationships": [
+    {"from": "topic:orders", "to": "subscription:orders-subscriber", "kind": "delivers to"}
+  ]
+}
+```
+
+- `id` must be stable between runs: the diff matches elements by id.
+- `kind`, `label` and `detail` are shown on the element; a change in any of them marks it as changed.
+- `entities` may also be an object keyed by id.
+- Any language works. A working example is in [examples/service-bus-topology](examples/service-bus-topology).
+
+## How it works
+
+- `server.mjs` runs the map command once on the clean tree (the base) and again after every agent turn, compares the two by id and serves the result.
+- `public/index.html` lays the graph out in columns (longest path from a source), draws it as SVG and keeps the selection.
+- Each message goes to the Agent SDK `query()` with the selected element as context, `permissionMode: acceptEdits`, and only Read, Glob, Grep, Edit and Write allowed.
+
+## Safety
+
+- The server listens on 127.0.0.1 only, rejects other Host headers, and its API needs a per-run token.
+- The map command is code from the repository and ClearMap runs it: open only repositories you trust.
+- `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the agent's environment, so it always runs on the local Claude Code login.
+
+## Known limits
+
+- Large maps shrink to fit; zoom with the wheel, drag to pan, double click the background to reset.
+- Questions about live systems ("why is this dead-letter queue growing") need tools the agent does not have yet.
+
+## Credits
+
+The idea of a structural view you review instead of a code diff comes from [GitHub Next Projections](https://github.com/githubnext/projections). ClearMap shares no code with it and does not need it.
+
+## License
+
+MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated with Anthropic.
