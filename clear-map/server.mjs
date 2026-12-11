@@ -4,6 +4,7 @@ import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -277,14 +278,16 @@ const routes = {
   'GET /api/map': async (req, res) => json(res, 200, mapPayload()),
   'POST /api/chat': async (req, res) => {
     if (args.view) return json(res, 409, { error: 'View mode: start ClearMap without --view, in a clean worktree, to chat.' });
-    const { text, selection } = await readBody(req);
-    if (!text?.trim()) return json(res, 400, { error: 'Empty message' });
+    const { text, selection, files = [] } = await readBody(req, 80 * 1024 * 1024);
+    if (!text?.trim() && !files.length) return json(res, 400, { error: 'Empty message' });
+    const saved = files.length ? saveAttachments(files, selection) : [];
     if (state.busy) return json(res, 409, { error: 'The agent is still working' });
     state.busy = true;
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
     const send = (event) => res.write(`${JSON.stringify(event)}\n`);
     try {
-      await chat(text.trim(), selection, send);
+      const note = saved.length ? `\n\nAttached files (open each with the Read tool; pictures and PDFs are shown to you):\n${saved.map((f) => `- ${f}`).join('\n')}` : '';
+      await chat(`${(text ?? '').trim() || 'See the attached files.'}${note}`, selection, send);
     } catch (e) {
       send({ type: 'error', text: abort?.signal.aborted ? 'Stopped.' : e.message });
     }
@@ -415,6 +418,22 @@ function serveFile(url, res) {
 }
 
 let mainTree = null;
+// Files sent with a chat message: into the repo's inbox (map.inbox.dir, kept by the person) or, with no inbox, a
+// temp folder; the agent gets their absolute paths.
+function saveAttachments(files, selection) {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const name = `${stamp}_czat${selection ? `_${slug(selection.slice(selection.indexOf(':') + 1))}` : ''}`;
+  const folder = state.map.inbox ? path.join(inboxRoot(), name) : path.join(tmpdir(), 'clearmap', name);
+  mkdirSync(folder, { recursive: true });
+  return files.map((f, i) => {
+    const file = path.join(folder, path.basename(f.name || `plik_${i + 1}`).replace(/[^\w.\-]/g, '_'));
+    writeFileSync(file, Buffer.from(f.data, 'base64'));
+    return file;
+  });
+}
+
 function inboxRoot() {
   return path.join(mainTree ?? repo, state.map.inbox.dir);
 }
