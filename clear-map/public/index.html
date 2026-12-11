@@ -747,6 +747,44 @@ async function render() {
   legend.textContent = '';
   legend.append(el('span', '', `${ents.length}/${graph.entities.length} ${T.elements}, ${edges.length} ${T.linksN}${routes ? ' · ELK' : ''}`));
   for (const status of ['added', 'changed', 'removed']) if (count(status)) legend.append(el('span', status, `${count(status)} ${T[status]}`));
+  frame(zoom);
+}
+
+// Opening a big view: zoom in until the cards are readable (READABLE of their real size) and start at the selected
+// element or the top left corner, instead of showing the whole map tiny; double click shows the whole map again.
+const READABLE = 0.62;
+let fresh = true;
+function frame(zoom) {
+  const root = $('graph'), m = $('map').getBoundingClientRect();
+  const sel = selection && pos?.get(selection.id);
+  const at = (p) => ({ x: (p.x + 12 + NODE_W / 2) * zoom, y: (p.y + 12 + NODE_H / 2) * zoom });
+  if (fresh) {
+    fresh = false;
+    Object.assign(view, { k: 1, x: 0, y: 0 });
+    applyView();
+    if (zoom >= READABLE) return;
+    const r0 = root.getBoundingClientRect();
+    view.k = READABLE / zoom;
+    if (sel) {
+      const p = at(sel);
+      view.x = m.left + m.width / 2 - r0.left - view.k * p.x;
+      view.y = m.top + m.height / 2 - r0.top - view.k * p.y;
+    } else {
+      view.x = m.left + 24 - r0.left;
+      view.y = m.top + 24 - r0.top;
+    }
+    applyView();
+    return;
+  }
+  // A selected element outside the visible part (picked from the details or the search) is brought into view.
+  const node = sel && root.querySelector(`.node[data-id="${CSS.escape(selection.id)}"]`);
+  if (!node) return;
+  const b = node.getBoundingClientRect();
+  if (b.right < m.left || b.left > m.right || b.bottom < m.top || b.top > m.bottom) {
+    view.x += m.left + m.width / 2 - (b.left + b.width / 2);
+    view.y += m.top + m.height / 2 - (b.top + b.height / 2);
+    applyView();
+  }
 }
 
 function draw(payload) {
@@ -790,8 +828,7 @@ function drawProblems() {
 function setFilter(id) {
   filter = (ui.filters ?? []).find((f) => f.id === id) ?? null;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
-  Object.assign(view, { k: 1, x: 0, y: 0 });
-  applyView();
+  fresh = true;
   render();
 }
 
