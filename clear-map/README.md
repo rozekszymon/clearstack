@@ -51,7 +51,7 @@ Then open http://127.0.0.1:4780/.
 node server.mjs --repo <your repo> --init
 ```
 
-- Copies a starter map into `<your repo>/.clearmap/` (folders, files and docs, so the map opens at once), the extractor kit `clearmap_kit` (reads the working tree or any commit, builds the document) and `INIT_PROMPT.md`.
+- Copies a starter map into `<your repo>/.clearmap/` (folders, files, docs and a "Claude usage" element with tokens per day, skill, hook and ClearMap request from the local Claude Code transcripts, so the map opens at once), the extractor kit `clearmap_kit` (reads the working tree or any commit, builds the document) and `INIT_PROMPT.md`.
 - Opens the map with the full agent (`--full`). Its first example, "Read .clearmap/INIT_PROMPT.md and build the real map of this project", has your repo's own Claude Code find what the project is made of, write a read-only extractor with commit support, the map definition (tabs, colours, rules) and check it 1 to 1 against the data. You approve every command in the chat.
 - Commit `.clearmap/` with the project; from then on `node server.mjs --repo <your repo>` opens it. Run `--init` again later to refresh `INIT_PROMPT.md` (an existing map is kept).
 - The prompt is the method used for the Kresy Mroku map (a Unity game: units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.

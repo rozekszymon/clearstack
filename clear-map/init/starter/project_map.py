@@ -16,6 +16,25 @@ from clearmap_kit import Map, Source  # noqa: E402
 MEDIA = ('.png', '.jpg', '.jpeg', '.gif', '.mp4')
 
 
+def add_usage(m):
+    """Tokens of the Claude Code sessions in this repo over 7 days: per day, per skill, per hook, per ClearMap request."""
+    from clearmap_kit import claude_usage
+    try:
+        p = claude_usage.summary(os.getcwd(), 7)
+    except Exception as e:
+        return m.problem('info', 'usage', f'transcripts not read: {e}')
+    if not p['sessions']:
+        return
+    k = lambda n: f'{n / 1e6:.1f}M' if n >= 1e6 else f'{n / 1000:.0f}k'
+    props = {'sessions': p['sessions'], 'tokens': k(p['tokens'])}
+    props.update({f'day {d}': k(t) for d, t in p['per_day'].items()})
+    for n, s in sorted(p['skills'].items(), key=lambda x: -x[1]['tokens']):
+        props[f'skill {n}'] = f'{s["uses"]} uses, {k(s["tokens"])} after loading, {k(s["tokens"] / max(1, s["uses"]))} a use'
+    for n, h in p['hooks'].items():
+        props[f'hook {n}'] = f'{h["runs"]} runs, {h["ms"] / max(1, h["runs"]):.0f} ms on average, {h["max_ms"]} ms at most'
+    m.add('stats:claude', 'stats', 'Claude Code usage', 'usage', detail=f'{k(p["tokens"])} tokens in 7 days', props=props)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rev')
@@ -35,6 +54,8 @@ def main():
         m.add(f'doc:{doc}', 'doc', os.path.basename(doc), 'docs', detail=doc, props={'start': (src.read(doc) or '')[:600]})
         top = doc.split('/')[0]
         m.link(f'dir:{top}' if f'dir:{top}' in m.entities else 'repo', f'doc:{doc}', 'documents')
+    if not a.rev:
+        add_usage(m)
     if not any(f.lower() == 'readme.md' for f in files):
         m.problem('info', 'docs', 'No README.md at the root', ['repo'])
     m.print(a.rev)

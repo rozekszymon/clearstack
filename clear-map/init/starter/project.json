@@ -6,7 +6,8 @@
     "lang": "en",
     "filters": [
       {"id": "code", "label": "Code", "groups": ["code"], "with": []},
-      {"id": "docs", "label": "Docs", "groups": ["docs"], "with": ["folder"]}
+      {"id": "docs", "label": "Docs", "groups": ["docs"], "with": ["folder"]},
+      {"id": "usage", "label": "Claude usage", "groups": ["usage"], "with": []}
     ],
     "examples": [
       "Read .clearmap/INIT_PROMPT.md and build the real map of this project",
