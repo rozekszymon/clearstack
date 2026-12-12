@@ -142,22 +142,29 @@ def project(m, root, map_id, extra=()):
     answers = answers_of(root, map_id)
     today = datetime.now().date()
     m.questions = getattr(m, 'questions', [])
+    about = {}
     for idea in ideas:
         eid = f'idea:{idea["id"]}'
         st, v = state(idea, verdicts, answers), verdicts.get(idea['id']) or {}
         props = {'state': STATUS[st][0], 'source': idea.get('source', ''), 'when': idea.get('at') or '?', 'why': v.get('why', ''),
-                 'evidence': '; '.join(v.get('evidence') or [])}
+                 'evidence': '; '.join(v.get('evidence') or []), 'next step': v.get('next', ''),
+                 'size': {'S': 'hours', 'M': 'a day or two', 'L': 'a week or more'}.get(v.get('size'), '')}
         m.add(eid, 'idea', idea['title'], 'ideas', detail=idea.get('text') or None, props={k: x for k, x in props.items() if x},
               tags=[{'text': STATUS[st][0], 'color': STATUS[st][1]}])
-        for t in v.get('ids') or []:
-            if t in m.entities:
-                m.link(eid, t, 'about')
+        targets = [t for t in v.get('ids') or [] if t in m.entities]
+        for t in targets:
+            m.link(eid, t, 'about')
+            about[t] = about.get(t, 0) + 1
         age = (today - datetime.fromisoformat(idea['at']).date()).days if idea.get('at') else 0
         if st in ('not', 'partly') and age >= ASK_AFTER:
             day = f'{int(idea["at"][8:10])}.{int(idea["at"][5:7])}'
-            m.questions.append({'id': eid, 'ids': [eid], 'at': idea['at'], 'source': idea.get('source'),
+            m.questions.append({'id': eid, 'ids': [eid] + targets[:3], 'at': idea['at'], 'source': idea.get('source'),
                                 'text': f'We talked about this on {day}: {idea["title"]}. {"Only part of it" if st == "partly" else "It never"} got in. Still want it?',
-                                'detail': ' '.join(x for x in (idea.get('text'), f'Claude: {v["why"]}' if v.get('why') else '') if x) or None})
+                                'detail': ' '.join(x for x in (idea.get('text'), f'Claude: {v["why"]}' if v.get('why') else '',
+                                                               f'Next step: {v["next"]}' if v.get('next') else '') if x) or None})
+    # Every element an idea is about carries a chip, so its ideas are one click away.
+    for t, n in about.items():
+        m.entities[t]['tags'] = (m.entities[t].get('tags') or []) + [{'text': f'ideas {n}', 'color': '#674AFC'}]
 
 
 EXTRACT = """Below are prompts the owner of this repository wrote to Claude Code, numbered. Find the IDEAS in them: features,
@@ -170,7 +177,8 @@ JUDGE = """Decide which ideas got into this project. EVIDENCE: commit subjects, 
 elements (id: label); then IDEAS, numbered. For each: "done" (in, as asked), "partly", "not" (no evidence), "dropped"
 (decided against). Never "done" without evidence. Answer only with a JSON array:
 [{"n": <number>, "status": "done|partly|not|dropped", "why": "<at most 150 characters, in the ideas' language>",
-"evidence": ["<at most 3 short quotes>"], "ids": ["<map element ids the idea is about, at most 4>"]}].
+"evidence": ["<at most 3 short quotes>"], "ids": ["<map element ids the idea is about or would change, 2 to 8, most concrete first>"],
+"next": "<the first concrete step to get it (further) in, at most 150 characters>", "size": "S|M|L (hours, a day or two, a week or more)"}].
 
 """
 
@@ -193,7 +201,7 @@ def batches(root, labels=(), extra=(), size=40):
     ideas, verdicts = read_all(root)
     ideas += list(extra)
     old = (datetime.now(timezone.utc) - timedelta(days=REJUDGE)).isoformat()
-    todo = [i for i in ideas if i['id'] not in verdicts or verdicts[i['id']].get('status') in ('not', 'partly') and verdicts[i['id']].get('at', '') < old]
+    todo = [i for i in ideas if i['id'] not in verdicts or verdicts[i['id']].get('v', 1) < 2 or verdicts[i['id']].get('status') in ('not', 'partly') and verdicts[i['id']].get('at', '') < old]
     if not todo:
         return []
     ev = evidence(root, labels)
@@ -215,7 +223,8 @@ def apply(root, stage, keys, answer):
                 got += 1
         elif stage == 'judge' and g.get('status') in ('done', 'partly', 'not', 'dropped'):
             mine['verdicts'][k['id']] = {'status': g['status'], 'why': str(g.get('why', ''))[:200], 'at': now,
-                                         'evidence': [str(x)[:160] for x in g.get('evidence') or []][:3], 'ids': [str(x) for x in g.get('ids') or []][:4]}
+                                         'evidence': [str(x)[:160] for x in g.get('evidence') or []][:3], 'ids': [str(x) for x in g.get('ids') or []][:8],
+                                         'next': str(g.get('next') or '')[:200], 'size': str(g.get('size') or '')[:1], 'v': 2}
             got += 1
     if stage == 'extract':
         mine['seen'] = sorted(set(mine['seen']) | {k['pid'] for k in keys})
