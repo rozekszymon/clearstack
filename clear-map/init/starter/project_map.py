@@ -49,6 +49,26 @@ def add_usage(m):
         if v['change'] > 0.25 and v['uses'] >= 3:
             m.problem('warn', 'usage', f'{n}: after {v["sha"][:8]} ({at[:10]}) a use costs {v["change"]:+.0%} tokens', ['stats:claude'])
     m.add('stats:claude', 'stats', 'Claude Code usage', 'usage', detail=f'{k(p["tokens"])} tokens in 7 days', props=props)
+    add_work(m, sessions)
+
+
+def add_work(m, sessions):
+    """Tokens of the work on every element (the `usage` field ClearMap shows as a chip and in the panel): each prompt
+    counts in full for every folder and doc whose files it read or changed, and for the element selected in the chat."""
+    work = {}
+    for s in sessions.values():
+        for w in s.get('work', []):
+            hit = {i for i in w.get('ids', []) if i in m.entities}
+            for f in w.get('files', []):
+                hit |= {i for i in (f'doc:{f}', f'dir:{f.split("/")[0]}' if '/' in f else 'repo') if i in m.entities}
+            for i in hit:
+                x = work.setdefault(i, {'prompts': 0, 'fresh': 0, 'tokens': 0, 'last': ''})
+                x['prompts'] += 1
+                x['fresh'] += w['fresh']
+                x['tokens'] += w['tokens']
+                x['last'] = max(x['last'], (w.get('at') or '')[:16].replace('T', ' '))
+    for i, x in work.items():
+        m.entities[i]['usage'] = x
 
 
 def main():

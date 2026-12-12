@@ -11,6 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
   one use (old names followed through renames), with a problem when a change makes a use over 25% dearer on 3+ uses.
 - ClearMap starter usage across computers: opt in with `.clearmap/perf/`; each computer writes its numbers without any
   prompt text to `.clearmap/perf/<computer>.json`, and the map counts the sessions of every computer.
+- Tokens on every element: an entity's optional `usage` (`{prompts, fresh, tokens, last}`) shows as a `◆` chip and a line
+  in the panel; the starter kit fills it for folders and docs from the files each prompt read or changed and the element
+  selected in the chat.
+- Legend in the 3D view: colour of every kind on screen with counts, verdict colours, what balls, lines, arrows, sparks
+  and red mean, mouse help; folds with a click and remembers it.
+- Linked bugs (kinds in `ui.bugKinds`, default bug and issue) in an element's Problems, clickable.
+
+### Changed
+
+- „Send to Claude: note, prompt, pictures” sits right under an element's head and is always open, the prompt field
+  visible (it was a folded „Notes and files” section with the prompt behind a link).
 
 ## ClearMap 0.2.0 (2026-12-12)
 

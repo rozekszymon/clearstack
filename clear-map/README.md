@@ -94,7 +94,8 @@ Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for fil
 
 The map definition may add:
 - `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
-- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element).
+- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`).
+- Entity `usage` (optional): `{prompts, fresh, tokens, last}`, what Claude's work on this element cost; shown as a `◆ 12k` chip and a line in the panel. The starter kit fills it from the transcripts for folders and docs (see `clearmap_kit/claude_usage.py`, `work`).
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
 
 A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
@@ -141,7 +142,9 @@ The side panel follows [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md): Element a
 - **Verdict on every element**: To do, To fix, Tested or Accepted, with a note and its history, saved in `.clearmap/<map>.reviews.json` next to the map definition (commit it with the project). Works with `--view` too.
 - **Board** (header): the four columns; „Order Claude” hands one item, or every „To fix”, to the agent in the chat. The header counts accepted elements.
 - **Tags in the cards**: coloured chips for the verdict, the extractor's own `tags` (an entity may carry `[{"text": "...", "color": "#hex"}]` or plain strings), a film, problems and links. Links of the selected element flow; links that touch a problem or a „To fix” pulse red.
-- **Zoom** buttons (+, −, whole map) and a **3D view** (3d-force-graph) of the current tab with particles along the links.
+- **Zoom** buttons (+, −, whole map) and a **3D view** (3d-force-graph) of the current tab with particles along the links; its legend (fold it with a click) names the colour of every kind on screen with counts, the verdict colours, and what balls, lines, arrows, sparks and red mean.
+- **Send to Claude on every element**: right under the element's head, open: a note, a prompt and pictures (drop, paste or click) go to the repo's inbox (or straight to the chat agent), the element's earlier entries show with „waiting” or „done” and the agent's reply. Its Problems list the linked bugs, clickable.
+- **Tokens on every element**: what Claude's work on it cost, from the `usage` field (prompts that read or changed its files, or were sent with it selected).
 
 ## Notes and references on an element
 

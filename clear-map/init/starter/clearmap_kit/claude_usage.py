@@ -4,7 +4,9 @@ Reads ~/.claude/projects/<this repo>/*.jsonl (local, never in git) and keeps a c
 folder, so only new or grown transcripts are read again. `extra` adds other checkouts (a ClearMap worktree).
 
 Each use of a skill is kept with its time, so the map can say what a skill cost per use before and after each commit
-that changed it (skill_history, versions; skills in .claude/skills/<name>/SKILL.md).
+that changed it (skill_history, versions; skills in .claude/skills/<name>/SKILL.md). Each prompt keeps the repo files
+Claude read or changed and the map element selected in the ClearMap chat, so the map can say what the work on any
+element cost (`work`).
 
 Several computers (opt in: create .clearmap/perf/): every computer then writes its own numbers, without any prompt
 text, to .clearmap/perf/<computer>.json; commit that file and the map on each computer counts the sessions of all.
@@ -36,13 +38,40 @@ def tokens(u):
         (u.get('cache_read_input_tokens') or 0) + (u.get('output_tokens') or 0)
 
 
-def read_transcript(path):
-    """One transcript: its days, tokens, turns, prompts, and per skill and per hook what they cost."""
+SELECTED = re.compile(r'\[Selected on the map: [^\]]*?\(id ([^)\]]+)\)\]')
+FILE_TOOLS = {'Read': 'file_path', 'Edit': 'file_path', 'MultiEdit': 'file_path', 'Write': 'file_path', 'NotebookEdit': 'notebook_path'}
+
+
+class Paths:
+    """Absolute paths from any computer or worktree to repo paths: the longest tail that is a file of the repo. Paths in
+    the inbox (outside git) keep their entry folder. Anything else (temp files, other repos) is dropped."""
+
+    def __init__(self, root):
+        out = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=root,
+                             capture_output=True).stdout.decode('utf-8', 'replace')
+        self.files = set(f for f in out.split('\0') if f)
+
+    def __call__(self, p):
+        p = str(p).replace('\\', '/')
+        m = re.search(r'(?:^|/)(inbox/[^/]+)/', p)
+        if m:
+            return m.group(1)
+        parts = p.split('/')
+        for i in range(len(parts)):
+            tail = '/'.join(parts[i:])
+            if tail in self.files:
+                return tail
+        return None
+
+
+def read_transcript(path, paths=None):
+    """One transcript: its days, tokens, turns, prompts, and per skill and per hook what they cost; per prompt also the
+    repo files Claude read or changed and the map element that was selected (for tokens per map element)."""
     seen = set()
     s = {'tokens': 0, 'output': 0, 'fresh': 0, 'turns': 0, 'prompts': 0, 'asks': [], 'start': None, 'end': None,
          'skills': defaultdict(lambda: {'uses': 0, 'tokens': 0, 'output': 0}),
          'hooks': defaultdict(lambda: {'runs': 0, 'ms': 0, 'max_ms': 0, 'failed': 0, 'chars': 0}),
-         'days': defaultdict(int), 'uses': []}
+         'days': defaultdict(int), 'uses': [], 'work': []}
     active = []  # skills loaded since the last prompt of the person
     open_uses = []  # this prompt's uses of skills, charged with what the answers after the load cost
     prompt = None
@@ -81,6 +110,7 @@ def read_transcript(path):
                     open_uses = []
                     c = (d.get('message') or {}).get('content')
                     text = c if isinstance(c, str) else ' '.join(x.get('text', '') for x in c or [] if isinstance(x, dict))
+                    s['work'].append({'at': ts, 'fresh': 0, 'tokens': 0, 'files': [], 'ids': sorted(set(SELECTED.findall(text)))})
                     text = re.sub(r'^(\s*\[[^\]]*\]\s*)+', '', ' '.join(text.split()))  # drop the map's context lines
                     text = SECRET.sub('[hidden]', text)  # the map may be exported to HTML: never keys or tokens
                     s['asks'].append({'at': ts, 'text': text[:160], 'tokens': 0, 'fresh': 0, 'skills': []})
@@ -98,6 +128,10 @@ def read_transcript(path):
                     use = {'skill': name, 'at': ts, 'fresh': 0, 'output': 0, 'turns': 0, 'mid': mid}
                     s['uses'].append(use)
                     open_uses.append(use)
+                if paths and isinstance(c, dict) and c.get('type') == 'tool_use' and c.get('name') in FILE_TOOLS and s['work']:
+                    f = paths((c.get('input') or {}).get(FILE_TOOLS[c['name']], ''))
+                    if f and f not in s['work'][-1]['files']:
+                        s['work'][-1]['files'].append(f)
             if mid in seen:
                 continue
             seen.add(mid)
@@ -117,6 +151,9 @@ def read_transcript(path):
             for name in active:
                 s['skills'][name]['tokens'] += fresh
                 s['skills'][name]['output'] += u.get('output_tokens') or 0
+            if s['work']:
+                s['work'][-1]['fresh'] += fresh
+                s['work'][-1]['tokens'] += t
             for use in open_uses:
                 if use['mid'] != mid:  # the answer that loads the skill was paid before the skill was read
                     use['fresh'] += fresh
@@ -124,13 +161,14 @@ def read_transcript(path):
                     use['turns'] += 1
     for use in s['uses']:
         use.pop('mid', None)
+    s['work'] = [w for w in s['work'] if (w['files'] or w['ids']) and w['fresh']]
     s['skills'] = dict(s['skills'])
     s['hooks'] = dict(s['hooks'])
     s['days'] = dict(s['days'])
     return s
 
 
-CACHE_VERSION = 2  # bump when read_transcript keeps something new, so old cache entries are read again
+CACHE_VERSION = 3  # bump when read_transcript keeps something new, so old cache entries are read again
 
 
 def collect(root, cache_path, extra=()):
@@ -145,12 +183,14 @@ def collect(root, cache_path, extra=()):
     for i, folder in enumerate(folders):
         for path in glob.glob(os.path.join(folder, '*.jsonl')):
             live_paths.add(path) if i == 1 else None
+    paths = None
     for path in [p for folder in folders for p in glob.glob(os.path.join(folder, '*.jsonl'))]:
         st = os.stat(path)
         key = os.path.basename(path)
         stamp = f'{CACHE_VERSION}:{st.st_size}:{int(st.st_mtime)}'
         if cache.get(key, {}).get('stamp') != stamp:
-            cache[key] = {'stamp': stamp, 'data': read_transcript(path)}
+            paths = paths or Paths(root)
+            cache[key] = {'stamp': stamp, 'data': read_transcript(path, paths)}
         out[key] = cache[key]['data']
         out[key]['clearmap'] = path in live_paths
     try:
@@ -354,7 +394,8 @@ if __name__ == '__main__':
     if '--export' in sys.argv:
         sys.exit(0)
     shared = os.path.isdir(os.path.join(here, PERF_DIR))
-    print(f'{machine()}: {len(sess)} session' + ('' if len(sess) == 1 else 's') + (f', written to {PERF_DIR}/{machine()}.json' if shared else f' (create {PERF_DIR}/ to share across computers)'))
+    print(f'{machine()}: {len(sess)} session' + ('' if len(sess) == 1 else 's')
+          + (f', written to {PERF_DIR}/{machine()}.json' if shared else f' (create {PERF_DIR}/ to share across computers)'))
     for name, vs in sorted(versions(here, sess).items()):
         if not any(v['uses'] for v in vs):
             continue
