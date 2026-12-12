@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ClearMap</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -373,6 +373,118 @@
   @keyframes stamp { 0% { transform: scale(2.2) rotate(-25deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
   @keyframes ink { from { stroke-dashoffset: 3000; } to { stroke-dashoffset: 0; } }
   @keyframes bleed { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+
+  /* Phone (ui on a narrow screen, e.g. over the home Wi-Fi with --lan): one thing at a time, a bar of big buttons at the
+     bottom, the side panel over the whole screen, the header scrolls sideways, the review queue swipes like cards. */
+  #phonebar, #sideBack { display: none; }
+  #pair { position: fixed; inset: 0; z-index: 22; display: none; place-items: center; background: rgba(12,11,10,.78); padding: 18px; }
+  #pair.on { display: grid; }
+  #pair .pcard { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 12px; justify-items: center; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  #pair .pcard b { font: 22px var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  #pair .qr svg { display: block; width: 280px; height: 280px; border-radius: 12px; }
+  #pair p { margin: 0; color: var(--muted); font-size: 14px; }
+  #pair code { font: 11px var(--mono); color: var(--muted); word-break: break-all; user-select: all; }
+  #pair button { min-height: 44px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--text); font: 600 15px var(--sans); cursor: pointer; }
+  #queue .qmain { position: relative; touch-action: pan-y; will-change: transform; }
+  #queue .qmedia { touch-action: none; }
+
+  #queue .stamp { position: absolute; top: 22px; z-index: 3; padding: 4px 14px; border: 4px solid currentColor; border-radius: 10px; font: 30px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; opacity: 0; pointer-events: none; background: rgba(12,11,10,.55); }
+  #queue .stamp.ok { left: 18px; color: #2FAD6B; transform: rotate(-14deg); }
+  #queue .stamp.fix { right: 18px; color: #EC5A31; transform: rotate(14deg); }
+  #queue .qnote .qsave { margin-top: 8px; min-height: 48px; width: 100%; border-radius: 12px; border: 0; background: #EC5A31; color: #0c0b0a; font: 600 16px var(--sans); cursor: pointer; }
+  /* Motion (ui-ux-pro-max rules): the card follows the finger 1:1, springs home, leaves faster (.22 s, accelerating)
+     than the next one arrives (.32 s, decelerating); nothing moves under prefers-reduced-motion. */
+  #queue .qdeck { display: grid; min-height: 0; position: relative; }
+  #queue .qdeck > * { grid-area: 1 / 1; }
+  #queue .qghost { border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; display: none; place-items: center; transform: scale(.94) translateY(10px); opacity: .55; pointer-events: none; }
+  #queue .qghost img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.7); }
+  #queue .qghost span { font: 20px var(--display); text-transform: uppercase; color: var(--muted); padding: 20px; text-align: center; }
+  #queue .tint { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0; }
+  #queue .tint.ok { background: linear-gradient(90deg, transparent 30%, rgba(47,173,107,.35)); }
+  #queue .tint.fix { background: linear-gradient(270deg, transparent 30%, rgba(236,90,49,.35)); }
+  #toast .undo { margin-left: 14px; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid currentColor; background: none; color: var(--amber, #E8A33D); font: 600 14px var(--sans); cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) {
+    #queue .qmain.fly { transition: transform .22s cubic-bezier(.4, 0, 1, 1), opacity .22s cubic-bezier(.4, 0, 1, 1); }
+    #queue .qmain.home { transition: transform .32s cubic-bezier(.3, 1.45, .5, 1); }
+    #queue .qmain.enter { animation: cardIn .32s cubic-bezier(.2, .8, .3, 1) both; }
+    #queue .qmain.peek { animation: peek 1.3s cubic-bezier(.45, 0, .3, 1) .5s both; }
+    #queue .qghost { transition: transform .2s ease-out, opacity .2s ease-out; }
+    #phonebar button, #pair button { transition: background-color .12s, transform .12s; }
+    @keyframes cardIn { from { transform: scale(.94) translateY(10px); opacity: .55; } }
+    @keyframes peek { 25% { transform: translateX(34px) rotate(2deg); } 55% { transform: translateX(-34px) rotate(-2deg); } 80%, 100% { transform: none; } }
+  }
+  @media (max-width: 760px), (max-height: 500px) {
+    html, body { overscroll-behavior: none; }
+    body { height: 100dvh; }
+    header { flex-wrap: nowrap; overflow-x: auto; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    header::-webkit-scrollbar { display: none; }
+    header > * { flex: none; }
+    header .brand { font-size: 18px; }
+    header .crumb, header .spacer, header .compare, header #model, header #branch, header .mvp, #queueBtn, #askBtn, #boardBtn, #phoneBtn { display: none !important; }
+    .tabs { flex-wrap: nowrap; }
+    .tabs button, .tool-btn { white-space: nowrap; padding: 7px 13px; }
+    #search { width: 130px; }
+    main { grid-template-columns: minmax(0, 1fr) !important; }
+    #map { padding: 6px 6px 66px; }
+    #legend, #legend3d { display: none; }
+    #zoombar { right: 10px; bottom: 70px; }
+    #zoombar button { width: 44px; height: 44px; }
+    #problems { max-width: calc(100vw - 20px); }
+    aside { position: fixed; inset: 0 0 calc(56px + env(safe-area-inset-bottom)) 0; z-index: 15; border-left: 0; transform: translateX(102%); transition: transform .22s ease-out; }
+    body.side aside { transform: none; }
+    aside, #sidebody { grid-template-columns: minmax(0, 1fr); }
+    #details .det { max-width: 100%; }
+    #mic { display: none !important; }
+    #form { min-width: 0; padding-left: 10px; padding-right: 10px; }
+    #sideBack { display: inline-block; color: var(--text) !important; }
+    #sidetabs button { padding: 12px 14px; font-size: 15px; }
+    textarea, input, select { font-size: 16px !important; }
+    #phonebar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 16; background: var(--panel); border-top: 1px solid var(--line); padding: 0 4px env(safe-area-inset-bottom); }
+    #phonebar button { flex: 1; min-width: 0; height: 56px; border: 0; background: none; color: var(--muted); font: 600 12.5px/1.15 var(--sans); cursor: pointer; display: grid; place-items: center; align-content: center; gap: 2px; position: relative; }
+    #phonebar button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    #phonebar button:active { background: rgba(255,255,255,.07); }
+    .det .close { width: 44px; height: 44px; }
+    .review .states button, .seg button { min-height: 44px; }
+    #toast { bottom: calc(68px + env(safe-area-inset-bottom)); max-width: calc(100vw - 20px); display: none; }
+    #toast.on { display: flex; align-items: center; }
+    body:has(#queue.on) #toast { top: calc(60px + env(safe-area-inset-top)); bottom: auto; }
+    #phonebar button.on { color: var(--text); box-shadow: inset 0 3px var(--violet); }
+    #phonebar button.swipe { color: var(--text); }
+    #phonebar button.swipe svg { stroke: #2FAD6B; }
+    #phonebar button em { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--violet); color: #fff; font: 700 10.5px/18px var(--sans); font-style: normal; }
+    #phonebar button.swipe em { background: #2FAD6B; color: #0c0b0a; }
+    #board.on { display: block; padding: 10px 10px 70px; }
+    #board .col { margin-bottom: 12px; min-height: 0; }
+    #board .top { flex-wrap: wrap; margin-bottom: 10px; }
+    #board .gh .cols { grid-template-columns: minmax(0, 1fr); }
+    #board .card { padding: 10px 12px; }
+    #board .card button { display: block; min-height: 40px; }
+    #board select, .det .ghrow select { min-height: 40px; }
+    #queue { padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); gap: 8px; overflow: hidden; }
+    #queue .qdeck .qmain { margin: 0; }
+    #queue .qghost { display: grid; }
+    #queue .qtop { gap: 8px; }
+    #queue .qtop b { font-size: 17px; }
+    #queue .qtop button { width: 44px; height: 44px; }
+    #queue .qmain { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    #queue .qside { max-height: 27dvh; padding: 0 4px; }
+    #queue .qside h2 { font-size: 22px; margin: 2px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #queue .qside p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+    #queue .qside .mtree, #queue .qside table { display: none; }
+    @media (orientation: landscape) { #queue .qmain { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } #queue .qside { max-height: none; } #queue .qact { grid-template-columns: repeat(4, 1fr); } #queue .qact .qkeys { display: none; } }
+    #queue .qact { grid-template-columns: 1fr 1fr; gap: 8px; }
+    #queue .qact .fix { order: 1; } #queue .qact .ok { order: 2; } #queue .qact .back { order: 3; } #queue .qact .next { order: 4; }
+    #queue .qact .qnote { order: 0; } #queue .qact .qkeys { order: 5; }
+    #queue .qact .fix, #queue .qact .ok { min-height: 64px; font-size: 18px; }
+    #queue .qact .back, #queue .qact .next { min-height: 42px; font-size: 14px; }
+    #queue .qact kbd { display: none; }
+    #ask { padding: 8px; }
+    #ask .acard { padding: 14px; max-height: calc(100dvh - 16px); }
+    #ask .atext { font-size: 18px; }
+    .aact button { flex: 1 1 40%; justify-content: center; }
+    .aact button.skip { margin-left: 0; }
+    .aact kbd, #ask .akeys { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -382,7 +494,7 @@
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button>
-  <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button>
+  <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
   <span class="mvp" id="mvp"></span>
   <span class="spacer"></span>
   <span class="compare" id="compare">
@@ -397,7 +509,7 @@
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
     <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="ask" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
   <aside id="aside" data-tab="element">
-    <nav id="sidetabs"><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
+    <nav id="sidetabs"><button type="button" id="sideBack"></button><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
     <div id="sidebody"><div id="details"></div>
     <div id="log"><div class="hint" id="hint"></div></div></div>
     <form id="form">
@@ -413,10 +525,12 @@
     </form>
   </aside>
 </main>
+<nav id="phonebar" aria-label="Phone"></nav><div id="pair" role="dialog" aria-modal="true"></div>
 <script src="/vendor/elk.bundled.js"></script>
 <script>
 /*__STATIC__*/
 const TOKEN = '__TOKEN__';
+const LIVE_KEY = '__LIVEKEY__';
 const STATIC = window.STATIC ?? null;
 const $ = (id) => document.getElementById(id);
 const log = $('log'), input = $('input'), sendButton = $('send');
@@ -441,6 +555,12 @@ const STR = {
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
+STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Questions', back: '← Map', phone: 'Phone',
+  pairTitle: 'The map on your phone', pairText: 'Phone and this computer on the same Wi-Fi: scan the code with the phone camera and open the link. Plain HTTP on the home network; the link pairs the phone (a cookie), so keep it to yourself.',
+  pairOff: 'The home network is off: start the map with --lan (or CLEARMAP_LAN=1).', swipeHint: '→ accept · ← to fix · ↑ next · ↓ back', save: 'Save: to fix', ok: 'OK', undo: 'Undo' };
+STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
+  pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
+  pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
 let T = STR.en;
 
 const api = (path, body) => fetch(path, {
@@ -588,7 +708,8 @@ function arrange(columns, vertical, wrap = Infinity) {
 
 function sideTab(tab) {
   $('aside').dataset.tab = tab;
-  document.querySelectorAll('#sidetabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('#sidetabs button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  phoneBarUpdate();
   if (tab === 'chat') $('sidetabs').querySelector('[data-tab=chat] .dot')?.remove();
 }
 function chatPing() {
@@ -609,6 +730,7 @@ function select(id, redraw = true) {
   showDetails();
   showExamples();
   if (id) sideTab('element');
+  if (isPhone()) phoneSide(!!id);
   if (redraw) render();
   stamped = null;
 }
@@ -636,7 +758,7 @@ const liveDir = () => (ui.live?.dir ?? '').replace(/\/+$/, '');
 const isLive = (src) => !!liveDir() && typeof src === 'string' && src.split('#')[0] === `${liveDir()}/index.html`;
 function liveUrl(src) {
   const [file, hash = ''] = src.split('#');
-  const base = STATIC ? fileUrl(file) : `/live/${file.slice(liveDir().length + 1)}`;
+  const base = STATIC ? fileUrl(file) : `/live/${LIVE_KEY}/${file.slice(liveDir().length + 1)}`;
   return base ? `${base}${hash ? `#${hash}` : ''}` : null;
 }
 function showLive(box, src) {
@@ -1102,6 +1224,7 @@ function updateQueueBtn() {
   const n = graph.entities.filter(waitsForVerdict).length;
   $('queueBtn').textContent = `${T.q.btn} (${n})`;
   $('queueBtn').hidden = STATIC || !n;
+  phoneBarUpdate();
 }
 function openQueue() {
   queue = { list: queueItems(), i: 0, judged: 0 };
@@ -1136,7 +1259,22 @@ function showQueue(noteOpen = false) {
   for (const [k, v] of Object.entries(e.props ?? {}).slice(0, 12)) { const tr = el('tr'); tr.append(el('td', '', k), el('td', '', String(v))); t.append(tr); }
   side.append(t);
   main.append(media, side);
-  q.append(main);
+  const deck = el('div', 'qdeck');
+  const next = queue.list[queue.i + 1];
+  if (next) {
+    const ghost = el('div', 'qghost');
+    const still = [next.thumb, ...(next.media ?? [])].find((m) => typeof m === 'string' && /\.(png|jpe?g|gif|webp)$/i.test(m));
+    const url = still && fileUrl(still);
+    if (url) { const img = el('img'); img.src = url; img.alt = ''; ghost.append(img); } else ghost.append(el('span', '', next.label));
+    deck.append(ghost);
+  }
+  deck.append(main);
+  q.append(deck);
+  if (isPhone()) media.querySelector('video')?.removeAttribute('controls');
+  if (!noteOpen) swipeCard(main);
+  if (queue.entered !== e.id) { main.classList.add('enter'); queue.entered = e.id; }
+  // The first card on a phone nudges right and left once, so the swipe is discovered (the hint below says it too).
+  if (isPhone() && !noteOpen && !queue.peeked) { queue.peeked = true; main.classList.add('peek'); main.addEventListener('animationend', (ev) => { if (ev.animationName === 'peek') main.classList.remove('peek'); }); }
   const act = el('div', 'qact');
   // One primary action (Accept, filled), one secondary (To fix, outlined), moving is quiet (UX_PRINCIPLES 5 and 11).
   const btn = (cls, text, key, fn) => { const b = el('button', cls); b.type = 'button'; b.append(el('span', '', text), el('kbd', '', key)); b.onclick = fn; b.title = `${text} (${key})`; act.append(b); return b; };
@@ -1147,9 +1285,10 @@ function showQueue(noteOpen = false) {
   if (noteOpen) {
     const n = el('div', 'qnote'); const ta = el('textarea'); ta.placeholder = T.q.notePh;
     ta.onkeydown = (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); judge('fix', ta.value); } if (ev.key === 'Escape') { ev.stopPropagation(); showQueue(); } };
-    n.append(ta); act.append(n); setTimeout(() => ta.focus(), 0);
+    const save = el('button', 'qsave', T.m.save); save.type = 'button'; save.onclick = () => judge('fix', ta.value);
+    n.append(ta, save); act.append(n); setTimeout(() => ta.focus(), 0);
   }
-  act.append(el('div', 'qkeys', T.q.keys));
+  act.append(el('div', 'qkeys', isPhone() ? T.m.swipeHint : T.q.keys));
   q.append(act);
 }
 // A small tree of the element's links, so the whole map is not needed: above it what it comes from (two steps: an
@@ -1198,11 +1337,29 @@ function jumpTo(id) {
 async function judge(status, note = '') {
   const e = queue.list[queue.i];
   if (!e) return;
+  const before = reviews[e.id] ? { status: reviews[e.id].status ?? '', note: reviews[e.id].note ?? '' } : { status: '', note: '' };
+  const at = queue.i;
   queue.i++;
   queue.judged++;
   showQueue();
-  try { await saveReview(e, status, note); } catch (err) { toast(err.message); }
+  try { await saveReview(e, status, note); } catch (err) { toast(err.message); return; }
   updateQueueBtn();
+  undoToast(`${status === 'accepted' ? '✓' : '✗'} ${e.label}`, async () => {
+    try { await saveReview(e, before.status, before.note); } catch (err) { return toast(err.message); }
+    queue.i = at;
+    queue.judged = Math.max(0, queue.judged - 1);
+    queue.entered = null;
+    if ($('queue').classList.contains('on')) showQueue();
+    updateQueueBtn();
+  });
+}
+// A toast with one Undo button (ui-ux-pro-max: undo for quick, gesture-made decisions), gone after 5 s.
+function undoToast(text, undo) {
+  toast(text);
+  const b = el('button', 'undo', T.m?.undo ?? 'Undo');
+  b.type = 'button';
+  b.onclick = () => { $('toast').classList.remove('on'); undo(); };
+  $('toast').append(b);
 }
 // A two-finger swipe sideways on the trackpad moves through the queue, one element per swipe.
 let swipe = { x: 0, until: 0 };
@@ -1223,8 +1380,8 @@ addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   if (k === 'a') judge('accepted');
   else if (k === 'f') showQueue(true);
-  else if (k === 'arrowright' || k === ' ' || k === 'd') { queue.i++; showQueue(); }
-  else if (k === 'arrowleft' || k === 's') { queue.i = Math.max(0, queue.i - 1); showQueue(); }
+  else if (k === 'arrowright' || k === 'arrowup' || k === ' ' || k === 'd') { queue.i++; showQueue(); }
+  else if (k === 'arrowleft' || k === 'arrowdown' || k === 's') { queue.i = Math.max(0, queue.i - 1); showQueue(); }
   else if (k === 'escape') closeQueue();
   else return;
   ev.preventDefault();
@@ -1823,6 +1980,7 @@ function setupUi(u) {
   ui = u ?? {};
   T = STR[ui.lang] ?? STR.en;
   setTheme(ui.theme);
+  setTimeout(() => { phoneBarUpdate(); setupPhoneBtn(); }, 0);
   document.documentElement.lang = ui.lang ?? 'en';
   const filters = [...(ui.filters ?? [{ id: 'all', label: T.all }])];
   if (compareInfo) filters.unshift({ id: 'changes', label: T.changes });
@@ -1840,9 +1998,9 @@ function setupUi(u) {
   input.placeholder = T.ask;
   $('zIn').title = T.zoomIn; $('zOut').title = T.zoomOut; $('zAll').title = T.zoomAll; $('z3d').title = T.view3d;
   $('boardBtn').textContent = T.board;
-  const [te, tc] = document.querySelectorAll('#sidetabs button');
+  const [te, tc] = document.querySelectorAll('#sidetabs button[data-tab]');
   te.textContent = T.tabElement; tc.textContent = T.tabChat;
-  document.querySelectorAll('#sidetabs button').forEach((b) => { b.onclick = () => sideTab(b.dataset.tab); });
+  document.querySelectorAll('#sidetabs button[data-tab]').forEach((b) => { b.onclick = () => sideTab(b.dataset.tab); });
   if (STATIC || viewOnly) tc.hidden = true;
   $('attach').title = T.attach;
   $('attach').hidden = viewOnly;
@@ -2182,6 +2340,7 @@ $('map').addEventListener('pointerdown', (e) => {
   const start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
   dragged = false;
   const move = (m) => {
+    if (pinched) return;
     if (!dragged && Math.hypot(m.clientX - start.x, m.clientY - start.y) < 5) return;
     dragged = true;
     $('map').classList.add('panning');
@@ -2198,6 +2357,171 @@ $('map').addEventListener('dblclick', (e) => {
   Object.assign(view, { k: 1, x: 0, y: 0 });
   applyView();
 });
+
+// The swipe card of the review queue (touch, pen or mouse), as in dating apps: drag right to accept, left to mark „to
+// fix” (the note opens), up or down on the picture for the next or the previous one. Short drags spring back; the
+// buttons stay as the fallback. Vertical drags on the text scroll it (touch-action pan-y), the picture takes them.
+function swipeCard(card) {
+  const ok = el('div', 'stamp ok', T.m.ok), fix = el('div', 'stamp fix', T.q.fix);
+  const tintOk = el('div', 'tint ok'), tintFix = el('div', 'tint fix');
+  card.append(tintOk, tintFix, ok, fix);
+  const ghost = card.parentElement?.querySelector('.qghost');
+  const grow = (t) => { if (ghost) { ghost.style.transform = `scale(${0.94 + 0.06 * t}) translateY(${10 - 10 * t}px)`; ghost.style.opacity = String(0.55 + 0.45 * t); } };
+  const buzz = () => navigator.vibrate?.(12);
+  let s = null;
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const home = () => { card.classList.add('home'); card.style.transform = ''; ok.style.opacity = fix.style.opacity = tintOk.style.opacity = tintFix.style.opacity = 0; grow(0); setTimeout(() => card.classList.remove('home'), 340); };
+  const fly = (x, y, rot, then) => {
+    card.classList.add('fly');
+    card.style.transform = `translate(${x}, ${y}) rotate(${rot}deg)`;
+    card.style.opacity = '0';
+    grow(1);
+    buzz();
+    setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+  };
+  card.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button, a, textarea, input, select, iframe')) return;
+    s = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: null, media: !!e.target.closest('.qmedia') };
+    card.classList.remove('home', 'enter', 'peek');
+  });
+  card.addEventListener('pointermove', (e) => {
+    if (!s || e.pointerId !== s.id) return;
+    s.dx = e.clientX - s.x; s.dy = e.clientY - s.y;
+    if (!s.axis && Math.hypot(s.dx, s.dy) > 10) {
+      s.axis = Math.abs(s.dx) >= Math.abs(s.dy) ? 'x' : 'y';
+      if (s.axis === 'x' || s.media) try { card.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+    }
+    if (s.axis === 'x') {
+      card.style.transform = `translateX(${s.dx}px) rotate(${s.dx / 16}deg)`;
+      ok.style.opacity = tintOk.style.opacity = clamp01(s.dx / 90); fix.style.opacity = tintFix.style.opacity = clamp01(-s.dx / 90);
+      grow(clamp01(Math.abs(s.dx) / 160));
+    } else if (s.axis === 'y' && s.media) { card.style.transform = `translateY(${s.dy * 0.6}px)`; grow(clamp01(-s.dy / 200)); }
+  });
+  const end = (e) => {
+    if (!s || e.pointerId !== s.id) return;
+    const { dx, dy, axis, media } = s;
+    s = null;
+    const far = Math.max(80, card.clientWidth * 0.25);
+    if (axis === 'x' && dx > far) return fly('130vw', '0px', 30, () => judge('accepted'));
+    if (axis === 'x' && dx < -far) return fly('-130vw', '0px', -30, () => showQueue(true));
+    if (axis === 'y' && media && Math.abs(dy) > 70) {
+      const step = dy < 0 ? 1 : -1;
+      if (step < 0 && queue.i === 0) return home();
+      return fly('0px', dy < 0 ? '-100vh' : '100vh', 0, () => { queue.i = Math.max(0, queue.i + step); showQueue(); });
+    }
+    home();
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+// Phone: a narrow screen gets a bar of big buttons at the bottom (map, review, questions, tasks, chat) and the side
+// panel over the whole screen; the header buttons it repeats are hidden there.
+const PHONE_MQ = '(max-width: 760px), (max-height: 500px)';
+function isPhone() { return matchMedia(PHONE_MQ).matches; }
+function phoneSide(on) {
+  document.body.classList.toggle('side', !!on);
+  phoneBarUpdate();
+}
+const countIn = (id) => /\((\d+)\)/.exec($(id)?.textContent ?? '')?.[1] ?? '';
+const svgIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+const ICONS = {
+  map: svgIcon('<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/>'),
+  cards: svgIcon('<rect x="6.5" y="3" width="11" height="15" rx="2" transform="rotate(8 12 10.5)"/><path d="M4.5 7.5v11a2 2 0 0 0 2 2H14"/>'),
+  ask: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/>'),
+  tasks: svgIcon('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>'),
+  chat: svgIcon('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/>'),
+  phone: svgIcon('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+};
+function phoneBarUpdate() {
+  const bar = $('phonebar');
+  if (!bar || !T.m) return;
+  const side = document.body.classList.contains('side');
+  const board = $('board').classList.contains('on');
+  const chat = side && $('aside').dataset.tab === 'chat';
+  const items = [
+    { icon: 'map', label: T.m.map, on: !side && !board, go: () => { $('board').classList.remove('on'); phoneSide(false); } },
+    { icon: 'cards', label: T.m.review, cls: 'swipe', n: $('queueBtn').hidden ? '' : countIn('queueBtn'), hide: STATIC, go: () => { phoneSide(false); openQueue(); } },
+    { icon: 'ask', label: T.m.ask, n: countIn('askBtn'), hide: $('askBtn').hidden, go: () => $('askBtn').click() },
+    { icon: 'tasks', label: T.m.board, n: countIn('boardBtn'), on: board && !side, go: () => { phoneSide(false); if (!board) $('boardBtn').click(); } },
+    { icon: 'chat', label: T.m.chat, on: chat, hide: STATIC || viewOnly, go: () => { $('board').classList.remove('on'); sideTab('chat'); phoneSide(true); } },
+  ];
+  bar.textContent = '';
+  for (const it of items.filter((x) => !x.hide)) {
+    const b = el('button', `${it.cls ?? ''}${it.on ? ' on' : ''}`);
+    b.type = 'button';
+    b.insertAdjacentHTML('beforeend', ICONS[it.icon]);
+    b.append(el('span', '', it.label));
+    if (it.on) b.setAttribute('aria-current', 'page');
+    if (it.n && it.n !== '0') { const em = el('em', '', it.n); em.setAttribute('aria-label', `(${it.n})`); b.append(em); }
+    b.onclick = it.go;
+    bar.append(b);
+  }
+  $('sideBack').textContent = T.m.back;
+}
+$('sideBack').onclick = () => phoneSide(false);
+matchMedia(PHONE_MQ).addEventListener('change', () => { if (!isPhone()) document.body.classList.remove('side'); phoneBarUpdate(); });
+// The bar mirrors the header's buttons (counts, shown or not) whenever they change.
+new MutationObserver(phoneBarUpdate).observe($('header') ?? document.querySelector('header'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(phoneBarUpdate).observe($('board'), { attributes: true, attributeFilter: ['class'] });
+
+// The phone button on this computer: the pairing link of the home network (--lan) as a QR code to scan.
+async function showPair() {
+  const p = $('pair');
+  p.textContent = '';
+  const card = el('div', 'pcard');
+  const info = await (await api('/api/pair')).json().catch(() => ({}));
+  card.append(el('b', '', T.m.pairTitle));
+  if (info.url) {
+    const qr = el('div', 'qr');
+    qr.innerHTML = info.svg; // SVG made by this map's own server (the qrcode package) from its own link
+    card.append(qr, el('p', '', T.m.pairText), el('code', '', info.url));
+  } else card.append(el('p', '', T.m.pairOff));
+  const x = el('button', '', T.close); x.type = 'button'; x.onclick = () => p.classList.remove('on');
+  card.append(x);
+  p.append(card);
+  p.classList.add('on');
+}
+$('phoneBtn').onclick = showPair;
+$('pair').addEventListener('click', (e) => { if (e.target === $('pair')) $('pair').classList.remove('on'); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pair').classList.contains('on')) { $('pair').classList.remove('on'); e.stopImmediatePropagation(); } }, true);
+async function setupPhoneBtn() {
+  if (STATIC || !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) return;
+  const info = await (await api('/api/pair')).json().catch(() => ({}));
+  $('phoneBtn').textContent = T.m?.phone ?? 'Phone';
+  $('phoneBtn').hidden = !info.url;
+}
+
+// Touch on the map: one finger pans (the pointer handler below), two fingers pinch to zoom and pan together.
+const touches = new Map();
+let pinch = null, pinched = false;
+$('map').addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || $('three').classList.contains('on')) return;
+  if (!touches.size) pinched = false;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    const box = $('graph').getBoundingClientRect();
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: view.k, vx: view.x, vy: view.y, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, lx: box.left - view.x, ly: box.top - view.y };
+    pinched = true;
+    dragged = true;
+  }
+}, true);
+addEventListener('pointermove', (e) => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!pinch || touches.size < 2) return;
+  const [a, b] = [...touches.values()];
+  const k = Math.min(6, Math.max(0.2, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  // The map point under the fingers' first midpoint stays under their midpoint now.
+  const px = (pinch.mx - pinch.lx - pinch.vx) / pinch.k, py = (pinch.my - pinch.ly - pinch.vy) / pinch.k;
+  Object.assign(view, { k, x: mx - pinch.lx - k * px, y: my - pinch.ly - k * py });
+  applyView();
+});
+const touchEnd = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+addEventListener('pointerup', touchEnd);
+addEventListener('pointercancel', touchEnd);
 </script>
 </body>
 </html>

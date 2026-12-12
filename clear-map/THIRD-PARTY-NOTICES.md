@@ -21,3 +21,10 @@ third-party software.
 - License: MIT, Copyright (c) Vasco Asturiano; three.js MIT, Copyright (c) the three.js authors
 - Shipped as: `public/vendor/3d-force-graph.min.js`, unmodified, from the npm package `3d-force-graph` 1.80.x; full licence in `public/vendor/3d-force-graph.LICENSE`
 - Used for: the 3D view with flows; loaded only when the 3D button is pressed
+
+## qrcode (node-qrcode)
+
+- Used for: the pairing QR code of the home-network mode (`--lan`), in the server's log and under the Phone button
+- Installed from npm as `qrcode` 1.5.x; not redistributed in this repository
+- Source: https://github.com/soldair/node-qrcode
+- License: MIT, Copyright (c) 2012 Ryan Day

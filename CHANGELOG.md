@@ -7,6 +7,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap on the phone: `--lan` (or `CLEARMAP_LAN=1`) also listens on the computer's home-network address; a phone
+  pairs once with a QR link (printed at start and shown under the new **Phone** button), kept as an HttpOnly cookie,
+  and nothing on that address answers without it (the API also needs the per-run token, the live preview its own path
+  key). On a narrow screen the page becomes a phone layout: header scrolling sideways, a bottom bar (Map, Swipe,
+  Questions, Tasks, Chat), the panel and the chat full screen, pinch zoom and one-finger pan on the map.
+- ClearMap swipe review: the review queue as cards, as in dating apps (right accepts, left marks "to fix" and opens
+  the note, up and down move through the queue), with the next card underneath, stamps, undo for 5 s and a first-card
+  nudge; checked against the ui-ux-pro-max skill's checklist (`docs/UX_PRINCIPLES.md`, P1 to P10). First made for the
+  Kresy Mroku game map.
 - ClearMap cards that hold other elements (`members: [{id, label, count, thumb}]`): small faces with counts inside the
   card (e.g. a level's monsters), a click picks that element, and picking either side lights the other; instead of a
   link to each.

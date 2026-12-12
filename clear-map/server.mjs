@@ -4,11 +4,12 @@ import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, hostname, networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { query } from '@anthropic-ai/claude-agent-sdk';
+import QRCode from 'qrcode';
 import { createGithub } from './github.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,11 +32,16 @@ const { values: args } = parseArgs({
     // A repo with no map yet: copy the starter map and the build prompt into .clearmap/, then open the map with the
     // full agent; its first example asks the agent to build the project's real map (init/INIT_PROMPT.md).
     init: { type: 'boolean', default: false },
+    // The home network too (a phone on the same Wi-Fi): also listens on this computer's LAN address. Plain HTTP on the
+    // home network; every request from it needs the pairing cookie, set once by the pairing link (QR) printed at start.
+    lan: { type: 'boolean', default: process.env.CLEARMAP_LAN === '1' },
   },
 });
 
 const repo = path.resolve(args.repo);
 const token = randomBytes(16).toString('hex');
+// The live preview's files answer under /live/<liveKey>/: the sandboxed frame carries no cookie, its path does.
+const liveKey = randomBytes(12).toString('hex');
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'];
 const MAPS_DIR = '.clearmap';
 
@@ -330,6 +336,10 @@ const routes = {
     json(res, 200, { graph: compare(before, after), from, to: to || 'now' });
   },
   'GET /api/map': async (req, res) => json(res, 200, mapPayload()),
+  // The phone pairing link and its QR code (SVG), for the phone button of the map on this computer.
+  'GET /api/pair': async (req, res) => json(res, 200, lan.url
+    ? { url: lan.url, ip: lan.ip, svg: await QRCode.toString(lan.url, { type: 'svg', margin: 2, color: { dark: '#111111', light: '#ffffff' } }) }
+    : { url: null }),
   'POST /api/chat': async (req, res) => {
     if (args.view) return json(res, 409, { error: 'View mode: start ClearMap without --view, in a clean worktree, to chat.' });
     const { text, selection, files = [] } = await readBody(req, 80 * 1024 * 1024);
@@ -474,14 +484,58 @@ const SECURITY_HEADERS = {
   'cross-origin-resource-policy': 'same-origin',
 };
 
-const server = http.createServer(async (req, res) => {
+// LAN mode (--lan): the computer's address on the home network, and a pairing secret kept between runs (so a paired
+// phone keeps working after a restart) in ~/.config/clearmap/lan-secret, mode 600; delete the file to unpair every
+// device. A request that comes in on the LAN address must carry it as a cookie; the API also needs the per-run token
+// the page carries, as on loopback.
+function lanAddress() {
+  const ifs = networkInterfaces();
+  const names = Object.keys(ifs).sort((a, b) => (a === 'en0' ? -1 : b === 'en0' ? 1 : a.localeCompare(b)));
+  const privateIp = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+  for (const name of names) for (const a of ifs[name] ?? []) if (a.family === 'IPv4' && !a.internal && privateIp(a.address)) return a.address;
+  return null;
+}
+function lanSecret() {
+  const dir = path.join(homedir(), '.config', 'clearmap');
+  const file = path.join(dir, 'lan-secret');
+  if (existsSync(file)) { const s = readFileSync(file, 'utf8').trim(); if (/^[0-9a-f]{40,}$/.test(s)) return s; }
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const s = randomBytes(24).toString('hex');
+  writeFileSync(file, `${s}\n`, { mode: 0o600 });
+  return s;
+}
+const lan = { ip: null, secret: null, url: null, hosts: [] };
+const PAIR_COOKIE = 'clearmap_pair';
+const cookieOf = (req, name) => (req.headers.cookie ?? '').split(';').map((c) => c.trim().split('=')).find(([k]) => k === name)?.[1];
+const sameSecret = (candidate, secret) => {
+  const a = Buffer.from(String(candidate ?? '')); const b = Buffer.from(String(secret ?? ''));
+  return !!secret && a.length === b.length && timingSafeEqual(a, b);
+};
+
+const handler = (viaLan) => async (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
-  const host = (req.headers.host || '').replace(/:\d+$/, '');
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Loopback only' });
+  const host = (req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+  // DNS rebinding guard: loopback answers only loopback names, the LAN address only its own IP and host name.
+  if (!viaLan && !['127.0.0.1', 'localhost', '[::1]'].includes(host)) return json(res, 403, { error: 'Loopback only' });
+  if (viaLan && !lan.hosts.includes(host)) return json(res, 403, { error: 'Unknown host' });
   const url = new URL(req.url, 'http://localhost');
+  if (viaLan) {
+    // Pairing: the link from the QR sets the cookie and drops the secret from the address bar and history.
+    if (req.method === 'GET' && url.pathname === '/' && url.searchParams.has('pair')) {
+      if (!sameSecret(url.searchParams.get('pair'), lan.secret)) return json(res, 403, { error: 'Bad pairing link: scan the QR code shown on the computer again' });
+      res.writeHead(303, { location: '/', 'cache-control': 'no-store',
+        'set-cookie': `${PAIR_COOKIE}=${lan.secret}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax` });
+      return res.end();
+    }
+    const liveKeyed = url.pathname.startsWith(`/live/${liveKey}/`);
+    if (!liveKeyed && !sameSecret(cookieOf(req, PAIR_COOKIE), lan.secret)) {
+      res.writeHead(403, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end('<!DOCTYPE html><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;padding:24px;background:#151515;color:#eee"><h1>ClearMap</h1><p>This device is not paired. On the computer, open the map and press the phone button, then scan the QR code (or open the pairing link printed in the server\'s log).</p>');
+    }
+  }
   try {
     if (req.method === 'GET' && url.pathname === '/') {
-      const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8').replace('__TOKEN__', token);
+      const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8').replace('__TOKEN__', token).replace('__LIVEKEY__', liveKey);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-store',
@@ -506,7 +560,8 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, 500, { error: e.message });
     else res.end();
   }
-});
+};
+const server = http.createServer(handler(false));
 
 // The live preview (ui.live.dir: a web build with its index.html, e.g. a game's own models and clips) for the frame in
 // the details panel. Its scripts have to run, so they run sandboxed: the CSP sandbox gives the page an origin of its
@@ -518,7 +573,9 @@ const LIVE_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascrip
 function serveLive(url, req, res) {
   const live = state.map.ui?.live;
   if (!live?.dir) return json(res, 404, { error: 'No live preview: set ui.live.dir in the map config' });
-  const rel = decodeURIComponent(url.pathname.slice('/live/'.length)) || 'index.html';
+  let rel = decodeURIComponent(url.pathname.slice('/live/'.length));
+  if (rel.startsWith(`${liveKey}/`)) rel = rel.slice(liveKey.length + 1);
+  rel ||= 'index.html';
   const bases = [repo, mainTree, ...(live.roots ?? []).map((r) => path.resolve(mainTree ?? repo, r))].filter(Boolean);
   for (const base of bases.filter((b) => existsSync(path.join(b, live.dir, 'index.html')))) {
     const root = path.resolve(base, live.dir);
@@ -658,12 +715,32 @@ async function main() {
   await withGithub();
   if (github) setInterval(withGithub, 60e3).unref();
   const port = Number(args.port);
+  if (args.lan) await listenLan(port);
   server.listen(port, '127.0.0.1', () => {
     console.log(`ClearMap: http://127.0.0.1:${port}/`);
     console.log(`  repo   ${repo} (${state.startBranch} @ ${state.base.slice(0, 7)})`);
     console.log(`  map    ${state.map.id}: ${state.map.title}`);
     console.log(`  model  ${state.model}`);
   });
+}
+
+// The second listener, on the LAN address only (not 0.0.0.0): the phone on the same Wi-Fi. The pairing link and its QR
+// code go to the log, and to the map on this computer (the phone button, GET /api/pair).
+async function listenLan(port) {
+  lan.ip = lanAddress();
+  if (!lan.ip) { console.log('ClearMap: --lan, but this computer has no address on a home network (Wi-Fi off?): loopback only.'); return; }
+  lan.secret = lanSecret();
+  const name = hostname().toLowerCase();
+  lan.hosts = [lan.ip, name, name.endsWith('.local') ? name : `${name}.local`];
+  lan.url = `http://${lan.ip}:${port}/?pair=${lan.secret}`;
+  await new Promise((ok) => {
+    const lanServer = http.createServer(handler(true));
+    lanServer.on('error', (e) => { console.log(`ClearMap: the home network listener failed (${e.message}): loopback only.`); lan.url = null; ok(); });
+    lanServer.listen(port, lan.ip, ok);
+  });
+  if (!lan.url) return;
+  console.log(`ClearMap on the home network (plain HTTP, only devices on this Wi-Fi; pair once with this link or the QR code):\n  ${lan.url}`);
+  console.log(await QRCode.toString(lan.url, { type: 'terminal', small: true }));
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

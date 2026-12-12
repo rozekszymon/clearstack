@@ -16,6 +16,25 @@ The side panel is an inspector for the selected element plus an AI chat. Szymon 
 | 9 | **Performance**: do not redo heavy work on every click. | The layout is cached per set of elements: a selection or a verdict redraws cards only; 3D loads only when its button is pressed. |
 | 10 | **Security first**: local only, nothing secret leaves. | Server on 127.0.0.1 with a per-run token, security headers and CSP; uploads capped (12 files, 80 MB, names sanitised); notes capped at 4,000 characters; request texts in the token stats have keys and tokens masked before export. |
 
+## On the phone: swipe review (12.12.2026)
+
+Szymon wanted the map on his phone over the home Wi-Fi, deciding what passes with a swipe as in dating apps. The phone
+layout and the swipe queue were checked against the pre-delivery checklist of the
+[ui-ux-pro-max skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT, nextlevelbuilder):
+
+| # | Principle | What ClearMap does |
+|---|---|---|
+| P1 | **Gesture feedback follows the finger** (MD motion, `gesture-feedback`). | The card moves and tilts 1:1 with the drag, an OK or TO FIX stamp and a green or orange glow grow with the distance, the next card grows underneath. |
+| P2 | **Never gesture only** (`gesture-alternative`, WCAG dragging movements). | Big To fix and Accept buttons stay under the card, Back and Next below them; keys A, F and the arrows on a computer. |
+| P3 | **Undo quick decisions** (`undo-support`, Apple HIG). | Every verdict shows a toast with Undo for 5 s; it puts the old verdict back and the card back on top. |
+| P4 | **Swipe needs an affordance** (`swipe-clarity`). | The first card nudges right and left once; a line under the buttons says what each direction does. |
+| P5 | **One gesture per region** (`gesture-conflicts`). | Sideways on the whole card judges; up and down judges nothing: on the picture it moves through the queue, on the text it scrolls. |
+| P6 | **Exit faster than entry, springs, reduced motion** (`exit-faster-than-enter`, `spring-physics`, `reduced-motion`). | The card leaves in 0.22 s accelerating, the next arrives in 0.32 s decelerating, a short drag springs home; nothing moves under prefers-reduced-motion. |
+| P7 | **Vector icons, not emoji; labels with icons; bottom bar of at most 5** (`bottom-nav-limit`, pro-rules icons). | Map, Swipe, Questions, Tasks, Chat: one SVG family at 1.8 stroke, hidden from screen readers beside their labels, counts as badges. |
+| P8 | **Touch targets of 44 px and safe areas** (Apple HIG, `safe-area-awareness`). | Bar buttons 56 px high, panel close and verdict buttons 44 px, padding for the notch and the home bar, 16 px text in fields (no zoom on focus). |
+| P9 | **One screen at a time on a phone.** | The element panel and the chat cover the whole screen with a Back to the map; the header scrolls sideways instead of wrapping into half the screen. |
+| P10 | **Security first on the home network.** | `--lan` listens on the computer's own LAN address only, pairs a device once by a QR link (an HttpOnly cookie), and answers nothing without it; plain HTTP, said so. |
+
 ## Sources
 
 - Baymard Institute, "Avoid inline scroll areas": https://baymard.com/blog/inline-scroll-areas

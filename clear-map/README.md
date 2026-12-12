@@ -43,6 +43,7 @@ Then open http://127.0.0.1:4780/.
 | `--port` | 4780 | port on 127.0.0.1 |
 | `--model` | `claude-opus-5-5` (or `CLEARMAP_MODEL`) | model for the agent; also switchable in the header |
 | `--view` | off | look only: no chat, no branch, works on a dirty tree (filters, details, comparator) |
+| `--lan` | off (or `CLEARMAP_LAN=1`) | also listen on this computer's home-network address, for a phone on the same Wi-Fi (see [On the phone](#on-the-phone)) |
 | `--compare A..B --out f.html` | | write a self-contained page with the map diff of two commits (for a PR) and exit |
 
 ## Map your own project (`--init`)
@@ -110,11 +111,38 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 
 ## Safety
 
-- The server listens on 127.0.0.1 only, rejects other Host headers, and its API needs a per-run token.
+- The server listens on 127.0.0.1 only, rejects other Host headers, and its API needs a per-run token. With `--lan` it
+  also listens on the computer's own home-network address (not 0.0.0.0) and answers there only to its own IP or host
+  name and only to a paired device (see below).
 - Uploads are capped (12 files a message, 80 MB a file, names sanitised) and a verdict note at 4,000 characters.
 - The usage statistics in the starter kit mask API keys, tokens and passwords before the map is exported to HTML.
 - The map command is code from the repository and ClearMap runs it: open only repositories you trust.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the agent's environment, so it always runs on the local Claude Code login.
+
+## On the phone
+
+Start the map with `--lan` (or `CLEARMAP_LAN=1`) and a phone on the same Wi-Fi can use it:
+
+1. The server prints a pairing link `http://<lan-ip>:<port>/?pair=<secret>` and its QR code at start; the map on the
+   computer shows the same QR under the **Phone** button in the header.
+2. Scan it with the phone camera. The link sets a cookie (a year, HttpOnly, SameSite=Lax) and drops the secret from
+   the address bar; from then on the phone opens `http://<lan-ip>:<port>/` directly, also after restarts.
+3. Every request on the home-network address needs that cookie; the API also needs the per-run token, as on
+   loopback. Without the cookie nothing works, not even the page, the scripts or the files: the chat can run the
+   agent on the computer.
+4. The secret lives in `~/.config/clearmap/lan-secret` (mode 600). Delete the file and restart to unpair every device.
+
+It is plain HTTP on the home network: anyone who can watch the Wi-Fi traffic could read the cookie. Use it on a home
+network you trust, not on public Wi-Fi.
+
+On a narrow screen (under 760 px wide, or under 500 px high) the page turns into a phone layout: the header scrolls
+sideways, a bar of big buttons at the bottom (Map, Swipe, Questions, Tasks, Chat), the element panel and the chat over
+the whole screen, the map panned with one finger and zoomed with two. **Swipe** is the review queue as cards: drag
+right to accept, left to mark "to fix" (the note opens), up or down on the picture for the next or the previous one;
+the next card waits underneath, every verdict can be undone from the toast for 5 s, and the buttons stay for those who
+do not swipe. The swipe works with a mouse too.
+
+![Swipe review on a phone: right accepts, left marks to fix](docs/phone_swipe.gif)
 
 ## Known limits
 
