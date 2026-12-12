@@ -178,6 +178,15 @@ pictures and films (drop, paste or pick) and, for effects, a verdict. Saving wri
 through the browser's folder picker (Chrome, Edge). The map's command reads the entries back, so every element shows its
 notes, pictures, the agent's reply (`odpowiedz.txt`) and whether it is done (`zrobione.txt`).
 
+## Cards that hold others, hidden links, lanes (since 2026-12-12)
+
+- `members` on an entity: `[{ "id": "unit:Leszy", "label": "Leszy", "count": 6, "thumb": "img/leszy.png" }]` draws small
+  faces with counts inside its card instead of a link to each; a click picks that element, and picking either side
+  lights the other.
+- `hidden: true` on a relationship keeps it as data (the panel lists it) but the map neither draws it nor lays out by it.
+- `lane: "first"` or `"last"` on an entity puts it in a column of its own at the left or right edge, in the order the
+  map command printed it (e.g. a game's levels in campaign order before its monsters).
+
 ## Questions the map asks (since 2026-12-12)
 
 A map can ask the person things it cannot decide itself: "we talked about X three weeks ago, it never got in, still

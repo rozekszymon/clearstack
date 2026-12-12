@@ -7,6 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap cards that hold other elements (`members: [{id, label, count, thumb}]`): small faces with counts inside the
+  card (e.g. a level's monsters), a click picks that element, and picking either side lights the other; instead of a
+  link to each.
+- ClearMap hidden links (`hidden: true`): data only, listed in the panel, never drawn, laid out or pulling elements into
+  a view; and lanes (`lane: "first"` or `"last"`): elements in a column of their own at the edge, in the map's order
+  (ELK layer constraints and the column layout alike). First made for the Kresy Mroku map: levels and monsters in one
+  view without a tangle of links.
 - ClearMap questions: a map can ask the person things (`questions` next to `entities`), e.g. "we talked about X, it
   never got in: still want it?". A **Questions (n)** button asks them one at a time (keys 1 2 3, arrows, Esc) and an
   element's panel shows its own; answers are kept in `.clearmap/<map>.answers.json` so nothing is asked twice ("later"

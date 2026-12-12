@@ -161,6 +161,8 @@
   .node .kind { font: 600 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
   .node .label { font: 600 14px var(--sans); fill: var(--text); }
   .node .detail { font: 11px var(--sans); fill: var(--muted); }
+  .node .face { cursor: pointer; } .node .face:hover circle { stroke: var(--text); stroke-width: 1.5; }
+  .node .face .count, .node .more { font: 600 10.5px var(--sans); fill: var(--muted); } .node .face .initial { font: 700 10px var(--sans); }
   .node .tag { font: 800 9px var(--sans); letter-spacing: .12em; }
   .node.dim { opacity: .45; }
   .node.hit rect.box { stroke: var(--amber); stroke-width: 2.5; }
@@ -495,7 +497,9 @@ function visible() {
   }
   const shown = new Set(base.map((e) => e.id));
   const withKinds = f?.id === 'changes' || query ? null : new Set(f?.with ?? []);
-  for (const r of graph.relationships) {
+  // A hidden link (r.hidden) is data only: listed in the panel, never drawn, never pulling elements into a view.
+  const drawn = graph.relationships.filter((r) => !r.hidden);
+  for (const r of drawn) {
     for (const [a, b] of [[r.from, r.to], [r.to, r.from]]) {
       if (base.some((e) => e.id === a) && !shown.has(b)) {
         const other = byId.get(b);
@@ -508,7 +512,7 @@ function visible() {
   const then = withKinds && f?.then?.length ? new Set(f.then) : null;
   if (then) {
     const first = new Set([...shown].filter((id) => !base.some((e) => e.id === id)));
-    for (const r of graph.relationships) {
+    for (const r of drawn) {
       for (const [a, b] of [[r.from, r.to], [r.to, r.from]]) {
         if (first.has(a) && !shown.has(b) && then.has(byId.get(b)?.kind)) shown.add(b);
       }
@@ -535,6 +539,11 @@ function layout(entities, relationships) {
     return d;
   };
   entities.forEach((e) => depth(e.id));
+  // Lanes (e.lane): a column of their own at the left or right edge, in the map's order.
+  if (entities.some((e) => e.lane === 'first' || e.lane === 'last')) {
+    const top = Math.max(0, ...entities.filter((e) => !e.lane).map((e) => layer.get(e.id) + 1));
+    entities.forEach((e) => layer.set(e.id, e.lane === 'first' ? 0 : e.lane === 'last' ? top + 1 : layer.get(e.id) + 1));
+  }
   const columns = [];
   entities.forEach((e) => (columns[layer.get(e.id)] ??= []).push(e.id));
   const row = new Map();
@@ -542,12 +551,13 @@ function layout(entities, relationships) {
   place();
   const into = new Map(), from = new Map();
   edges.forEach((r) => { (into.get(r.to) ?? into.set(r.to, []).get(r.to)).push(r.from); (from.get(r.from) ?? from.set(r.from, []).get(r.from)).push(r.to); });
+  const lanes = new Set(entities.filter((e) => e.lane).map((e) => e.id));
   const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
   for (let pass = 0; pass < 6; pass++) {
     const forward = pass % 2 === 0;
     (forward ? columns : [...columns].reverse()).forEach((col) => {
       const weights = new Map(col.map((id) => [id, mean(((forward ? into : from).get(id) ?? []).map((o) => row.get(o)))]));
-      col.sort((a, b) => weights.get(a) - weights.get(b));
+      if (!lanes.has(col[0])) col.sort((a, b) => weights.get(a) - weights.get(b));
     });
     place();
   }
@@ -1253,7 +1263,7 @@ async function show3d(on) {
   const bad = (id) => graph.entities.find((x) => x.id === id)?.problems?.some((p) => p.severity !== 'info') || reviews[id]?.status === 'fix';
   const data = {
     nodes: ents.map((e) => ({ id: e.id, name: `${e.kind}: ${e.label}`, color: reviews[e.id]?.status ? rColor(reviews[e.id].status) : kindColor(e.kind), val: 1 + (linkCount.get(e.id) ?? 0) / 3 })),
-    links: graph.relationships.filter((r) => ids.has(r.from) && ids.has(r.to) && r.from !== r.to).map((r) => ({ source: r.from, target: r.to, kind: r.kind, bad: bad(r.from) || bad(r.to) })),
+    links: graph.relationships.filter((r) => !r.hidden && ids.has(r.from) && ids.has(r.to) && r.from !== r.to).map((r) => ({ source: r.from, target: r.to, kind: r.kind, bad: bad(r.from) || bad(r.to) })),
   };
   if (!three) {
     three = window.ForceGraph3D()(box)
@@ -1434,6 +1444,7 @@ const layoutCache = new Map();
 // ELK (Eclipse Layout Kernel, the layered/Sugiyama layout of the elkjs project): real crossing minimisation and
 // orthogonal routes with merged edge bundles. Falls back to the column layout when ELK is missing or the result
 // would be a thin tower (one huge layer).
+const LANES = { first: 'FIRST_SEPARATE', last: 'LAST_SEPARATE' };
 async function elkLayout(ents, edges) {
   const key = ents.map((e) => e.id).join('|') + '#' + edges.map((r) => r.id).join('|');
   if (layoutCache.has(key)) return layoutCache.get(key);
@@ -1446,8 +1457,12 @@ async function elkLayout(ents, edges) {
       'elk.layered.crossingMinimization.thoroughness': '25', 'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
       'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
       'elk.separateConnectedComponents': 'true', 'elk.layered.compaction.connectedComponents': 'true',
+      // Lanes need one layout for all (a lone element is a component of its own) and the map's order kept.
+      ...(ents.some((e) => LANES[e.lane]) ? { 'elk.separateConnectedComponents': 'false', 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES' } : {}),
     },
-    children: ents.map((e) => ({ id: e.id, width: NODE_W, height: NODE_H })),
+    // e.lane "first" or "last": the element stands in a column of its own at the left or right edge (e.g. a game's
+    // levels before its monsters), in the map's own order.
+    children: ents.map((e) => ({ id: e.id, width: NODE_W, height: NODE_H, ...(LANES[e.lane] ? { layoutOptions: { 'elk.layered.layering.layerConstraint': LANES[e.lane] } } : {}) })),
     edges: edges.map((r) => ({ id: r.id, sources: [r.from], targets: [r.to] })),
   };
   const out = await elk.layout(g);
@@ -1499,6 +1514,30 @@ function tagsOf(e) {
   return out;
 }
 
+// What a card holds (e.members: [{id, label, count, thumb}]), e.g. a level's monsters: small faces with counts inside
+// the card instead of a link to each; a click on a face picks that element.
+function drawMembers(g, members, x0, y, maxX) {
+  let x = x0;
+  members.forEach((m, i) => {
+    const count = m.count ? `×${m.count}` : '';
+    const w = 16 + (count ? count.length * 6 + 3 : 0);
+    if (x + w > maxX) { if (x + 14 <= maxX + 6) g.append(svg('text', { class: 'more', x: x + 1, y: y + 12 }, `+${members.length - i}`)); x = Infinity; return; }
+    if (x === Infinity) return;
+    const f = svg('g', { class: 'face' });
+    const target = graph.entities.find((t) => t.id === m.id);
+    const color = kindColor(target?.kind ?? 'element');
+    const url = m.thumb && fileUrl(m.thumb);
+    f.append(svg('circle', { cx: x + 8, cy: y + 8, r: 8.5, fill: color, 'fill-opacity': 0.22, stroke: color, 'stroke-opacity': 0.7 }));
+    if (url) f.append(svg('image', { href: url, x: x, y: y, width: 16, height: 16, 'clip-path': 'url(#face)', preserveAspectRatio: 'xMidYMid slice' }));
+    else f.append(svg('text', { x: x + 8, y: y + 12, 'text-anchor': 'middle', fill: color, class: 'initial' }, (m.label ?? '?').replace(/^.*: /, '')[0]));
+    if (count) f.append(svg('text', { x: x + 19, y: y + 12, class: 'count' }, count));
+    f.append(svg('title', {}, `${m.label}${count ? ` ${count}` : ''}`));
+    if (target) f.onclick = (ev) => { ev.stopPropagation(); select(m.id); };
+    g.append(f);
+    x += w + 5;
+  });
+}
+
 function drawChips(g, e, x0, y, maxX) {
   let x = x0;
   for (const t of tagsOf(e)) {
@@ -1537,6 +1576,11 @@ function focus(id) {
       if (far && far !== target) { g.classList.add('lit', 'flow'); near.add(far); }
     });
   }
+  // What a card holds (e.members) and the cards that hold it light up too: a level with its monsters, without lines.
+  for (const e of graph.entities) {
+    if (e.id === target) (e.members ?? []).forEach((m) => near.add(m.id));
+    else if ((e.members ?? []).some((m) => m.id === target)) near.add(e.id);
+  }
   root.querySelectorAll('.node').forEach((n) => n.classList.toggle('lit', near.has(n.dataset.id)));
 }
 
@@ -1545,7 +1589,7 @@ async function render() {
   const ticket = ++renderTicket;
   const ents = visible();
   const ids = new Set(ents.map((e) => e.id));
-  const edges = graph.relationships.filter((r) => ids.has(r.from) && ids.has(r.to) && r.from !== r.to);
+  const edges = graph.relationships.filter((r) => !r.hidden && ids.has(r.from) && ids.has(r.to) && r.from !== r.to);
   const pane = $('map').getBoundingClientRect(), pad = 12;
   const fit = (a) => Math.min((pane.width - 56) / (a.width + 2 * pad), (pane.height - 90) / (a.height + 2 * pad), 1.1);
   // A selection or a verdict redraws the cards, not the layout: the layout is cached per set of elements and links.
@@ -1556,7 +1600,7 @@ async function render() {
     try { chosen = await elkLayout(ents, edges); } catch (e) { console.warn('ELK failed, column layout instead', e); }
     if (ticket !== renderTicket) return;
   }
-  const { columns } = cached ? { columns: [1] } : layout(ents, graph.relationships);
+  const { columns } = cached ? { columns: [1] } : layout(ents, edges);
   if (!columns.length) { $('graph').textContent = ''; return; }
   if (!cached) {
   const options = [arrange(columns, false), arrange(columns, true)];
@@ -1585,6 +1629,9 @@ async function render() {
     marker.append(svg('path', { d: 'M0 0L10 5L0 10z', fill: color }));
     defs.append(marker);
   }
+  const faceClip = svg('clipPath', { id: 'face', clipPathUnits: 'objectBoundingBox' });
+  faceClip.append(svg('circle', { cx: 0.5, cy: 0.5, r: 0.5 }));
+  defs.append(faceClip);
   root.append(defs);
   const edgeLayer = svg('g'), nodeLayer = svg('g');
   const byIdR = new Map(ents.map((x) => [x.id, x]));
@@ -1638,8 +1685,10 @@ async function render() {
     kind.setAttribute('fill', kindColor(e.kind));
     g.append(kind);
     const room = Math.floor((W - tx - 14) / 7.6);
-    g.append(svg('text', { class: 'label', x: tx, y: e.detail ? 36 : 40 }, clip(e.label, room)));
-    if (e.detail) g.append(svg('text', { class: 'detail', x: tx, y: 51 }, clip(String(e.detail), Math.floor(room * 1.25))));
+    const faces = e.members?.length ? e.members : null;
+    g.append(svg('text', { class: 'label', x: tx, y: e.detail || faces ? 36 : 40 }, clip(e.label, room)));
+    if (faces) drawMembers(g, faces, tx, 40, W - 8);
+    else if (e.detail) g.append(svg('text', { class: 'detail', x: tx, y: 51 }, clip(String(e.detail), Math.floor(room * 1.25))));
     if (e.status && e.status !== 'unchanged') g.append(svg('text', { class: 'tag', x: W - 10, y: 18, 'text-anchor': 'end' }, (T[e.status] ?? e.status).toUpperCase()));
     else if (e.problems?.length) {
       const worst = e.problems.some((p) => p.severity === 'error') ? '#E0313F' : e.problems.some((p) => p.severity === 'warn') ? '#EC5A31' : '#6d6a62';
