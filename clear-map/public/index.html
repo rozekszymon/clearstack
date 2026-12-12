@@ -72,6 +72,8 @@
   @keyframes flow { to { stroke-dashoffset: -28; } }
   #legend { position: absolute; left: 18px; bottom: 14px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
   #legend .hint { opacity: .8; }
+  #legend { right: 76px; }
+  @media (max-width: 1100px) { #legend .hint { display: none; } }
   #map { touch-action: none; }
   #legend .added { color: var(--green); } #legend .removed { color: var(--red); } #legend .changed { color: var(--orange); }
   #maperror { position: absolute; left: 18px; top: 14px; right: 18px; font: 12px var(--mono); color: var(--red); white-space: pre-wrap; }
@@ -523,10 +525,8 @@ function showDetails() {
   box.append(head);
   if (e.detail) box.append(el('p', '', e.detail));
   if (e.usage?.prompts) box.append(el('div', 'usage', T.usage(e.usage)));
-  const notesCount = (e.notes?.length ?? 0) + (reviews[e.id]?.note ? 1 : 0);
-  box.append(section(`${T.sec.report}${notesCount ? ` (${notesCount})` : ''}`, true, notesBox(e)));
   const films = e.media ?? [];
-  const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
+  const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level', 'animation'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
   if (media.length && fileUrl(media[0])) {
     const m = el('div', 'media');
     box.append(m);
@@ -543,6 +543,9 @@ function showDetails() {
       box.append(list);
     }
   }
+  // The film first (what is judged), then the form to send a note, a prompt and pictures to Claude.
+  const notesCount = (e.notes?.length ?? 0) + (reviews[e.id]?.note ? 1 : 0);
+  box.append(section(`${T.sec.report}${notesCount ? ` (${notesCount})` : ''}`, true, notesBox(e)));
   const byIdP = new Map(graph.entities.map((x) => [x.id, x]));
   const bugs = graph.relationships.filter((r) => r.from === e.id || r.to === e.id)
     .map((r) => byIdP.get(r.from === e.id ? r.to : r.from)).filter((x) => x && x.id !== e.id && BUG_KINDS().includes(x.kind));

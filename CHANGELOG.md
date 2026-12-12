@@ -22,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The element's film comes first in its panel, the „Send to Claude” form under it (judge what you see, then write);
+  the hint under the map hides on narrow windows and keeps clear of the zoom buttons.
 - Trackpad first, as in Figma: two fingers pan, a pinch zooms smoothly around the fingers (Chrome's ctrl-wheel and
   Safari's gesture events), a mouse wheel's notches still zoom in steps; keys + − 0 and the arrows; a hint under the map.
 - „Send to Claude: note, prompt, pictures” sits right under an element's head and is always open, the prompt field
