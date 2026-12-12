@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, hostname, networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -544,7 +544,7 @@ const handler = (viaLan) => async (req, res) => {
       });
       return res.end(page);
     }
-    if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
+    if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res, req);
     if (req.method === 'GET' && url.pathname.startsWith('/live/')) return serveLive(url, req, res);
     const vendor = /^\/vendor\/([\w.-]+\.js)$/.exec(url.pathname);
     if (req.method === 'GET' && vendor && existsSync(path.join(here, 'public', 'vendor', vendor[1]))) {
@@ -601,7 +601,7 @@ function serveLive(url, req, res) {
 
 // Pictures and films of the repo (thumbnails, GIFs) for the details panel; read-only, inside the repo only.
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };
-function serveFile(url, res) {
+function serveFile(url, res, req) {
   if (!sameToken(url.searchParams.get('t'))) return json(res, 403, { error: 'Bad token' });
   const wanted = url.searchParams.get('path') ?? '';
   // Inbox files live in the main working tree, also when ClearMap runs in a separate worktree.
@@ -616,8 +616,23 @@ function serveFile(url, res) {
   // A symlink inside the repo must not lead outside it.
   if (!realpathSync(file).startsWith(realpathSync(base) + path.sep)) return json(res, 404, { error: 'No such file' });
   // Repo files are shown, never run: an SVG with a script gets a sandbox without script rights.
-  res.writeHead(200, { 'content-type': type, 'cache-control': 'max-age=300', 'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" });
-  res.end(readFileSync(file));
+  // Films are streamed in byte ranges: Safari on a phone plays no video without them, and a film starts before it has
+  // fully arrived. A changed file gets a new ETag, so the browser keeps the rest cached between cards.
+  const { size, mtimeMs } = statSync(file);
+  const etag = `"${size.toString(36)}-${Math.round(mtimeMs).toString(36)}"`;
+  const headers = { 'content-type': type, 'cache-control': 'private, max-age=600', etag, 'accept-ranges': 'bytes',
+    'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" };
+  if (req?.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req?.headers.range ?? '');
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start >= size || start > end) { res.writeHead(416, { ...headers, 'content-range': `bytes */${size}` }); return res.end(); }
+    res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
+    return createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, 'content-length': size });
+  createReadStream(file).pipe(res);
 }
 
 let mainTree = null;

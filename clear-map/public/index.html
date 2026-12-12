@@ -561,6 +561,8 @@ STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Qu
 STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
   pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
   pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
+Object.assign(STR.en, { mediaErr: 'the film did not load', retry: 'Retry' });
+Object.assign(STR.pl, { mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz' });
 let T = STR.en;
 
 const api = (path, body) => fetch(path, {
@@ -813,7 +815,13 @@ function placeLive() {
     height: `${r.height - 14}px`, clipPath: top || bottom ? `inset(${top}px 0 ${bottom}px 0)` : 'none' });
 }
 
+// A removed <video> keeps its decoder until garbage collection, and browsers cap live players (Chrome about 75, a phone
+// far fewer): after a few dozen cards new films stayed black. Every film is let go before its box is refilled.
+function releaseMedia(root) {
+  for (const v of root?.querySelectorAll?.('video') ?? []) { v.pause(); v.removeAttribute('src'); v.load(); }
+}
 function showMedia(box, src) {
+  releaseMedia(box);
   box.textContent = '';
   box.classList.remove('live');
   if (isLive(src)) return showLive(box, src);
@@ -821,7 +829,15 @@ function showMedia(box, src) {
   if (!url) return box.append(el('div', 'note', src));
   if (/\.(mp4|webm)$/i.test(src)) {
     const v = el('video');
-    Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, playsInline: true, controls: true });
+    Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, playsInline: true, controls: true, preload: 'auto' });
+    v.setAttribute('playsinline', '');
+    // A film that does not load says so, with its file and a retry, instead of a black box.
+    v.addEventListener('error', () => {
+      const msg = el('div', 'note', `${src}: ${T.mediaErr ?? 'the film did not load'}`);
+      const again = el('button', 'tool-btn', T.retry ?? 'Retry'); again.type = 'button'; again.onclick = () => showMedia(box, src);
+      msg.append(' ', again);
+      box.textContent = ''; box.append(msg);
+    }, { once: true });
     box.append(v);
   } else {
     const img = el('img');
@@ -1232,12 +1248,14 @@ function openQueue() {
   showQueue();
 }
 function closeQueue() {
+  releaseMedia($('queue'));
   $('queue').classList.remove('on');
   $('queue').textContent = '';
   render();
 }
 function showQueue(noteOpen = false) {
   const q = $('queue');
+  releaseMedia(q);
   q.textContent = '';
   const top = el('div', 'qtop');
   const e = queue.list[queue.i];
