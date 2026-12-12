@@ -133,6 +133,10 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 
 ## Review queue and GitHub (since 2026-12-12)
 
+![Review queue: the film big, a small tree of links, A accept, F to fix, arrows or a two-finger swipe](docs/queue.gif)
+
+![GitHub: the issues tab, the Project board's columns under the verdicts, an issue's panel](docs/github.gif)
+
 - **Review queue** (header, „Review (N)”): every element waiting for a verdict, one at a time, its film big, four big buttons and keys: **A** accept, **F** to fix (one line, Enter saves), **→** next, **←** back, **Esc** close. Stale films first. Which kinds wait: `ui.queueKinds` (default effect, animation, power, spell, monster, unit, building, level).
 - **After a verdict** the map runs `hooks.review` (a command in the main tree, e.g. a script that carries verdicts to a status page) and GitHub, below; what they did shows for a moment at the bottom.
 - **GitHub** (`"github"` in the map definition, through the `gh` CLI and your own login, no tokens in ClearMap):
