@@ -255,7 +255,15 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const mapPayload = () => ({ graph: state.graph, error: state.mapError });
+const mapPayload = () => ({ graph: state.graph, error: state.mapError, reviews: readReviews() });
+
+// The person's verdict on each element (accepted, tested, to fix, with a note and its history), kept in the main tree
+// next to the map definition, .clearmap/<map>.reviews.json, so it can be committed with the project.
+const reviewsFile = () => path.join(mainTree ?? repo, MAPS_DIR, `${state.map.id}.reviews.json`);
+function readReviews() {
+  try { return JSON.parse(readFileSync(reviewsFile(), 'utf8')); } catch { return {}; }
+}
+const REVIEW = ['', 'todo', 'fix', 'tested', 'accepted'];
 
 const routes = {
   'GET /api/state': async (req, res) => json(res, 200, {
@@ -317,6 +325,19 @@ const routes = {
     const folder = writeNote(entity, body);
     await redraw();
     json(res, 200, { folder, ...mapPayload() });
+  },
+  'POST /api/review': async (req, res) => {
+    const { id, status = '', note = '' } = await readBody(req);
+    if (!state.graph?.entities.some((e) => e.id === id)) return json(res, 400, { error: 'Unknown element' });
+    if (!REVIEW.includes(status)) return json(res, 400, { error: 'Unknown status' });
+    const all = readReviews();
+    const at = new Date().toISOString();
+    const old = all[id] ?? { history: [] };
+    if (!status && !note.trim()) delete all[id];
+    else all[id] = { status, note: note.trim(), at, history: [...(old.history ?? []), { status, note: note.trim(), at }].slice(-20) };
+    mkdirSync(path.dirname(reviewsFile()), { recursive: true });
+    writeFileSync(reviewsFile(), `${JSON.stringify(all, null, 1)}\n`);
+    json(res, 200, { reviews: all });
   },
   'POST /api/permission': async (req, res) => {
     const { id, allow, always } = await readBody(req);
@@ -381,9 +402,10 @@ const server = http.createServer(async (req, res) => {
       return res.end(page);
     }
     if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
-    if (req.method === 'GET' && url.pathname === '/vendor/elk.bundled.js') {
+    const vendor = /^\/vendor\/([\w.-]+\.js)$/.exec(url.pathname);
+    if (req.method === 'GET' && vendor && existsSync(path.join(here, 'public', 'vendor', vendor[1]))) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' });
-      return res.end(readFileSync(path.join(here, 'public', 'vendor', 'elk.bundled.js')));
+      return res.end(readFileSync(path.join(here, 'public', 'vendor', vendor[1])));
     }
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return json(res, 404, { error: 'Not found' });
@@ -483,11 +505,12 @@ async function writeComparePage() {
   const rel = path.relative(path.dirname(out), repo).replace(/\\/g, '/');
   const files = path.isAbsolute(rel) ? null : (rel ? `${rel}/` : '');
   const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  const elkRel = path.relative(path.dirname(out), path.join(here, 'public', 'vendor', 'elk.bundled.js')).replace(/\\/g, '/');
+  const vendorRel = path.relative(path.dirname(out), path.join(here, 'public', 'vendor')).replace(/\\/g, '/');
+  const elkRel = `${vendorRel}/elk.bundled.js`;
   const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8')
     .replace('__TOKEN__', '')
     .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
-      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7) }).replace(/</g, '\\u003c')};`);
+      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7), reviews: readReviews(), vendor: `${vendorRel}/` }).replace(/</g, '\\u003c')};`);
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);

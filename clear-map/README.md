@@ -126,6 +126,13 @@ The idea of a structural view you review instead of a code diff comes from [GitH
 
 MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated with Anthropic.
 
+## Manager: verdicts, board, tags, 3D (since 2026-12-12)
+
+- **Verdict on every element**: To do, To fix, Tested or Accepted, with a note and its history, saved in `.clearmap/<map>.reviews.json` next to the map definition (commit it with the project). Works with `--view` too.
+- **Board** (header): the four columns; „Order Claude” hands one item, or every „To fix”, to the agent in the chat. The header counts accepted elements.
+- **Tags in the cards**: coloured chips for the verdict, the extractor's own `tags` (an entity may carry `[{"text": "...", "color": "#hex"}]` or plain strings), a film, problems and links. Links of the selected element flow; links that touch a problem or a „To fix” pulse red.
+- **Zoom** buttons (+, −, whole map) and a **3D view** (3d-force-graph) of the current tab with particles along the links.
+
 ## Notes and references on an element
 
 A map can declare an `inbox` (`{"dir": "inbox", "kinds": {...}}`). The details panel then shows a form: a note, a prompt,

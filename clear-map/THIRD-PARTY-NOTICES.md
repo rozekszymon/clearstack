@@ -15,3 +15,9 @@ third-party software.
 - Used for: running the coding agent on your own Claude Code sign-in
 - Installed from npm as `@anthropic-ai/claude-agent-sdk`; not redistributed in this repository
 - License: see the package's own license terms
+
+## 3d-force-graph (with three.js)
+
+- License: MIT, Copyright (c) Vasco Asturiano; three.js MIT, Copyright (c) the three.js authors
+- Shipped as: `public/vendor/3d-force-graph.min.js`, unmodified, from the npm package `3d-force-graph` 1.80.x; full licence in `public/vendor/3d-force-graph.LICENSE`
+- Used for: the 3D view with flows; loaded only when the 3D button is pressed
