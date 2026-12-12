@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap parchment theme (`ui.theme: "parchment"`): cards as slips of paper with IM Fell English titles, a
+  details panel that unrolls, a wax seal on the picked card, links drawn in ink and tabs that bleed in; motion off
+  under reduced motion.
 - ClearMap live preview (`ui.live`): an element's interactive web build runs in its panel instead of films, in one
   sandboxed frame (CSP sandbox, CORS only for that origin, no way to the chat's token), with a grip to make it taller and
   full screen; first made by a teammate for the Kresy Mroku game map, here made generic.

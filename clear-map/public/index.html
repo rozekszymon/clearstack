@@ -304,6 +304,45 @@
   button.icon.live { border-color: var(--red); color: var(--red); }
   body.static aside { grid-template-rows: auto minmax(0, 1fr) 0; } body.static #form { display: none; }
   body.static form, body.static #log, body.static .compare, body.static #model, body.static #branch { display: none; }
+  /* Theme "parchment" (ui.theme): a map in the look of a game on old paper. Cards are slips of parchment with ink
+     titles in IM Fell English; the details panel unrolls like a scroll; picking a card presses a wax seal on it; a
+     link draws itself in ink when you point at it; switching a tab lets the cards bleed in like ink. All motion is
+     short (under 0.6 s) and off for people who ask for less motion. */
+  html[data-theme="parchment"] {
+    --bg: #16110b; --panel: #1d160e; --line: #3d3020; --text: #f2e6cc; --muted: #b3a283; --violet: #b8862f; --amber: #d9a441;
+    --ink: #2b1d0e; --paper: #eadbb6; --paper-dark: #d4bf8f; --seal: #8e1f1a;
+    --fell: "IM Fell English", Georgia, serif;
+  }
+  html[data-theme="parchment"] body { background: radial-gradient(ellipse at 50% 30%, #211a10 0%, #16110b 70%); }
+  html[data-theme="parchment"] .brand { font-family: var(--fell); text-transform: none; letter-spacing: .01em; }
+  html[data-theme="parchment"] .node rect.box { fill: var(--paper); stroke: #7a5f36; stroke-width: 1.2; }
+  html[data-theme="parchment"] .node:hover rect.box { stroke: var(--ink); }
+  html[data-theme="parchment"] .node .label { font: 17px var(--fell); fill: var(--ink); }
+  html[data-theme="parchment"] .node .detail { font: italic 11.5px var(--fell); fill: #5a4426; }
+  html[data-theme="parchment"] .node .kind { filter: brightness(.7) saturate(1.3); }
+  html[data-theme="parchment"] .node.selected rect.box { stroke: var(--seal); stroke-width: 2.6; }
+  html[data-theme="parchment"] .edge path { stroke: #8c7650; }
+  html[data-theme="parchment"] #graph.focus .edge.lit path { stroke: var(--paper); stroke-width: 2.2; }
+  html[data-theme="parchment"] .edge text { font: italic 11px var(--fell); }
+  html[data-theme="parchment"] .det h2 { font: 34px/1.05 var(--fell); color: var(--paper); text-transform: none; letter-spacing: 0; }
+  html[data-theme="parchment"] .det .head { border-top: 6px solid transparent; border-image: linear-gradient(90deg, transparent, #7a5f36 8%, var(--paper-dark) 50%, #7a5f36 92%, transparent) 1; padding-top: 10px; }
+  html[data-theme="parchment"] aside { background: linear-gradient(180deg, #221a10, #1b140c); }
+  html[data-theme="parchment"] .node .seal circle.wax { fill: var(--seal); }
+  html[data-theme="parchment"] .node .seal circle.ring { fill: none; stroke: #c9584e; stroke-width: 1.2; opacity: .7; }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-theme="parchment"] .det.unroll { animation: unroll .55s cubic-bezier(.2, .75, .25, 1) both; }
+    html[data-theme="parchment"] .det.unroll .head { animation: rod .55s cubic-bezier(.2, .75, .25, 1) both; }
+    html[data-theme="parchment"] .node .seal.press { animation: stamp .42s cubic-bezier(.3, 1.6, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+    html[data-theme="parchment"] #graph.focus .edge.lit path { stroke-dasharray: 3000; animation: ink .8s ease-out both; }
+    html[data-theme="parchment"] #graph.inking .node { animation: bleed .5s ease-out both; }
+    html[data-theme="parchment"] #graph.inking .edge { animation: bleed .7s ease-out both; }
+    html[data-theme="parchment"] button:active { transform: translateY(1px) scale(.98); }
+  }
+  @keyframes unroll { from { clip-path: inset(0 0 100% 0); opacity: .6; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+  @keyframes rod { from { transform: translateY(-6px); } to { transform: none; } }
+  @keyframes stamp { 0% { transform: scale(2.2) rotate(-25deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  @keyframes ink { from { stroke-dashoffset: 3000; } to { stroke-dashoffset: 0; } }
+  @keyframes bleed { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
 </style>
 </head>
 <body>
@@ -518,8 +557,11 @@ function chatPing() {
   if (!b.querySelector('.dot')) b.append(el('span', 'dot'));
 }
 
+// The card picked last, sealed once when it is picked (not on every redraw).
+let stamped = null;
 function select(id, redraw = true) {
   selection = graph?.entities.find((e) => e.id === id) ?? null;
+  stamped = id;
   const chip = $('selection');
   chip.textContent = '';
   if (selection) chip.append(T.selected, el('b', '', `${selection.kind} ${selection.label}`));
@@ -528,6 +570,7 @@ function select(id, redraw = true) {
   showExamples();
   if (id) sideTab('element');
   if (redraw) render();
+  stamped = null;
 }
 
 // Example requests fit what is selected: ui.examples is a list for everything, or an object keyed by kind
@@ -632,6 +675,8 @@ function showDetails() {
   const e = selection;
   if (!e) { d.append(el('div', 'empty', T.pickHint)); return; }
   const box = el('div', 'det');
+  // Unrolls only when a card is picked, not when the map refreshes under it.
+  if (stamped === e.id) box.classList.add('unroll');
   const head = el('div', 'head');
   const chip = el('div', 'kindchip', `${e.kind}${e.status && e.status !== 'unchanged' ? ` · ${T[e.status] ?? e.status}` : ''}`);
   chip.style.color = kindColor(e.kind);
@@ -1455,6 +1500,11 @@ async function render() {
       g.append(svg('circle', { cx: W - 13, cy: 13, r: 5, fill: worst }));
     }
     drawChips(g, e, 10, 58, W - 8);
+    if (selection?.id === e.id && document.documentElement.dataset.theme === 'parchment') {
+      const seal = svg('g', { class: `seal${stamped === e.id ? ' press' : ''}` });
+      seal.append(svg('circle', { class: 'wax', cx: W - 14, cy: H - 14, r: 9 }), svg('circle', { class: 'ring', cx: W - 14, cy: H - 14, r: 5.5 }));
+      g.append(seal);
+    }
     g.append(svg('title', {}, `${e.kind}: ${e.label}${e.detail ? `\n${e.detail}` : ''}`));
     g.onclick = () => { if (!dragged) select(selection?.id === e.id ? null : e.id); };
     g.onmouseenter = () => focus(e.id);
@@ -1554,12 +1604,28 @@ function setFilter(id) {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
   fresh = true;
   render();
+  // Parchment: the cards of the new tab bleed in like ink (CSS; nothing happens in the plain theme).
+  const map = $('graph');
+  if (map) { map.classList.remove('inking'); void map.getBoundingClientRect(); map.classList.add('inking'); setTimeout(() => map.classList.remove('inking'), 800); }
   if ($('three').classList.contains('on')) show3d(true);
+}
+
+// ui.theme: "parchment" dresses the map as old paper (fonts from Google Fonts, as the others); none: the plain dark look.
+function setTheme(name) {
+  document.documentElement.dataset.theme = name ?? '';
+  if (name === 'parchment' && !document.getElementById('fellfont')) {
+    const link = el('link');
+    link.id = 'fellfont';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap';
+    document.head.append(link);
+  }
 }
 
 function setupUi(u) {
   ui = u ?? {};
   T = STR[ui.lang] ?? STR.en;
+  setTheme(ui.theme);
   document.documentElement.lang = ui.lang ?? 'en';
   const filters = [...(ui.filters ?? [{ id: 'all', label: T.all }])];
   if (compareInfo) filters.unshift({ id: 'changes', label: T.changes });
