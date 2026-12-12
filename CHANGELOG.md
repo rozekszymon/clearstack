@@ -3,6 +3,32 @@
 All notable changes to this repository. Each tool keeps its own detailed changelog in its folder.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## ClearMap 0.2.0 (2026-12-12)
+
+![Side panel](clear-map/docs/panel.gif)
+
+### Added
+
+- Manager: a verdict on every element (To do, To fix, Tested, Accepted) with a note and history in
+  `.clearmap/<map>.reviews.json`; a board with the four columns and „Order Claude” for one item or every „To fix”.
+- Coloured tags in the cards (verdict, extractor tags, film, problems, links), flows along the selected element's links,
+  red pulsing links where a problem is; zoom buttons and a 3D view (3d-force-graph, MIT).
+- Chat attachments (clip, drop, paste), per-request, per-skill and per-hook token statistics, `--init` for any project
+  with a starter map and `init/INIT_PROMPT.md`, `--full` agent mode.
+
+### Changed
+
+- Side panel rebuilt from UX research ([clear-map/docs/UX_PRINCIPLES.md](clear-map/docs/UX_PRINCIPLES.md)): Element and
+  Chat tabs with one scroll area each, a sticky head with the verdict as a segmented control that saves on click,
+  collapsible sections, one primary button, the prompt field behind a link.
+- elkjs 0.10.2 → 0.12.2 (Dependabot), shipped in `public/vendor/`.
+- Performance: the layout is cached per set of elements, so a selection or a verdict redraws cards only.
+
+### Security
+
+- Uploads capped at 12 files a message, verdict notes at 4,000 characters; the starter usage statistics mask keys and
+  tokens before an HTML export.
+
 ## Unreleased
 
 ### Security

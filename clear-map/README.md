@@ -9,7 +9,7 @@ A map is whatever structure matters in your repo: a Service Bus topology read fr
 
 The agent is Claude, run through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) on the Claude Code login of your machine. No API key goes into this tool. It is the only dependency.
 
-Status: MVP, 0.1.0. One map at a time, one chat, typed input (the dictation button is experimental).
+Status: 0.2.0. One map at a time, one chat, typed input (the dictation button is experimental). What changed: [CHANGELOG](../CHANGELOG.md).
 
 ## The loop
 
@@ -106,12 +106,14 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 ## Safety
 
 - The server listens on 127.0.0.1 only, rejects other Host headers, and its API needs a per-run token.
+- Uploads are capped (12 files a message, 80 MB a file, names sanitised) and a verdict note at 4,000 characters.
+- The usage statistics in the starter kit mask API keys, tokens and passwords before the map is exported to HTML.
 - The map command is code from the repository and ClearMap runs it: open only repositories you trust.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the agent's environment, so it always runs on the local Claude Code login.
 
 ## Known limits
 
-- Large maps shrink to fit; zoom with the wheel, drag to pan, double click the background to reset.
+- Large maps open at a readable zoom; zoom with the wheel or the + and − buttons, drag to pan, ⤢ shows the whole map. The layout is cached, so a click or a verdict redraws only the cards.
 - Questions about live systems ("why is this dead-letter queue growing") need tools the agent does not have yet.
 
 ## Used by
@@ -127,6 +129,10 @@ The idea of a structural view you review instead of a code diff comes from [GitH
 MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated with Anthropic.
 
 ## Manager: verdicts, board, tags, 3D (since 2026-12-12)
+
+![Side panel: pick an element, give a verdict in one click, open the sections, switch to the chat](docs/panel.gif)
+
+![Zoom, the board of verdicts and the 3D view](docs/board_3d.gif)
 
 The side panel follows [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md): Element and Chat tabs with one scroll area each, the verdict as a segmented control that saves on click, collapsible sections, one primary button.
 

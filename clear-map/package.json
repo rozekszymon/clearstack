@@ -1,6 +1,6 @@
 {
   "name": "clearmap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A map of your repo on the left, a coding agent on the right: click the map, order a change, approve the picture.",
   "type": "module",
   "license": "MIT",
