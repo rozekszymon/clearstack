@@ -1,12 +1,12 @@
 # ClearMap side panel: UX principles (12.12.2026)
 
-The side panel is an inspector for the selected element plus an AI chat. Szymon found it hard to read: two scroll areas one under the other, the verdict, the note, the Gemini prompt, the drop zone and two different save buttons all open at once. The rules below come from the sources at the end; each names what we changed.
+The side panel is an inspector for the selected element plus an AI chat. The owner found it hard to read: two scroll areas one under the other, the verdict, the note, the prompt, the drop zone and two different save buttons all open at once. The rules below come from the sources at the end; each names what we changed.
 
 | # | Principle | What ClearMap does |
 |---|---|---|
 | 1 | **No scroll inside scroll.** Inline scroll areas inside a scrolling page are an anti-pattern: people miss content and scroll the wrong area (Baymard; nested scrollbars and accessibility). | One scroll area at a time: tabs **Element** and **Chat** share the panel; each scrolls on its own with `overscroll-behavior: contain`. |
 | 2 | **An inspector shows the selection, most used first.** Apple's inspector guidance: details of the current selection, simple controls, grouped in disclosure groups. | Sticky head: kind, name, close, verdict. Then description, film, and the rest in sections. |
-| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the Gemini prompt opens from "+ Gemini prompt". |
+| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the prompt opens from "+ Gemini prompt". |
 | 4 | **Tabs for a few long sections, accordions for many short ones** (NN/g tabs vs accordions). | Tabs for element vs chat; accordions inside the element. |
 | 5 | **One primary action per view** (Visa, Elastic EUI, Apple HIG, Balsamiq). | One violet button in the notes: **Save**; "Send to Claude" is secondary (outlined). |
 | 6 | **A segmented control for a short, mutually exclusive state that applies at once** (Apple HIG segmented controls, ServiceTitan, Telerik: 2 to 5 options). | The verdict is a 4-part segmented control that saves on click; click the lit one to clear it. No separate save. |
@@ -18,7 +18,7 @@ The side panel is an inspector for the selected element plus an AI chat. Szymon 
 
 ## On the phone: swipe review (12.12.2026)
 
-Szymon wanted the map on his phone over the home Wi-Fi, deciding what passes with a swipe as in dating apps. The phone
+The owner wanted the map on his phone over the home Wi-Fi, deciding what passes with a swipe as in dating apps. The phone
 layout and the swipe queue were checked against the pre-delivery checklist of the
 [ui-ux-pro-max skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT, nextlevelbuilder):
 

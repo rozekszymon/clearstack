@@ -499,21 +499,23 @@ let busy = false, selection = null, openReview = null, graph = null, ui = {}, fi
 
 const NODE_W = 236, NODE_H = 78;
 const STR = {
-  en: { all: 'All', send: 'Send', stop: 'Stop', ask: 'Ask, or order a change', none: 'Nothing selected on the map', selected: 'Selected: ',
+  en: { promptLabel: 'Prompt:', whereLabel: 'Pictures and entry:', order: (fix, e, note) => `${fix ? 'Fix' : 'Do'}: ${e.kind} "${e.label}" (${e.id}).${note ? ` My note: ${note}` : ''} Do all of it by the project's CLAUDE.md, show before/after, and at the end tell me what to test so I can mark it "Tested".`,
+    all: 'All', send: 'Send', stop: 'Stop', ask: 'Ask, or order a change', none: 'Nothing selected on the map', selected: 'Selected: ',
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
-    viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map with the agent (tools/clearmap/start_kresy, port 4790).', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or "To fix" on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'Esc close · two-finger swipe moves', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', live: 'live', liveFile: 'The live preview runs from the map\'s server, not from a file.', liveOpen: 'Start it with', links2: 'links', flat: 'Back to the flat map',
+    viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map without --view.', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or "To fix" on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'Esc close · two-finger swipe moves', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', live: 'live', liveFile: 'The live preview runs from the map\'s server, not from a file.', liveOpen: 'Start it with', links2: 'links', flat: 'Back to the flat map',
     qa: { btn: 'Questions', title: 'The map asks', yes: 'Yes', no: 'No', later: 'Later', skip: 'Skip', notePh: 'A word to go with it (optional)', done: 'No more questions now. Thank you!', keys: '1 2 3 answer · → skip · Esc close', of: 'of', static: 'Open the live map to answer.', sec: 'Question', answered: 'Answered' },
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
-  pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
+  pl: { promptLabel: 'Prompt:', whereLabel: 'Obrazki i wpis:', order: (fix, e, note) => `${fix ? 'Popraw' : 'Zrób'}: ${e.kind} „${e.label}” (${e.id}).${note ? ` Moja uwaga: ${note}` : ''} Zrób to całe według CLAUDE.md projektu, pokaż przed/po, a na końcu powiedz, co mam przetestować, żebym ustawił „Przetestowane”.`,
+    all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
-    viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę z czatem (tools/clearmap/start_kresy, port 4790).', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'Esc zamknij · przesunięcie dwoma palcami przewija', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', live: 'na żywo', liveFile: 'Podgląd na żywo działa przez serwer mapy, nie z pliku.', liveOpen: 'Uruchom go:', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę bez --view.', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'Esc zamknij · przesunięcie dwoma palcami przewija', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', live: 'na żywo', liveFile: 'Podgląd na żywo działa przez serwer mapy, nie z pliku.', liveOpen: 'Uruchom go:', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     qa: { btn: 'Pytania', title: 'Mapa pyta', yes: 'Tak', no: 'Nie', later: 'Później', skip: 'Pomiń', notePh: 'Słowo do tego (nie trzeba)', done: 'Na razie nie ma więcej pytań. Dzięki!', keys: '1 2 3 odpowiedź · → pomiń · Esc zamknij', of: 'z', static: 'Otwórz mapę na żywo, żeby odpowiadać.', sec: 'Pytanie', answered: 'Odpowiedź' },
-    notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
+    notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
 STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Questions', back: '← Map', phone: 'Phone',
@@ -822,7 +824,7 @@ function showDetails() {
   if (e.usage?.prompts) box.append(el('div', 'usage', T.usage(e.usage)));
   if (e.issue) box.append(issueRow(e));
   const films = e.media ?? [];
-  const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level', 'animation'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
+  const media = (!ui.filmFirstKinds || ui.filmFirstKinds.includes(e.kind)) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
   // The live preview, where there is one, stands for the films (no old films under it); pictures stay.
   media.sort((a, b) => isLive(b) - isLive(a));
   if (media.some((m) => isLive(m))) media.splice(0, media.length, ...media.filter((m) => !VIDEO.test(m) || isLive(m)));
@@ -901,7 +903,7 @@ function showDetails() {
   d.scrollTop = 0;
 }
 
-// --- Notes: the person's remarks, Gemini prompts and pictures on an element, into the repo's inbox ---------------
+// --- Notes: the person's remarks, prompts and pictures on an element, into the repo's inbox ---------------
 const inboxOn = () => (STATIC ? !!STATIC.inbox : !!serverInbox);
 let serverInbox = null;
 const VIDEO = /\.(mp4|webm)$/i;
@@ -960,7 +962,7 @@ async function saveReview(e, status, note) {
   if ($('board').classList.contains('on')) showBoard();
 }
 
-const orderText = (e, r) => `${r.status === 'fix' ? 'Popraw' : 'Zrób'}: ${e.kind} „${e.label}” (${e.id}).${r.note ? ` Moja uwaga: ${r.note}` : ''} Zrób to całe według CLAUDE.md, pokaż przed/po, a na końcu powiedz, co mam przetestować, żebym ustawił „Przetestowane”.`;
+const orderText = (e, r) => T.order(r.status === 'fix', e, r.note);
 
 // The MVP board: every element with a verdict, in four columns; „Order Claude” hands one or all fixes to the agent.
 function showBoard() {
@@ -1177,17 +1179,15 @@ addEventListener('keydown', (ev) => {
 });
 
 // --- Review queue: one element at a time, its film big, three big buttons and keys, for a trackpad or a keyboard -----
-const QUEUE_KINDS = ['effect', 'animation', 'monster power', 'spell', 'monster', 'unit', 'building', 'level'];
 const QUEUE_SKIP = new Set(['issue', 'stats', 'system', 'chapter', 'skill', 'hook', 'bug']);
 let queue = { list: [], i: 0, judged: 0 };
-// What waits for a verdict: elements of the kinds in ui.queueKinds (default QUEUE_KINDS) with a film or a picture and
+// What waits for a verdict: elements (of the kinds in ui.queueKinds, if given, in that order) with a film or a picture and
 // no „accepted” or „to fix” yet.
-const queueKinds = () => new Set(ui.queueKinds ?? QUEUE_KINDS);
-const waitsForVerdict = (e) => queueKinds().has(e.kind) && !QUEUE_SKIP.has(e.kind) && (e.media?.length || e.thumb) && !['accepted', 'fix'].includes(reviews[e.id]?.status);
+const waitsForVerdict = (e) => (!ui.queueKinds || ui.queueKinds.includes(e.kind)) && !QUEUE_SKIP.has(e.kind) && (e.media?.length || e.thumb) && !['accepted', 'fix'].includes(reviews[e.id]?.status);
 function queueItems() {
   const list = graph.entities.filter(waitsForVerdict);
   const stale = (e) => (e.tags ?? []).some((t) => /stary|old/i.test(t.text ?? '')) ? 0 : 1;
-  const rank = (e) => { const k = QUEUE_KINDS.indexOf(e.kind); return k < 0 ? 99 : k; };
+  const rank = (e) => { const k = (ui.queueKinds ?? []).indexOf(e.kind); return k < 0 ? 99 : k; };
   return list.sort((a, b) => stale(a) - stale(b) || rank(a) - rank(b) || a.label.localeCompare(b.label));
 }
 function updateQueueBtn() {
@@ -1506,7 +1506,7 @@ function notesBox(e) {
           const payload = { id: e.id, note: note.value, prompt: prompt.value, verdict: verdict?.value ?? '', files: await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))) };
           where = await saveServer(payload);
         }
-        const text = [note.value.trim(), prompt.value.trim() && `Prompt z Gemini:\n${prompt.value.trim()}`, where && `Obrazki i wpis: ${where}`].filter(Boolean).join('\n\n');
+        const text = [note.value.trim(), prompt.value.trim() && `${T.promptLabel}\n${prompt.value.trim()}`, where && `${T.whereLabel} ${where}`].filter(Boolean).join('\n\n');
         note.value = prompt.value = ''; files.length = 0; pend.textContent = '';
         if (text) send(text);
       } catch (err) { status.textContent = err.message; }
@@ -1542,26 +1542,33 @@ async function saveServer(payload) {
   return res.folder;
 }
 // Without a server the page writes the entry itself, like the inbox page: the File System Access API (Chrome, Edge).
+// The words of an inbox entry (inbox.lang: "en" by default; "pl" keeps the Polish format some repos' tools read).
+const INBOX_WORDS = {
+  en: { file: 'note.txt', kind: 'kind', about: 'about', element: 'element', when: 'when', verdict: 'verdict', files: 'files', prompt: 'Prompt to regenerate:', notes: 'Notes:', note: 'Note from the map (ClearMap)', folder: 'map', locale: 'en-GB', question: 'Question from the map', yes: 'Answer: yes, do it.', answerKind: 'Question from the map: yes, do it (ClearMap)' },
+  pl: { file: 'notatka.txt', kind: 'rodzaj', about: 'dotyczy', element: 'element mapy', when: 'kiedy', verdict: 'werdykt', files: 'pliki', prompt: 'Prompt do przegenerowania:', notes: 'Moje uwagi:', note: 'Uwaga z mapy gry (ClearMap)', folder: 'mapa', locale: 'pl-PL', question: 'Pytanie z mapy', yes: 'Odpowiedź: tak, zrobić.', answerKind: 'Pytanie z mapy: tak, zrobić (ClearMap)' },
+};
+const inboxWords = (cfg) => INBOX_WORDS[cfg?.lang] ?? INBOX_WORDS.en;
 let inboxHandle = null;
 async function saveStatic(e, payload, files) {
   if (!window.showDirectoryPicker) throw new Error('Chrome / Edge');
-  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'kresy-inbox' }); }
+  if (!inboxHandle) { alert(T.pickDir); inboxHandle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'clearmap-inbox' }); }
   const cfg = STATIC.inbox, special = (cfg.kinds ?? {})[e.kind];
   const key = special ? e.id.slice(e.id.indexOf(':') + 1) : e.id;
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
   const slug = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
-  const name = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${special?.folder ?? 'mapa'}_${slug}`;
+  const name = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${special?.folder ?? inboxWords(cfg).folder}_${slug}`;
   const dir = await inboxHandle.getDirectoryHandle(name, { create: true });
   const write = async (n, data) => { const f = await dir.getFileHandle(n, { create: true }); const w = await f.createWritable(); await w.write(data); await w.close(); };
   const names = [];
   for (const f of files) { const n = f.name.replace(/[^\w.\-]/g, '_'); await write(n, f); names.push(n); }
-  const lines = [`rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`, `dotyczy: ${key} ${e.label}`, `element mapy: ${e.id}`, `kiedy: ${d.toLocaleString('pl-PL')}`];
-  if (payload.verdict) lines.push(`werdykt: ${payload.verdict}`);
-  if (names.length) lines.push(`pliki: ${names.join(', ')}`);
+  const W = inboxWords(cfg);
+  const lines = [`${W.kind}: ${special?.kind ?? W.note}`, `${W.about}: ${key} ${e.label}`, `${W.element}: ${e.id}`, `${W.when}: ${d.toLocaleString(W.locale)}`];
+  if (payload.verdict) lines.push(`${W.verdict}: ${payload.verdict}`);
+  if (names.length) lines.push(`${W.files}: ${names.join(', ')}`);
   lines.push('');
-  if (payload.prompt.trim()) lines.push('Prompt do przegenerowania:', payload.prompt.trim(), '');
-  lines.push('Moje uwagi:', payload.note.trim(), '');
-  await write('notatka.txt', lines.join('\n'));
+  if (payload.prompt.trim()) lines.push(W.prompt, payload.prompt.trim(), '');
+  lines.push(W.notes, payload.note.trim(), '');
+  await write(W.file, lines.join('\n'));
   return `inbox/${name}`;
 }
 

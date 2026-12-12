@@ -199,7 +199,7 @@ The side panel follows [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md): Element a
 
 ## Notes and references on an element
 
-A map can declare an `inbox` (`{"dir": "inbox", "kinds": {...}}`). The details panel then shows a form: a note, a prompt,
+A map can declare an `inbox` (`{"dir": "inbox", "kinds": {...}}`). Entries are written in English (`note.txt` with `kind:`, `about:`, `verdict:` lines); `"lang": "pl"` writes the Polish format. `ui.queueKinds` limits and orders the review queue (default: every element with a film or picture); `ui.filmFirstKinds` limits which kinds show the film before the picture (default: all). The details panel then shows a form: a note, a prompt,
 pictures and films (drop, paste or pick) and, for effects, a verdict. Saving writes one entry folder
 (`<date>_<kind>_<id>/notatka.txt` plus the files) into that folder of the main working tree; the static export writes it
 through the browser's folder picker (Chrome, Edge). The map's command reads the entries back, so every element shows its

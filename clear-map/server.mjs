@@ -401,7 +401,8 @@ const routes = {
     // "Yes" is work to do: with an inbox it becomes an entry the person's agent works through, as a note on the element.
     const entity = graph.entities.find((e) => e.id === (q.ids ?? [])[0]);
     if (answer === 'yes' && state.map.inbox && entity && entity.kind !== 'issue') {
-      done.push(`inbox: ${writeNote(entity, { note: [`Pytanie z mapy: ${q.text}`, 'Odpowiedź: tak, zrobić.', note.trim()].filter(Boolean).join('\n'), kind: state.map.inbox.answerKind ?? 'Pytanie z mapy: tak, zrobić (ClearMap)' })}`);
+      const W = inboxWords(state.map.inbox);
+      done.push(`inbox: ${writeNote(entity, { note: [`${W.question}: ${q.text}`, W.yes, note.trim()].filter(Boolean).join('\n'), kind: state.map.inbox.answerKind ?? W.answerKind })}`);
     }
     if (github && /^issue:\d+$/.test(id)) {
       try { const line = await github.onAnswer(Number(id.slice(6)), answer, note); if (line) done.push(line); } catch (e) { done.push(`GitHub: ${e.message.split('\n')[0]}`); }
@@ -652,6 +653,13 @@ function saveAttachments(files, selection) {
   });
 }
 
+// The words of an inbox entry (inbox.lang: "en" by default; "pl" keeps the Polish format some repos' tools read).
+const INBOX_WORDS = {
+  en: { file: 'note.txt', kind: 'kind', about: 'about', element: 'element', when: 'when', verdict: 'verdict', files: 'files', prompt: 'Prompt to regenerate:', notes: 'Notes:', note: 'Note from the map (ClearMap)', folder: 'map', locale: 'en-GB', question: 'Question from the map', yes: 'Answer: yes, do it.', answerKind: 'Question from the map: yes, do it (ClearMap)' },
+  pl: { file: 'notatka.txt', kind: 'rodzaj', about: 'dotyczy', element: 'element mapy', when: 'kiedy', verdict: 'werdykt', files: 'pliki', prompt: 'Prompt do przegenerowania:', notes: 'Moje uwagi:', note: 'Uwaga z mapy gry (ClearMap)', folder: 'mapa', locale: 'pl-PL', question: 'Pytanie z mapy', yes: 'Odpowiedź: tak, zrobić.', answerKind: 'Pytanie z mapy: tak, zrobić (ClearMap)' },
+};
+const inboxWords = (cfg) => INBOX_WORDS[cfg?.lang] ?? INBOX_WORDS.en;
+
 function inboxRoot() {
   return path.join(mainTree ?? repo, state.map.inbox.dir);
 }
@@ -667,7 +675,8 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [], k
   // An element of an inbox kind (the effects of a game) keeps that kind, so the existing inbox flow handles it.
   const special = (cfg.kinds ?? {})[entity.kind];
   const key = special ? entity.id.slice(entity.id.indexOf(':') + 1) : entity.id;
-  const folder = path.join(inboxRoot(), `${stamp}_${special?.folder ?? 'mapa'}_${slug(key)}`);
+  const W = inboxWords(cfg);
+  const folder = path.join(inboxRoot(), `${stamp}_${special?.folder ?? W.folder}_${slug(key)}`);
   mkdirSync(folder, { recursive: true });
   const names = [];
   for (const f of files) {
@@ -676,17 +685,17 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [], k
     names.push(name);
   }
   const lines = [
-    `rodzaj: ${kind ?? special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
-    `dotyczy: ${key} ${entity.label}`,
-    `element mapy: ${entity.id}`,
-    `kiedy: ${now.toLocaleString('pl-PL')}`,
+    `${W.kind}: ${kind ?? special?.kind ?? W.note}`,
+    `${W.about}: ${key} ${entity.label}`,
+    `${W.element}: ${entity.id}`,
+    `${W.when}: ${now.toLocaleString(W.locale)}`,
   ];
-  if (verdict) lines.push(`werdykt: ${verdict}`);
-  if (names.length) lines.push(`pliki: ${names.join(', ')}`);
+  if (verdict) lines.push(`${W.verdict}: ${verdict}`);
+  if (names.length) lines.push(`${W.files}: ${names.join(', ')}`);
   lines.push('');
-  if (prompt.trim()) lines.push('Prompt do przegenerowania:', prompt.trim(), '');
-  lines.push('Moje uwagi:', note.trim(), '');
-  writeFileSync(path.join(folder, 'notatka.txt'), lines.join('\n'));
+  if (prompt.trim()) lines.push(W.prompt, prompt.trim(), '');
+  lines.push(W.notes, note.trim(), '');
+  writeFileSync(path.join(folder, W.file), lines.join('\n'));
   return path.relative(mainTree ?? repo, folder).replace(/\\/g, '/');
 }
 

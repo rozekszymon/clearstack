@@ -5,6 +5,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- ClearMap made project-neutral again: inbox entries are written in English by default (`note.txt`, `kind:`, `about:`,
+  ...), `inbox.lang: "pl"` keeps the Polish format some repos' tools read; the review queue takes every element with a
+  film or picture unless `ui.queueKinds` names the kinds (and their order); films come first in every panel unless
+  `ui.filmFirstKinds` names the kinds; the agent order text and the prompt labels follow `ui.lang`; no game's kinds,
+  start script, port or image tool left in the code.
+
 ### Fixed
 
 - ClearMap films: `/file` answers byte ranges (206, `Accept-Ranges`), with an ETag and caching, so Safari on a phone plays
