@@ -577,7 +577,13 @@ function serveLive(url, req, res) {
   let rel = decodeURIComponent(url.pathname.slice('/live/'.length));
   if (rel.startsWith(`${liveKey}/`)) rel = rel.slice(liveKey.length + 1);
   rel ||= 'index.html';
-  const bases = [repo, mainTree, ...(live.roots ?? []).map((r) => path.resolve(mainTree ?? repo, r))].filter(Boolean);
+  // The map's config names a folder inside the repo, and roots inside the main working tree: nothing absolute, no
+  // way up out of them (the chat agent can edit the config).
+  const inside = (p) => typeof p === 'string' && p && !path.isAbsolute(p) && !p.split(/[\\/]/).includes('..');
+  if (!inside(live.dir)) return json(res, 404, { error: 'ui.live.dir must be a folder inside the repo' });
+  const top = mainTree ?? repo;
+  const bases = [repo, mainTree, ...(live.roots ?? []).filter(inside).map((r) => path.resolve(top, r))]
+    .filter((b) => b && (b === repo || b === mainTree || b.startsWith(top + path.sep)));
   for (const base of bases.filter((b) => existsSync(path.join(b, live.dir, 'index.html')))) {
     const root = path.resolve(base, live.dir);
     const file = path.resolve(root, rel);
