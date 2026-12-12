@@ -20,6 +20,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Filters take a second step, `then`: kinds shown next to the neighbours `with` added (a monster, its one power and the
   six effects of that power, not only the power); selecting an element lights both steps.
 
+### Fixed
+
+- View mode said nothing about the chat being off: the chat bar now says so, and that notes still go to the inbox;
+  `[hidden]` always hides (a styled form stayed on screen).
+- The map's gesture hint took the chat hint's text key.
+
 ### Changed
 
 - The element's film comes first in its panel, the „Send to Claude” form under it (judge what you see, then write);
