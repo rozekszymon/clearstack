@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Legend in the 3D view: colour of every kind on screen with counts, verdict colours, what balls, lines, arrows, sparks
   and red mean, mouse help; folds with a click and remembers it.
 - Linked bugs (kinds in `ui.bugKinds`, default bug and issue) in an element's Problems, clickable.
+- Filters take a second step, `then`: kinds shown next to the neighbours `with` added (a monster, its one power and the
+  six effects of that power, not only the power); selecting an element lights both steps.
 
 ### Changed
 

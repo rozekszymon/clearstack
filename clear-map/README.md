@@ -94,7 +94,7 @@ Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for fil
 
 The map definition may add:
 - `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
-- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`).
+- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too, `then`: kinds shown one step further, next to those neighbours, e.g. the effects of a monster's powers; selecting an element lights both steps), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`).
 - Entity `usage` (optional): `{prompts, fresh, tokens, last}`, what Claude's work on this element cost; shown as a `◆ 12k` chip and a line in the panel. The starter kit fills it from the transcripts for folders and docs (see `clearmap_kit/claude_usage.py`, `work`).
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
 

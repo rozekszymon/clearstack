@@ -377,6 +377,17 @@ function visible() {
       }
     }
   }
+  // A second step (filter.then): kinds shown next to the neighbours the first step added, e.g. the effects of a
+  // monster's powers in the monsters tab.
+  const then = withKinds && f?.then?.length ? new Set(f.then) : null;
+  if (then) {
+    const first = new Set([...shown].filter((id) => !base.some((e) => e.id === id)));
+    for (const r of graph.relationships) {
+      for (const [a, b] of [[r.from, r.to], [r.to, r.from]]) {
+        if (first.has(a) && !shown.has(b) && then.has(byId.get(b)?.kind)) shown.add(b);
+      }
+    }
+  }
   if (selection && byId.has(selection.id)) shown.add(selection.id);
   return all.filter((e) => shown.has(e.id));
 }
@@ -991,6 +1002,17 @@ function focus(id) {
     g.classList.toggle('flow', lit);
     if (lit) { near.add(g.dataset.from); near.add(g.dataset.to); }
   });
+  // The filter's second step lights up too: a monster with its powers and the effects of those powers.
+  if (filter?.then?.length && !query) {
+    const then = new Set(filter.then);
+    const kind = new Map(graph.entities.map((e) => [e.id, e.kind]));
+    const first = new Set([...near].filter((x) => x !== target));
+    root.querySelectorAll('.edge').forEach((g) => {
+      const [a, b] = [g.dataset.from, g.dataset.to];
+      const far = first.has(a) && then.has(kind.get(b)) ? b : first.has(b) && then.has(kind.get(a)) ? a : null;
+      if (far && far !== target) { g.classList.add('lit', 'flow'); near.add(far); }
+    });
+  }
   root.querySelectorAll('.node').forEach((n) => n.classList.toggle('lit', near.has(n.dataset.id)));
 }
 
