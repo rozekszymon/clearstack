@@ -11,6 +11,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 
+SECRET = re.compile(r'(tsk_|sk-|ghp_|gho_|github_pat_|xox[bp]-|AKIA)[A-Za-z0-9_\-]{8,}|(?i:(api[_-]?key|token|password|secret)\s*[:=]\s*\S+)')
+
+
 def project_dir(root):
     key = re.sub(r'[^A-Za-z0-9]', '-', os.path.abspath(root))
     return os.path.join(os.path.expanduser('~'), '.claude', 'projects', key)
@@ -65,6 +68,7 @@ def read_transcript(path):
                     c = (d.get('message') or {}).get('content')
                     text = c if isinstance(c, str) else ' '.join(x.get('text', '') for x in c or [] if isinstance(x, dict))
                     text = re.sub(r'^(\s*\[[^\]]*\]\s*)+', '', ' '.join(text.split()))  # drop the map's context lines
+                    text = SECRET.sub('[hidden]', text)  # the map may be exported to HTML: never keys or tokens
                     s['asks'].append({'at': ts, 'text': text[:160], 'tokens': 0, 'fresh': 0, 'skills': []})
                 continue
             if d.get('type') != 'assistant':

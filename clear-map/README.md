@@ -128,6 +128,8 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 
 ## Manager: verdicts, board, tags, 3D (since 2026-12-12)
 
+The side panel follows [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md): Element and Chat tabs with one scroll area each, the verdict as a segmented control that saves on click, collapsible sections, one primary button.
+
 - **Verdict on every element**: To do, To fix, Tested or Accepted, with a note and its history, saved in `.clearmap/<map>.reviews.json` next to the map definition (commit it with the project). Works with `--view` too.
 - **Board** (header): the four columns; „Order Claude” hands one item, or every „To fix”, to the agent in the chat. The header counts accepted elements.
 - **Tags in the cards**: coloured chips for the verdict, the extractor's own `tags` (an entity may carry `[{"text": "...", "color": "#hex"}]` or plain strings), a film, problems and links. Links of the selected element flow; links that touch a problem or a „To fix” pulse red.

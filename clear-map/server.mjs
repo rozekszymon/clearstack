@@ -288,6 +288,7 @@ const routes = {
     if (args.view) return json(res, 409, { error: 'View mode: start ClearMap without --view, in a clean worktree, to chat.' });
     const { text, selection, files = [] } = await readBody(req, 80 * 1024 * 1024);
     if (!text?.trim() && !files.length) return json(res, 400, { error: 'Empty message' });
+    if (!Array.isArray(files) || files.length > 12) return json(res, 400, { error: '12 files at most' });
     const saved = files.length ? saveAttachments(files, selection) : [];
     if (state.busy) return json(res, 409, { error: 'The agent is still working' });
     state.busy = true;
@@ -330,6 +331,7 @@ const routes = {
     const { id, status = '', note = '' } = await readBody(req);
     if (!state.graph?.entities.some((e) => e.id === id)) return json(res, 400, { error: 'Unknown element' });
     if (!REVIEW.includes(status)) return json(res, 400, { error: 'Unknown status' });
+    if (typeof note !== 'string' || note.length > 4000) return json(res, 400, { error: 'Note too long (4000 characters at most)' });
     const all = readReviews();
     const at = new Date().toISOString();
     const old = all[id] ?? { history: [] };

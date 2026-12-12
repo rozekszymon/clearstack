@@ -113,8 +113,15 @@
   .prob .sev { font: 800 9px var(--sans); letter-spacing: .12em; margin-right: 6px; }
   .sev.error { color: var(--red); } .sev.warn { color: var(--orange); } .sev.info { color: var(--muted); }
   aside { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-left: 1px solid var(--line); min-height: 0; background: var(--panel); }
-  #details { overflow-y: auto; max-height: 52vh; border-bottom: 1px solid var(--line); }
-  #details:empty { display: none; }
+  /* One scrolling area at a time (no scroll inside scroll): the element or the chat, switched by the tabs. */
+  #sidetabs { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); }
+  #sidetabs button { font: 600 13px var(--sans); padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+  #sidetabs button.on { color: var(--text); border-bottom-color: var(--violet); }
+  #sidetabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--violet); margin-left: 6px; vertical-align: middle; }
+  #sidebody { grid-row: 2; min-height: 0; display: grid; }
+  #details, #log { grid-area: 1 / 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  aside[data-tab="chat"] #details, aside[data-tab="element"] #log { display: none; }
+  #details .empty { padding: 28px 22px; color: var(--muted); font-size: 14px; line-height: 1.5; }
   #attached { display: flex; flex-wrap: wrap; gap: 6px; }
   #attached:empty { display: none; }
   #attached span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
@@ -124,7 +131,25 @@
   .det { position: relative; }
   .det .close { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; opacity: .75; }
   .det .close:hover { opacity: 1; border-color: #674AFC; }
-  .det { padding: 16px 18px 12px; }
+  .det { padding: 0 20px 18px; }
+  .det .head { position: sticky; top: 0; z-index: 1; background: var(--panel); padding: 14px 0 10px; margin-bottom: 4px; }
+  .det .seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0 2px; }
+  .det .seg button { border: 0; border-right: 1px solid var(--line); background: none; color: var(--muted); font: 600 12px var(--sans); padding: 8px 4px; cursor: pointer; }
+  .det .seg button:last-child { border-right: 0; }
+  .det .seg button:hover { color: var(--text); }
+  .det .seg button.on { color: #141414; }
+  .det .seg[aria-disabled="true"] button { cursor: default; }
+  .det .vnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  .det details.sec { border-top: 1px solid var(--line); padding: 4px 0; }
+  .det details.sec > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  .det details.sec > summary::after { content: '▸'; font-size: 12px; transition: transform .15s; }
+  .det details.sec[open] > summary::after { transform: rotate(90deg); }
+  .det details.sec > summary:hover { color: var(--text); }
+  .noteform .more { justify-self: start; border: 0; background: none; color: var(--violet); font: 600 12px var(--sans); cursor: pointer; padding: 2px 0; }
+  .noteform .row2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .noteform .row2 .note { flex: 1; }
+  .noteform button.primary { background: var(--violet); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 13px var(--sans); cursor: pointer; }
+  .noteform button.ghostbtn { background: none; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; font: 600 13px var(--sans); cursor: pointer; }
   .det .kindchip { font: 600 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
   .det h2 { font: 26px/1.1 var(--display); letter-spacing: .02em; margin: 2px 0 6px; text-transform: uppercase; }
   .det p { margin: 0 0 10px; color: #d8d3c8; font-size: 14px; }
@@ -206,7 +231,7 @@
   button.send { background: var(--violet); height: 44px; }
   button.icon { background: none; border-color: var(--line); height: 44px; padding: 8px 12px; }
   button.icon.live { border-color: var(--red); color: var(--red); }
-  body.static aside { grid-template-rows: minmax(0, 1fr) 0 0; } body.static #details { max-height: none; }
+  body.static aside { grid-template-rows: auto minmax(0, 1fr) 0; } body.static #form { display: none; }
   body.static form, body.static #log, body.static .compare, body.static #model, body.static #branch { display: none; }
 </style>
 </head>
@@ -231,9 +256,10 @@
   <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
     <div id="three"></div><div id="board"></div></section>
-  <aside>
-    <div id="details"></div>
-    <div id="log"><div class="hint" id="hint"></div></div>
+  <aside id="aside" data-tab="element">
+    <nav id="sidetabs"><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
+    <div id="sidebody"><div id="details"></div>
+    <div id="log"><div class="hint" id="hint"></div></div></div>
     <form id="form">
       <div id="selection"></div>
       <div id="attached"></div>
@@ -262,14 +288,14 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, filters and the comparator work; to chat, start ClearMap in a clean worktree without --view.',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems' }, addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, filtry i porównanie działają; czat działa, gdy ClearMap startuje w czystym worktree bez --view.',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy' }, addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -396,6 +422,17 @@ function arrange(columns, vertical, wrap = Infinity) {
   return { pos, W, H, vertical, width: vertical ? wide(W, ACROSS) : long, height: vertical ? long : wide(H, ACROSS) };
 }
 
+function sideTab(tab) {
+  $('aside').dataset.tab = tab;
+  document.querySelectorAll('#sidetabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'chat') $('sidetabs').querySelector('[data-tab=chat] .dot')?.remove();
+}
+function chatPing() {
+  if ($('aside').dataset.tab === 'chat') return;
+  const b = $('sidetabs').querySelector('[data-tab=chat]');
+  if (!b.querySelector('.dot')) b.append(el('span', 'dot'));
+}
+
 function select(id, redraw = true) {
   selection = graph?.entities.find((e) => e.id === id) ?? null;
   const chip = $('selection');
@@ -404,6 +441,7 @@ function select(id, redraw = true) {
   else chip.textContent = T.none;
   showDetails();
   showExamples();
+  if (id) sideTab('element');
   if (redraw) render();
 }
 
@@ -443,14 +481,16 @@ function showDetails() {
   const d = $('details');
   d.textContent = '';
   const e = selection;
-  if (!e) return;
+  if (!e) { d.append(el('div', 'empty', T.pickHint)); return; }
   const box = el('div', 'det');
+  const head = el('div', 'head');
   const chip = el('div', 'kindchip', `${e.kind}${e.status && e.status !== 'unchanged' ? ` · ${T[e.status] ?? e.status}` : ''}`);
   chip.style.color = kindColor(e.kind);
   const close = el('button', 'close', '×');
   close.title = T.close;
   close.onclick = () => select(null);
-  box.append(close, chip, el('h2', '', e.label));
+  head.append(close, chip, el('h2', '', e.label), verdictBar(e));
+  box.append(head);
   if (e.detail) box.append(el('p', '', e.detail));
   const films = e.media ?? [];
   const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
@@ -471,15 +511,13 @@ function showDetails() {
     }
   }
   if (e.problems?.length) {
-    box.append(el('h4', '', T.problems));
     const pl = el('div', 'problist');
     for (const p of e.problems) { const row = el('div'); row.append(el('span', `sev ${p.severity}`, p.severity.toUpperCase()), ` ${p.text}`); pl.append(row); }
-    box.append(pl);
+    box.append(section(`${T.sec.problems} (${e.problems.length})`, true, pl));
   }
   const props = e.props ?? {}, was = e.was?.props ?? null;
   const keys = [...new Set([...Object.keys(props), ...Object.keys(was ?? {})])];
   if (keys.length) {
-    box.append(el('h4', '', T.fields));
     const t = el('table');
     for (const k of keys) {
       const tr = el('tr');
@@ -494,14 +532,13 @@ function showDetails() {
       tr.append(el('td', '', k), v);
       t.append(tr);
     }
-    box.append(t);
+    box.append(section(`${T.sec.data} (${keys.length})`, keys.length <= 14, t));
   }
-  box.append(reviewBox(e));
-  if (inboxOn()) box.append(notesBox(e));
+  const notesCount = (e.notes?.length ?? 0) + (reviews[e.id]?.note ? 1 : 0);
+  box.append(section(`${T.sec.notes}${notesCount ? ` (${notesCount})` : ''}`, notesCount > 0, notesBox(e)));
   const byId = new Map(graph.entities.map((x) => [x.id, x]));
   const rels = graph.relationships.filter((r) => r.from === e.id || r.to === e.id);
   if (rels.length) {
-    box.append(el('h4', '', `${T.links} (${rels.length})`));
     const links = el('div', 'links');
     for (const r of rels) {
       const other = byId.get(r.from === e.id ? r.to : r.from);
@@ -513,9 +550,10 @@ function showDetails() {
       b.onclick = () => select(other.id);
       links.append(b);
     }
-    box.append(links);
+    box.append(section(`${T.sec.links} (${rels.length})`, true, links));
   }
   d.append(box);
+  d.scrollTop = 0;
 }
 
 // --- Notes: the person's remarks, Gemini prompts and pictures on an element, into the repo's inbox ---------------
@@ -531,51 +569,51 @@ function mediaEl(src, onclick) {
   if (onclick) m.onclick = onclick;
   return m;
 }
-function reviewBox(e) {
-  const box = el('div', 'review');
-  box.append(el('h4', '', T.review));
+function section(title, open, body) {
+  const dsec = el('details', 'sec');
+  dsec.open = open;
+  dsec.append(el('summary', '', title), body);
+  return dsec;
+}
+
+// The verdict: four mutually exclusive states in one segmented control, saved at once (click the lit one to clear).
+function verdictBar(e) {
+  const wrap = el('div');
   const cur = reviews[e.id] ?? {};
-  let pick = cur.status ?? '';
-  const states = el('div', 'states');
-  const paint = () => states.querySelectorAll('button').forEach((b) => {
-    const on = b.dataset.s === pick;
-    b.classList.toggle('on', on);
-    b.style.background = on ? rColor(b.dataset.s) : '';
-  });
-  for (const [k] of RSTATES) {
-    const b = el('button', '', rLabel(k));
+  const seg = el('div', 'seg');
+  seg.setAttribute('role', 'radiogroup');
+  seg.setAttribute('aria-label', T.review);
+  for (const [k, color] of RSTATES) {
+    const b = el('button', cur.status === k ? 'on' : '', rLabel(k));
     b.type = 'button';
-    b.dataset.s = k;
-    b.onclick = () => { pick = pick === k ? '' : k; paint(); };
-    states.append(b);
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(cur.status === k));
+    if (cur.status === k) b.style.background = color;
+    b.onclick = () => saveReview(e, cur.status === k ? '' : k, cur.note ?? '');
+    seg.append(b);
   }
-  paint();
-  const note = el('textarea');
-  note.placeholder = T.rNote;
-  note.value = cur.note ?? '';
-  box.append(states, note);
-  if (STATIC) { states.querySelectorAll('button').forEach((b) => { b.disabled = true; }); note.disabled = true; box.append(el('div', 'note', T.rStatic)); }
-  if (!STATIC) {
-    const save = el('button', 'act send', T.rSave);
-    save.type = 'button';
-    save.onclick = async () => {
-      const res = await (await api('/api/review', { id: e.id, status: pick, note: note.value })).json();
-      if (res.reviews) { reviews = res.reviews; showMvp(); render(); showDetails(); if ($('board').classList.contains('on')) showBoard(); }
-    };
-    box.append(save);
-    if (!viewOnly && (pick === 'fix' || pick === 'todo')) {
-      const order = el('button', 'act', T.rOrder);
-      order.type = 'button';
-      order.onclick = () => send(orderText(e, { status: pick, note: note.value }));
-      box.append(' ', order);
-    }
+  if (STATIC) { seg.setAttribute('aria-disabled', 'true'); seg.querySelectorAll('button').forEach((b) => { b.disabled = true; }); seg.title = T.rStatic; }
+  wrap.append(seg);
+  if (cur.note) wrap.append(el('div', 'vnote', `„${clip(cur.note, 120)}” · ${cur.at.slice(0, 16).replace('T', ' ')}`));
+  if (!STATIC && !viewOnly && (cur.status === 'fix' || cur.status === 'todo')) {
+    const order = el('button', 'act', T.rOrder);
+    order.type = 'button';
+    order.style.marginTop = '8px';
+    order.onclick = () => send(orderText(e, cur));
+    wrap.append(order);
   }
-  if (cur.history?.length) {
-    const h = el('div', 'hist');
-    h.textContent = cur.history.slice(-4).reverse().map((x) => `${x.at.slice(0, 16).replace('T', ' ')} ${rLabel(x.status) || '—'}${x.note ? `: ${clip(x.note, 60)}` : ''}`).join(' · ');
-    box.append(h);
-  }
-  return box;
+  return wrap;
+}
+
+async function saveReview(e, status, note) {
+  if (STATIC) return;
+  const res = await (await api('/api/review', { id: e.id, status, note })).json();
+  if (!res.reviews) return;
+  reviews = res.reviews;
+  showMvp();
+  render();
+  showDetails();
+  if ($('board').classList.contains('on')) showBoard();
 }
 
 const orderText = (e, r) => `${r.status === 'fix' ? 'Popraw' : 'Zrób'}: ${e.kind} „${e.label}” (${e.id}).${r.note ? ` Moja uwaga: ${r.note}` : ''} Zrób to całe według CLAUDE.md, pokaż przed/po, a na końcu powiedz, co mam przetestować, żebym ustawił „Przetestowane”.`;
@@ -684,7 +722,6 @@ function zoomBy(f) {
 
 function notesBox(e) {
   const box = el('div', 'notes');
-  box.append(el('h4', '', `${T.notes}${e.notes?.length ? ` (${e.notes.length})` : ''}`));
   for (const n of [...(e.notes ?? [])].reverse()) {
     const item = el('div', `note-item${n.done ? ' done' : ''}`);
     const meta = el('div', 'meta');
@@ -704,8 +741,12 @@ function notesBox(e) {
   }
   const form = el('div', 'noteform');
   const note = el('textarea'); note.placeholder = T.notePh;
-  const prompt = el('textarea'); prompt.placeholder = T.promptPh;
+  note.value = reviews[e.id]?.note ?? '';
+  const prompt = el('textarea'); prompt.placeholder = T.promptPh; prompt.hidden = true;
+  const more = el('button', 'more', T.addPrompt); more.type = 'button';
+  more.onclick = () => { prompt.hidden = false; more.hidden = true; prompt.focus(); };
   const drop = el('div', 'drop', T.dropTxt);
+  drop.hidden = !inboxOn();
   const pend = el('div', 'pending');
   const fileIn = el('input'); fileIn.type = 'file'; fileIn.multiple = true; fileIn.hidden = true;
   const files = [];
@@ -720,17 +761,13 @@ function notesBox(e) {
     if (fs.length) { ev.preventDefault(); addFiles(fs); }
   };
   const row = el('div', 'row2');
-  let verdict = null;
-  if (e.kind === 'effect') {
-    verdict = el('select');
-    for (const [v, l] of [['', `${T.verdict}…`], ['zatwierdzony', 'zatwierdzony'], ['do poprawy', 'do poprawy']]) verdict.append(new Option(l, v));
-    row.append(verdict);
-  }
+  // Effects keep the effects-page verdict in step with the map's verdict.
+  const verdict = { get value() { const st = reviews[e.id]?.status; return e.kind === 'effect' ? ({ accepted: 'zatwierdzony', fix: 'do poprawy' })[st] ?? '' : ''; } };
   const status = el('span', 'note');
-  const save = el('button', 'save', T.save); save.type = 'button';
-  row.append(status, save);
+  const save = el('button', 'primary', T.saveNote); save.type = 'button';
+  row.append(save, status);
   if (!STATIC && !viewOnly) {
-    const now = el('button', 'save', T.sendNow); now.type = 'button';
+    const now = el('button', 'ghostbtn', T.sendClaude); now.type = 'button';
     now.onclick = async () => {
       if (busy) return;
       now.disabled = true;
@@ -751,14 +788,18 @@ function notesBox(e) {
   save.onclick = async () => {
     save.disabled = true;
     try {
-      const payload = { id: e.id, note: note.value, prompt: prompt.value, verdict: verdict?.value ?? '', files: await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))) };
-      const where = STATIC ? await saveStatic(e, payload, files) : await saveServer(payload);
-      status.textContent = `${T.saved} ${where}`;
-      note.value = prompt.value = ''; files.length = 0; pend.textContent = '';
+      // The note is the element's own note (kept with its verdict); a prompt or files also go to the inbox.
+      if (!STATIC) await saveReview(e, reviews[e.id]?.status ?? '', note.value);
+      if (inboxOn() && (files.length || prompt.value.trim() || (STATIC && note.value.trim()))) {
+        const payload = { id: e.id, note: note.value, prompt: prompt.value, verdict: verdict.value, files: await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))) };
+        const where = STATIC ? await saveStatic(e, payload, files) : await saveServer(payload);
+        status.textContent = `${T.saved} ${where}`;
+      } else status.textContent = '✓';
+      prompt.value = ''; files.length = 0; pend.textContent = '';
     } catch (err) { status.textContent = err.message; }
     save.disabled = false;
   };
-  form.append(note, prompt, drop, fileIn, pend, row);
+  form.append(note, more, prompt, drop, fileIn, pend, row);
   box.append(form);
   return box;
 }
@@ -796,6 +837,7 @@ async function saveStatic(e, payload, files) {
 }
 
 let pos = null, renderTicket = 0;
+const viewCache = new Map();
 const elk = window.ELK ? new window.ELK() : null;
 const layoutCache = new Map();
 
@@ -904,19 +946,26 @@ async function render() {
   const edges = graph.relationships.filter((r) => ids.has(r.from) && ids.has(r.to) && r.from !== r.to);
   const pane = $('map').getBoundingClientRect(), pad = 12;
   const fit = (a) => Math.min((pane.width - 56) / (a.width + 2 * pad), (pane.height - 90) / (a.height + 2 * pad), 1.1);
-  let chosen = null;
-  if (elk && ents.length) {
+  // A selection or a verdict redraws the cards, not the layout: the layout is cached per set of elements and links.
+  const key = `${pane.width}x${pane.height}|${ents.map((e) => e.id).join(',')}|${edges.length}`;
+  let chosen = viewCache.get(key) ?? null;
+  const cached = !!chosen;
+  if (!cached && elk && ents.length) {
     try { chosen = await elkLayout(ents, edges); } catch (e) { console.warn('ELK failed, column layout instead', e); }
     if (ticket !== renderTicket) return;
   }
-  const { columns } = layout(ents, graph.relationships);
+  const { columns } = cached ? { columns: [1] } : layout(ents, graph.relationships);
   if (!columns.length) { $('graph').textContent = ''; return; }
+  if (!cached) {
   const options = [arrange(columns, false), arrange(columns, true)];
   for (const rows of [6, 8, 10, 12, 14, 18, 24]) if (rows < Math.max(...columns.map((c) => c.length))) options.push(arrange(columns, false, rows));
   // ELK wins when its nodes stay readable (its routes are much cleaner); a tower or a tiny map loses to the columns.
   const score = (o) => fit(o) * (o.vertical ? 0.8 : 1) * (o.routes ? 1.5 : 1);
   if (chosen && fit(chosen) >= 0.45) options.push(chosen);
   chosen = options.reduce((best, o) => (score(o) > score(best) ? o : best));
+  if (viewCache.size > 40) viewCache.clear();
+  viewCache.set(key, chosen);
+  }
   const root = $('graph');
   root.textContent = '';
   const { W, H, vertical, width, height, routes } = chosen;
@@ -1115,6 +1164,10 @@ function setupUi(u) {
   input.placeholder = T.ask;
   $('zIn').title = T.zoomIn; $('zOut').title = T.zoomOut; $('zAll').title = T.zoomAll; $('z3d').title = T.view3d;
   $('boardBtn').textContent = T.board;
+  const [te, tc] = document.querySelectorAll('#sidetabs button');
+  te.textContent = T.tabElement; tc.textContent = T.tabChat;
+  document.querySelectorAll('#sidetabs button').forEach((b) => { b.onclick = () => sideTab(b.dataset.tab); });
+  if (STATIC || viewOnly) tc.hidden = true;
   $('attach').title = T.attach;
   $('attach').hidden = viewOnly;
   sendButton.textContent = T.send;
@@ -1242,6 +1295,7 @@ async function send(text) {
   attached = [];
   drawAttached();
   setBusy(true);
+  sideTab('chat');
   const mine = el('div', 'msg user');
   if (selection) mine.append(el('small', '', `${selection.kind}: ${selection.label}`));
   mine.append(text.trim());
@@ -1253,7 +1307,7 @@ async function send(text) {
   const handle = (event) => {
     if (event.type === 'turn') { bubble = null; buffer = ''; }
     else if (event.type === 'text') {
-      if (!bubble) bubble = add(el('div', 'msg'));
+      if (!bubble) { bubble = add(el('div', 'msg')); chatPing(); }
       buffer += event.text;
       rich(bubble, buffer);
       log.scrollTop = log.scrollHeight;
@@ -1359,7 +1413,7 @@ async function start() {
   const s = await (await api('/api/state')).json();
   viewOnly = s.view;
   serverInbox = s.inbox;
-  if (viewOnly) { input.disabled = sendButton.disabled = true; }
+  if (viewOnly) { input.disabled = sendButton.disabled = true; $('form').hidden = true; }
   serverUi = s.ui;
   setupUi(serverUi);
   const commits = await (await api('/api/commits')).json();
