@@ -3,6 +3,15 @@
 All notable changes to this repository. Each tool keeps its own detailed changelog in its folder.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- ClearMap starter usage: tokens per skill version, i.e. what each commit that changed a skill did to the new tokens of
+  one use (old names followed through renames), with a problem when a change makes a use over 25% dearer on 3+ uses.
+- ClearMap starter usage across computers: opt in with `.clearmap/perf/`; each computer writes its numbers without any
+  prompt text to `.clearmap/perf/<computer>.json`, and the map counts the sessions of every computer.
+
 ## ClearMap 0.2.0 (2026-12-12)
 
 ![Side panel](clear-map/docs/panel.gif)

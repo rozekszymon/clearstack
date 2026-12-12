@@ -53,6 +53,8 @@ node server.mjs --repo <your repo> --init
 
 - Copies a starter map into `<your repo>/.clearmap/` (folders, files, docs and a "Claude usage" element with tokens per day, skill, hook and ClearMap request from the local Claude Code transcripts, so the map opens at once), the extractor kit `clearmap_kit` (reads the working tree or any commit, builds the document) and `INIT_PROMPT.md`.
 - Opens the map with the full agent (`--full`). Its first example, "Read .clearmap/INIT_PROMPT.md and build the real map of this project", has your repo's own Claude Code find what the project is made of, write a read-only extractor with commit support, the map definition (tabs, colours, rules) and check it 1 to 1 against the data. You approve every command in the chat.
+- The "Claude usage" element also shows what each commit that changed a skill (`.claude/skills/<name>/SKILL.md`, renames followed) did to the new tokens of one use, e.g. `-47% vs f7b14bf4`; a change that makes a use over 25% dearer on 3 or more uses is a problem. Print every skill's versions: `python .clearmap/clearmap_kit/claude_usage.py`.
+- Several computers: create `.clearmap/perf/`. Each computer then writes its numbers, without any prompt text, to `.clearmap/perf/<computer>.json` whenever the map is built; commit those files and every computer's map counts the sessions of all.
 - Commit `.clearmap/` with the project; from then on `node server.mjs --repo <your repo>` opens it. Run `--init` again later to refresh `INIT_PROMPT.md` (an existing map is kept).
 - The prompt is the method used for the Kresy Mroku map (a Unity game: units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.
 

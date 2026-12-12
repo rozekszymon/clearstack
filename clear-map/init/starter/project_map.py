@@ -16,11 +16,18 @@ from clearmap_kit import Map, Source  # noqa: E402
 MEDIA = ('.png', '.jpg', '.jpeg', '.gif', '.mp4')
 
 
+def n_(n, word):
+    return f'{n} {word}' + ('' if n == 1 else 's')
+
+
 def add_usage(m):
-    """Tokens of the Claude Code sessions in this repo over 7 days: per day, per skill, per hook, per ClearMap request."""
+    """Tokens of the Claude Code sessions in this repo over 7 days: per day, per skill, per hook, per computer, and what
+    each commit that changed a skill did to the cost of one use."""
     from clearmap_kit import claude_usage
     try:
-        p = claude_usage.summary(os.getcwd(), 7)
+        sessions = claude_usage.all_sessions(os.getcwd())
+        p = claude_usage.summary(os.getcwd(), 7, sessions)
+        hist = claude_usage.versions(os.getcwd(), sessions)
     except Exception as e:
         return m.problem('info', 'usage', f'transcripts not read: {e}')
     if not p['sessions']:
@@ -32,6 +39,15 @@ def add_usage(m):
         props[f'skill {n}'] = f'{s["uses"]} uses, {k(s["tokens"])} after loading, {k(s["tokens"] / max(1, s["uses"]))} a use'
     for n, h in p['hooks'].items():
         props[f'hook {n}'] = f'{h["runs"]} runs, {h["ms"] / max(1, h["runs"]):.0f} ms on average, {h["max_ms"]} ms at most'
+    for c, x in sorted(p.get('machines', {}).items()):
+        props[f'computer {c}'] = f'{n_(x["sessions"], "session")}, {k(x["tokens"])}, last {x["last"][:16].replace("T", " ")}'
+    changes = sorted(((v['at'], n, v) for n, vs in hist.items() for v in vs if v['change'] is not None), reverse=True)
+    for at, n, v in changes[:10]:
+        few = ' (few uses, rough)' if v['uses'] < 3 else ''
+        props[f'skill change {at[:10]} {n}'] = (f'SKILL.md ~{v["tokens"]} tok., {n_(v["uses"], "use")}, {k(v["per_use"])} a use, '
+                                                f'{v["change"]:+.0%} vs {v["compared_to"]}{few}: {v["subject"][:80]}')
+        if v['change'] > 0.25 and v['uses'] >= 3:
+            m.problem('warn', 'usage', f'{n}: after {v["sha"][:8]} ({at[:10]}) a use costs {v["change"]:+.0%} tokens', ['stats:claude'])
     m.add('stats:claude', 'stats', 'Claude Code usage', 'usage', detail=f'{k(p["tokens"])} tokens in 7 days', props=props)
 
 
