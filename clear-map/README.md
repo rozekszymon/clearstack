@@ -131,6 +131,22 @@ The idea of a structural view you review instead of a code diff comes from [GitH
 
 MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated with Anthropic.
 
+## Review queue and GitHub (since 2026-12-12)
+
+- **Review queue** (header, „Review (N)”): every element waiting for a verdict, one at a time, its film big, four big buttons and keys: **A** accept, **F** to fix (one line, Enter saves), **→** next, **←** back, **Esc** close. Stale films first. Which kinds wait: `ui.queueKinds` (default effect, animation, power, spell, monster, unit, building, level).
+- **After a verdict** the map runs `hooks.review` (a command in the main tree, e.g. a script that carries verdicts to a status page) and GitHub, below; what they did shows for a moment at the bottom.
+- **GitHub** (`"github"` in the map definition, through the `gh` CLI and your own login, no tokens in ClearMap):
+
+```json
+"github": { "repo": "owner/name", "project": { "owner": "owner", "number": 1 },
+            "autoIssues": true, "label": "clearmap", "fixStatus": "Todo", "closedDays": 14,
+            "titleKinds": ["monster", "unit", "building"] }
+```
+
+  - The repo's open issues and those closed in the last `closedDays` are elements of kind `issue` (a tab with `"groups": ["issues"]` shows them), with their column on the Project board, labels and people; an issue links to an element by a line `element: <id>` in its body, or by the element's label in its title (kinds in `titleKinds`).
+  - **To fix** on an element opens an issue (its note, the element, `element: <id>`, label `clearmap`) and puts it on the board in `fixStatus`; a second „to fix” comments on it. **Accepted** closes the open issues linked by `element:`.
+  - The board (header, „Board”) shows the Project's columns under the verdicts; a card's menu moves it to another column on GitHub. An issue's panel links to GitHub.
+
 ## Manager: verdicts, board, tags, 3D (since 2026-12-12)
 
 ![Side panel: pick an element, give a verdict in one click, open the sections, switch to the chat](docs/panel.gif)

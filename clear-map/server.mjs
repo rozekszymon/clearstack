@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { query } from '@anthropic-ai/claude-agent-sdk';
+import { createGithub } from './github.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values: args } = parseArgs({
@@ -133,6 +134,38 @@ async function redraw() {
   } catch (e) {
     state.mapError = e.message;
   }
+  await withGithub();
+}
+
+// The map the page gets: the extractor's map plus the GitHub issues (map.github), refreshed after every change and
+// every minute; when GitHub cannot be read the map still opens, with the reason in graph.github.error.
+let github = null;
+async function withGithub() {
+  try {
+    state.view = github ? await github.decorate(state.graph) : null;
+  } catch (e) {
+    state.view = { ...state.graph, github: { error: e.message } };
+  }
+}
+
+// After a verdict: the map's own hook (map.hooks.review, run in the main tree, e.g. a script that carries verdicts to
+// a status page) and GitHub (an issue for „to fix”, closed on „accepted”). Returns lines for the person.
+async function afterVerdict(entity, status, note) {
+  const lines = [];
+  const hook = state.map.hooks?.review;
+  if (Array.isArray(hook) && hook.length) {
+    try {
+      await new Promise((ok, fail) => execFile(hook[0], hook.slice(1), { cwd: mainTree ?? repo, windowsHide: true }, (err, out, errOut) => (err ? fail(new Error(errOut || err.message)) : ok(out))));
+    } catch (e) { lines.push(`hook: ${e.message.split('\n')[0]}`); }
+  }
+  if (github) {
+    try {
+      const line = await github.onVerdict(entity, status, note);
+      if (line) lines.push(line);
+    } catch (e) { lines.push(`GitHub: ${e.message.split('\n')[0]}`); }
+    await withGithub();
+  }
+  return lines;
 }
 
 async function pending() {
@@ -255,7 +288,7 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const mapPayload = () => ({ graph: state.graph, error: state.mapError, reviews: readReviews() });
+const mapPayload = () => ({ graph: state.view ?? state.graph, error: state.mapError, reviews: readReviews() });
 
 // The person's verdict on each element (accepted, tested, to fix, with a note and its history), kept in the main tree
 // next to the map definition, .clearmap/<map>.reviews.json, so it can be committed with the project.
@@ -339,7 +372,22 @@ const routes = {
     else all[id] = { status, note: note.trim(), at, history: [...(old.history ?? []), { status, note: note.trim(), at }].slice(-20) };
     mkdirSync(path.dirname(reviewsFile()), { recursive: true });
     writeFileSync(reviewsFile(), `${JSON.stringify(all, null, 1)}\n`);
-    json(res, 200, { reviews: all });
+    const entity = (state.view ?? state.graph)?.entities.find((e) => e.id === id);
+    const done = old.status === status ? [] : await afterVerdict(entity, status, note);
+    json(res, 200, { reviews: readReviews(), done, ...mapPayload() });
+  },
+  // Move an issue to another column of the GitHub Project board.
+  'POST /api/github/move': async (req, res) => {
+    const { number, status } = await readBody(req);
+    if (!github) return json(res, 409, { error: 'This map has no GitHub (map.github)' });
+    if (!Number.isInteger(number) || typeof status !== 'string') return json(res, 400, { error: 'Bad request' });
+    await github.move(number, status);
+    await withGithub();
+    json(res, 200, mapPayload());
+  },
+  'POST /api/github/refresh': async (req, res) => {
+    if (github) { await github.issues(true); await withGithub(); }
+    json(res, 200, mapPayload());
   },
   'POST /api/permission': async (req, res) => {
     const { id, allow, always } = await readBody(req);
@@ -532,6 +580,9 @@ async function main() {
   // The tree is clean, so what the map shows now is the base every later change is compared with.
   state.baseGraph = await extract();
   state.graph = compare(state.baseGraph, state.baseGraph);
+  github = createGithub(state.map.github, mainTree ?? repo);
+  await withGithub();
+  if (github) setInterval(withGithub, 60e3).unref();
   const port = Number(args.port);
   server.listen(port, '127.0.0.1', () => {
     console.log(`ClearMap: http://127.0.0.1:${port}/`);

@@ -72,6 +72,37 @@
   @keyframes flow { to { stroke-dashoffset: -28; } }
   #legend { position: absolute; left: 18px; bottom: 14px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
   [hidden] { display: none !important; }
+  #queueBtn { color: var(--text); border-color: var(--violet); }
+  #queue { position: fixed; inset: 0; z-index: 20; display: none; background: rgba(12,11,10,.97); color: var(--text); grid-template-rows: auto 1fr auto; padding: 14px 18px; gap: 10px; }
+  #queue.on { display: grid; }
+  #queue .qtop { display: flex; align-items: center; gap: 12px; font: 13px var(--mono); color: var(--muted); }
+  #queue .qtop b { font: 22px var(--display); color: var(--text); text-transform: uppercase; letter-spacing: .02em; }
+  #queue .qtop .bar { flex: 1; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  #queue .qtop .bar i { display: block; height: 100%; background: var(--green, #2FAD6B); }
+  #queue .qtop button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--text); font-size: 20px; cursor: pointer; }
+  #queue .qmain { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; min-height: 0; }
+  #queue .qmedia { min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 12px; overflow: hidden; }
+  #queue .qmedia video, #queue .qmedia img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #queue .qside { overflow-y: auto; font-size: 14px; }
+  #queue .qside h2 { font: 28px/1.1 var(--display); text-transform: uppercase; margin: 4px 0 8px; }
+  #queue .qside .kind { font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+  #queue .qside table { font-size: 12px; margin-top: 8px; } #queue .qside td { padding: 2px 6px 2px 0; vertical-align: top; } #queue .qside td:first-child { color: var(--muted); }
+  #queue .qact { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  #queue .qact button { min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 600 17px var(--sans); cursor: pointer; }
+  #queue .qact .ok { background: #2FAD6B; color: #0c0b0a; border-color: #2FAD6B; }
+  #queue .qact .fix { background: #EC5A31; color: #0c0b0a; border-color: #EC5A31; }
+  #queue .qnote { grid-column: 1 / -1; }
+  #queue .qnote textarea { width: 100%; min-height: 60px; border-radius: 10px; border: 1px solid #EC5A31; background: var(--bg); color: var(--text); font: 15px var(--sans); padding: 10px; }
+  #queue .qkeys { grid-column: 1 / -1; text-align: center; font: 12px var(--mono); color: var(--muted); }
+  @media (max-width: 900px) { #queue .qmain { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } #queue .qside { max-height: 30vh; } }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; display: none; max-width: 80vw; }
+  #toast.on { display: block; }
+  #board .gh { grid-column: 1 / -1; }
+  #board .gh .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: start; }
+  #board .gh h2 { font: 20px var(--display); text-transform: uppercase; margin: 22px 0 8px; display: flex; gap: 12px; align-items: center; }
+  #board .gh h2 a, .det .ghrow a { color: var(--violet); font: 600 13px var(--sans); text-transform: none; }
+  #board .gh select, .det .ghrow select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font: 12px var(--sans); margin-top: 6px; }
+  .det .ghrow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
   .viewbar { padding: 12px 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
   #legend .hint { opacity: .8; }
   #legend { right: 76px; }
@@ -262,7 +293,7 @@
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button>
-  <button class="tool-btn" id="boardBtn" type="button"></button>
+  <button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button>
   <span class="mvp" id="mvp"></span>
   <span class="spacer"></span>
   <span class="compare" id="compare">
@@ -275,7 +306,7 @@
 <main>
   <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
-    <div id="three"></div><div id="legend3d"></div><div id="board"></div></section>
+    <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
   <aside id="aside" data-tab="element">
     <nav id="sidetabs"><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
     <div id="sidebody"><div id="details"></div>
@@ -308,14 +339,14 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map with the agent (tools/clearmap/start_kresy, port 4790).', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'A accept · F to fix · → next · ← back · Esc close', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę z czatem (tools/clearmap/start_kresy, port 4790).', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'A zaakceptuj · F do poprawy · → dalej · ← wstecz · Esc zamknij', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -527,6 +558,7 @@ function showDetails() {
   box.append(head);
   if (e.detail) box.append(el('p', '', e.detail));
   if (e.usage?.prompts) box.append(el('div', 'usage', T.usage(e.usage)));
+  if (e.issue) box.append(issueRow(e));
   const films = e.media ?? [];
   const media = ['effect', 'monster power', 'spell', 'vfx graph', 'level', 'animation'].includes(e.kind) && films.length ? [...films, ...(e.thumb ? [e.thumb] : [])] : [...(e.thumb ? [e.thumb] : []), ...films];
   if (media.length && fileUrl(media[0])) {
@@ -654,9 +686,8 @@ async function saveReview(e, status, note) {
   const res = await (await api('/api/review', { id: e.id, status, note })).json();
   if (!res.reviews) return;
   reviews = res.reviews;
-  showMvp();
-  render();
-  showDetails();
+  if (res.done?.length) toast(res.done.join(' · '));
+  if (res.graph) draw(res); else { showMvp(); render(); showDetails(); }
   if ($('board').classList.contains('on')) showBoard();
 }
 
@@ -703,7 +734,155 @@ function showBoard() {
     }
     b.append(col);
   }
+  boardGithub(b);
 }
+
+// --- GitHub: the issues' columns on the Project board, an issue's link and column, moving it ----------------------
+function boardGithub(b) {
+  const gh = graph.github;
+  if (!gh) return;
+  const box = el('div', 'gh');
+  const h = el('h2', '', `${T.gh.board}${gh.board ? `: ${gh.board.title}` : ''}`);
+  if (gh.board?.url) { const a = el('a', '', '↗'); a.href = gh.board.url; a.target = '_blank'; a.rel = 'noopener'; h.append(a); }
+  if (!STATIC) { const r = el('button', 'act', T.gh.refresh); r.type = 'button'; r.onclick = async () => { draw(await (await api('/api/github/refresh', {})).json()); showBoard(); }; h.append(r); }
+  box.append(h);
+  if (gh.error) box.append(el('div', 'note', gh.error));
+  const issues = graph.entities.filter((x) => x.kind === 'issue');
+  const cols = gh.board?.options?.length ? gh.board.options : ['open', 'Done'];
+  const wrap = el('div', 'cols');
+  for (const name of cols) {
+    const col = el('div', 'col');
+    const list = issues.filter((x) => x.props.status === name);
+    const hh = el('h3', '', name); hh.append(el('span', '', String(list.length))); col.append(hh);
+    for (const x of list.slice(0, 60)) {
+      const c = el('div', 'card');
+      c.style.borderLeftColor = (x.tags?.[0]?.color) ?? '#9a968c';
+      c.append(el('small', '', [x.props.etykiety, x.props.przypisane].filter(Boolean).join(' · ')), el('b', '', x.label));
+      if (!STATIC && gh.board) c.append(moveSelect(x));
+      c.onclick = (ev) => { if (['SELECT', 'OPTION', 'A'].includes(ev.target.tagName)) return; b.classList.remove('on'); select(x.id); };
+      col.append(c);
+    }
+    wrap.append(col);
+  }
+  box.append(wrap);
+  b.append(box);
+}
+function moveSelect(x) {
+  const sel = el('select');
+  sel.title = T.gh.move;
+  for (const name of graph.github.board.options) { const o = el('option', '', name); o.value = name; o.selected = name === x.props.status; sel.append(o); }
+  if (!x.issue.itemId) { sel.disabled = true; sel.title = T.gh.none; }
+  sel.onchange = async () => {
+    sel.disabled = true;
+    try { draw(await (await api('/api/github/move', { number: x.issue.number, status: sel.value })).json()); toast(`#${x.issue.number} → ${sel.value}`); if ($('board').classList.contains('on')) showBoard(); }
+    catch (err) { toast(err.message); }
+  };
+  return sel;
+}
+function issueRow(e) {
+  const row = el('div', 'ghrow');
+  const a = el('a', '', `${T.gh.open} ↗`); a.href = e.issue.url; a.target = '_blank'; a.rel = 'noopener';
+  row.append(a);
+  if (!STATIC && graph.github?.board && e.issue.state === 'OPEN') row.append(moveSelect(e));
+  return row;
+}
+let toastTimer = null;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 5000);
+}
+
+// --- Review queue: one element at a time, its film big, three big buttons and keys, for a trackpad or a keyboard -----
+const QUEUE_KINDS = ['effect', 'animation', 'monster power', 'spell', 'monster', 'unit', 'building', 'level'];
+const QUEUE_SKIP = new Set(['issue', 'stats', 'system', 'chapter', 'skill', 'hook', 'bug']);
+let queue = { list: [], i: 0, judged: 0 };
+// What waits for a verdict: elements of the kinds in ui.queueKinds (default QUEUE_KINDS) with a film or a picture and
+// no „accepted” or „to fix” yet.
+const queueKinds = () => new Set(ui.queueKinds ?? QUEUE_KINDS);
+const waitsForVerdict = (e) => queueKinds().has(e.kind) && !QUEUE_SKIP.has(e.kind) && (e.media?.length || e.thumb) && !['accepted', 'fix'].includes(reviews[e.id]?.status);
+function queueItems() {
+  const list = graph.entities.filter(waitsForVerdict);
+  const stale = (e) => (e.tags ?? []).some((t) => /stary|old/i.test(t.text ?? '')) ? 0 : 1;
+  const rank = (e) => { const k = QUEUE_KINDS.indexOf(e.kind); return k < 0 ? 99 : k; };
+  return list.sort((a, b) => stale(a) - stale(b) || rank(a) - rank(b) || a.label.localeCompare(b.label));
+}
+function updateQueueBtn() {
+  if (!graph) return;
+  const n = graph.entities.filter(waitsForVerdict).length;
+  $('queueBtn').textContent = `${T.q.btn} (${n})`;
+  $('queueBtn').hidden = STATIC || !n;
+}
+function openQueue() {
+  queue = { list: queueItems(), i: 0, judged: 0 };
+  $('queue').classList.add('on');
+  showQueue();
+}
+function closeQueue() {
+  $('queue').classList.remove('on');
+  $('queue').textContent = '';
+  render();
+}
+function showQueue(noteOpen = false) {
+  const q = $('queue');
+  q.textContent = '';
+  const top = el('div', 'qtop');
+  const e = queue.list[queue.i];
+  top.append(el('b', '', T.q.title), el('span', '', queue.list.length ? `${Math.min(queue.i + 1, queue.list.length)} ${T.q.of} ${queue.list.length}` : ''));
+  const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = `${queue.list.length ? (queue.i / queue.list.length) * 100 : 100}%`; bar.append(fill); top.append(bar);
+  const x = el('button', '', '×'); x.type = 'button'; x.title = T.close; x.onclick = closeQueue; top.append(x);
+  q.append(top);
+  if (!e) { q.append(el('div', 'qmain', queue.list.length ? T.q.done : T.q.empty)); return; }
+  const main = el('div', 'qmain');
+  const media = el('div', 'qmedia');
+  const films = (e.media ?? []).filter((m) => /\.(mp4|webm|gif)$/i.test(m));
+  showMedia(media, films[0] ?? e.media?.[0] ?? e.thumb);
+  const side = el('div', 'qside');
+  const kind = el('div', 'kind', e.kind); kind.style.color = kindColor(e.kind);
+  side.append(kind, el('h2', '', e.label));
+  if (e.detail) side.append(el('p', '', e.detail));
+  const t = el('table');
+  for (const [k, v] of Object.entries(e.props ?? {}).slice(0, 12)) { const tr = el('tr'); tr.append(el('td', '', k), el('td', '', String(v))); t.append(tr); }
+  side.append(t);
+  main.append(media, side);
+  q.append(main);
+  const act = el('div', 'qact');
+  const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; act.append(b); return b; };
+  btn('', `← ${T.q.back}`, () => { queue.i = Math.max(0, queue.i - 1); showQueue(); });
+  btn('fix', `✎ ${T.q.fix}`, () => showQueue(true));
+  btn('ok', `✓ ${T.q.accept}`, () => judge('accepted'));
+  btn('', `${T.q.skip} →`, () => { queue.i++; showQueue(); });
+  if (noteOpen) {
+    const n = el('div', 'qnote'); const ta = el('textarea'); ta.placeholder = T.q.notePh;
+    ta.onkeydown = (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); judge('fix', ta.value); } if (ev.key === 'Escape') { ev.stopPropagation(); showQueue(); } };
+    n.append(ta); act.append(n); setTimeout(() => ta.focus(), 0);
+  }
+  act.append(el('div', 'qkeys', T.q.keys));
+  q.append(act);
+}
+async function judge(status, note = '') {
+  const e = queue.list[queue.i];
+  if (!e) return;
+  queue.i++;
+  queue.judged++;
+  showQueue();
+  try { await saveReview(e, status, note); } catch (err) { toast(err.message); }
+  updateQueueBtn();
+}
+addEventListener('keydown', (ev) => {
+  if (!$('queue').classList.contains('on') || ev.target.closest('textarea, input, select')) return;
+  const k = ev.key.toLowerCase();
+  if (k === 'a') judge('accepted');
+  else if (k === 'f') showQueue(true);
+  else if (k === 'arrowright' || k === ' ' || k === 'd') { queue.i++; showQueue(); }
+  else if (k === 'arrowleft' || k === 's') { queue.i = Math.max(0, queue.i - 1); showQueue(); }
+  else if (k === 'escape') closeQueue();
+  else return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+}, true);
 
 const mvpText = () => {
   const n = graph?.entities.length ?? 0;
@@ -1188,6 +1367,7 @@ function draw(payload) {
   graph = payload.graph;
   if (payload.reviews) reviews = payload.reviews;
   showMvp();
+  updateQueueBtn();
   if (selection) selection = graph.entities.find((e) => e.id === selection.id) ?? null;
   showDetails();
   drawProblems();
@@ -1425,6 +1605,7 @@ $('zIn').onclick = () => zoomBy(1.3);
 $('zOut').onclick = () => zoomBy(1 / 1.3);
 $('zAll').onclick = () => { Object.assign(view, { k: 1, x: 0, y: 0 }); applyView(); };
 $('z3d').onclick = () => show3d(!$('three').classList.contains('on'));
+$('queueBtn').onclick = openQueue;
 $('boardBtn').onclick = () => { const b = $('board'); const on = !b.classList.contains('on'); b.classList.toggle('on', on); if (on) showBoard(); };
 
 $('form').onsubmit = (e) => {

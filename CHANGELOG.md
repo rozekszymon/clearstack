@@ -7,6 +7,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Review queue: each waiting element alone with its film big, A accept, F to fix, arrows, Esc; stale films first;
+  `ui.queueKinds`.
+- GitHub through `gh`: issues and their Project board columns on the map, linked to elements; „to fix” opens an
+  issue on the board, „accepted” closes it; the board moves cards between columns.
+- `hooks.review`: a command run after every verdict (e.g. carrying verdicts to a status page).
 - ClearMap starter usage: tokens per skill version, i.e. what each commit that changed a skill did to the new tokens of
   one use (old names followed through renames), with a problem when a change makes a use over 25% dearer on 3+ uses.
 - ClearMap starter usage across computers: opt in with `.clearmap/perf/`; each computer writes its numbers without any
