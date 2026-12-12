@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Review queue: a small tree of the element's links beside its film (what it comes from, two steps up; what comes from
+  it; its issues; what sits next to it), each a button; a two-finger swipe sideways moves through the queue.
 - Review queue: each waiting element alone with its film big, A accept, F to fix, arrows, Esc; stale films first;
   `ui.queueKinds`.
 - GitHub through `gh`: issues and their Project board columns on the map, linked to elements; „to fix” opens an

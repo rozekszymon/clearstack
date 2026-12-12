@@ -95,6 +95,15 @@
   #queue .qnote textarea { width: 100%; min-height: 60px; border-radius: 10px; border: 1px solid #EC5A31; background: var(--bg); color: var(--text); font: 15px var(--sans); padding: 10px; }
   #queue .qkeys { grid-column: 1 / -1; text-align: center; font: 12px var(--mono); color: var(--muted); }
   @media (max-width: 900px) { #queue .qmain { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } #queue .qside { max-height: 30vh; } }
+  .mtree { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.02); display: grid; gap: 4px; justify-items: center; }
+  .mtree .mrow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .mtree .mline { width: 1px; height: 12px; background: var(--line); }
+  .mtree .mcap { font: 600 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+  .mtree .mnode { display: inline-flex; align-items: center; gap: 6px; max-width: 150px; padding: 5px 9px; border-radius: 99px; border: 1px solid; background: var(--bg); color: var(--text); font: 12px var(--sans); cursor: pointer; }
+  .mtree .mnode span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mtree .mnode i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .mtree .mnode.me { font-weight: 700; padding: 7px 12px; box-shadow: 0 0 0 2px rgba(103,74,252,.35); cursor: default; }
+  .mtree .sib .mnode { opacity: .75; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; display: none; max-width: 80vw; }
   #toast.on { display: block; }
   #board .gh { grid-column: 1 / -1; }
@@ -339,14 +348,14 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map with the agent (tools/clearmap/start_kresy, port 4790).', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'A accept · F to fix · → next · ← back · Esc close', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'A accept · F to fix · → next · ← back · Esc close', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę z czatem (tools/clearmap/start_kresy, port 4790).', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'A zaakceptuj · F do poprawy · → dalej · ← wstecz · Esc zamknij', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'A zaakceptuj · F do poprawy · → dalej · ← wstecz · Esc zamknij', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -843,6 +852,7 @@ function showQueue(noteOpen = false) {
   const kind = el('div', 'kind', e.kind); kind.style.color = kindColor(e.kind);
   side.append(kind, el('h2', '', e.label));
   if (e.detail) side.append(el('p', '', e.detail));
+  side.append(miniTree(e));
   const t = el('table');
   for (const [k, v] of Object.entries(e.props ?? {}).slice(0, 12)) { const tr = el('tr'); tr.append(el('td', '', k), el('td', '', String(v))); t.append(tr); }
   side.append(t);
@@ -862,6 +872,49 @@ function showQueue(noteOpen = false) {
   act.append(el('div', 'qkeys', T.q.keys));
   q.append(act);
 }
+// A small tree of the element's links, so the whole map is not needed: above it what it comes from (two steps: an
+// effect, its power, its monster), below it what comes from it, issues beside; each node opens that element.
+function miniTree(e) {
+  const byId = new Map(graph.entities.map((x) => [x.id, x]));
+  const rels = graph.relationships;
+  const ins = (id) => rels.filter((r) => r.to === id && byId.has(r.from)).map((r) => ({ e: byId.get(r.from), label: r.label ?? r.kind }));
+  const outs = (id) => rels.filter((r) => r.from === id && byId.has(r.to)).map((r) => ({ e: byId.get(r.to), label: r.label ?? r.kind }));
+  const keep = (list, n) => list.filter((x) => !['skill', 'system', 'stats', 'chapter'].includes(x.e.kind)).slice(0, n);
+  const up1 = keep(ins(e.id).filter((x) => x.e.kind !== 'issue'), 3);
+  const up2 = up1.length ? keep(ins(up1[0].e.id).filter((x) => x.e.kind !== 'issue'), 2) : [];
+  const issues = [...ins(e.id), ...outs(e.id)].filter((x) => x.e.kind === 'issue').slice(0, 3);
+  const down = keep(outs(e.id).filter((x) => x.e.kind !== 'issue'), 6);
+  const siblings = up1.length ? keep(outs(up1[0].e.id).filter((x) => x.e.id !== e.id && x.e.kind === e.kind), 6) : [];
+  const box = el('div', 'mtree');
+  const row = (items, cls) => { const r = el('div', `mrow ${cls}`); for (const x of items) r.append(node(x.e, x.label)); return r; };
+  const node = (x, label) => {
+    const b = el('button', x.id === e.id ? 'mnode me' : 'mnode');
+    b.type = 'button';
+    b.style.borderColor = kindColor(x.kind);
+    b.title = `${label ? `${label}: ` : ''}${x.kind} · ${x.label}`;
+    const dot = el('i'); dot.style.background = kindColor(x.kind);
+    b.append(dot, el('span', '', x.label));
+    if (x.id !== e.id) b.onclick = () => jumpTo(x.id);
+    return b;
+  };
+  if (up2.length) box.append(row(up2, 'up2'), el('div', 'mline'));
+  if (up1.length) box.append(row(up1, 'up1'), el('div', 'mline'));
+  const mid = el('div', 'mrow mid');
+  mid.append(node(e));
+  for (const x of issues) mid.append(node(x.e, x.label));
+  box.append(mid);
+  if (down.length) box.append(el('div', 'mline'), row(down, 'down'));
+  if (siblings.length) { box.append(el('div', 'mcap', T.q.siblings)); box.append(row(siblings.map((x) => x), 'sib')); }
+  return box;
+}
+// From the tree: an element in the queue becomes the current one; any other closes the queue and opens it on the map.
+function jumpTo(id) {
+  const i = queue.list.findIndex((x) => x.id === id);
+  if (i >= 0) { queue.i = i; showQueue(); return; }
+  closeQueue();
+  select(id);
+}
+
 async function judge(status, note = '') {
   const e = queue.list[queue.i];
   if (!e) return;
@@ -871,6 +924,20 @@ async function judge(status, note = '') {
   try { await saveReview(e, status, note); } catch (err) { toast(err.message); }
   updateQueueBtn();
 }
+// A two-finger swipe sideways on the trackpad moves through the queue, one element per swipe.
+let swipe = { x: 0, until: 0 };
+$('queue').addEventListener('wheel', (ev) => {
+  if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) || ev.target.closest('.qside, textarea')) return;
+  ev.preventDefault();
+  const now = Date.now();
+  if (now < swipe.until) return;
+  swipe.x += ev.deltaX;
+  if (Math.abs(swipe.x) > 120) {
+    queue.i = Math.max(0, queue.i + (swipe.x > 0 ? 1 : -1));
+    swipe = { x: 0, until: now + 450 };
+    showQueue();
+  }
+}, { passive: false });
 addEventListener('keydown', (ev) => {
   if (!$('queue').classList.contains('on') || ev.target.closest('textarea, input, select')) return;
   const k = ev.key.toLowerCase();
