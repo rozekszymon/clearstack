@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+- ClearMap films: `/file` answers byte ranges (206, `Accept-Ranges`), with an ETag and caching, so Safari on a phone plays
+  them and a film starts before it has fully arrived; a film's player is released when its card or panel is refilled,
+  so films no longer go black after a few dozen cards; a film that fails to load says so, with Retry.
+
 ### Added
 
 - ClearMap on the phone: `--lan` (or `CLEARMAP_LAN=1`) also listens on the computer's home-network address; a phone
