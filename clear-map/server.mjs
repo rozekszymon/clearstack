@@ -452,6 +452,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(page);
     }
     if (req.method === 'GET' && url.pathname === '/file') return serveFile(url, res);
+    if (req.method === 'GET' && url.pathname.startsWith('/live/')) return serveLive(url, req, res);
     const vendor = /^\/vendor\/([\w.-]+\.js)$/.exec(url.pathname);
     if (req.method === 'GET' && vendor && existsSync(path.join(here, 'public', 'vendor', vendor[1]))) {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' });
@@ -467,6 +468,40 @@ const server = http.createServer(async (req, res) => {
     else res.end();
   }
 });
+
+// The live preview (ui.live.dir: a web build with its index.html, e.g. a game's own models and clips) for the frame in
+// the details panel. Its scripts have to run, so they run sandboxed: the CSP sandbox gives the page an origin of its
+// own, which can neither reach this page's token nor call the API; the build's files answer only that sandboxed origin.
+// Only that folder is served, read-only. A build kept out of git is found in this repo, in the main working tree or in
+// the folders of ui.live.roots (relative to the main working tree).
+const LIVE_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm',
+  '.data': 'application/octet-stream', '.unityweb': 'application/octet-stream', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css' };
+function serveLive(url, req, res) {
+  const live = state.map.ui?.live;
+  if (!live?.dir) return json(res, 404, { error: 'No live preview: set ui.live.dir in the map config' });
+  const rel = decodeURIComponent(url.pathname.slice('/live/'.length)) || 'index.html';
+  const bases = [repo, mainTree, ...(live.roots ?? []).map((r) => path.resolve(mainTree ?? repo, r))].filter(Boolean);
+  for (const base of bases.filter((b) => existsSync(path.join(b, live.dir, 'index.html')))) {
+    const root = path.resolve(base, live.dir);
+    const file = path.resolve(root, rel);
+    const type = file.endsWith('.wasm.unityweb') ? 'application/wasm' : file.endsWith('.js.unityweb') ? 'text/javascript' : LIVE_TYPES[path.extname(file).toLowerCase()];
+    if (!file.startsWith(root + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) continue;
+    if (!realpathSync(file).startsWith(realpathSync(root) + path.sep)) continue;
+    // Framed by this map only (frame-ancestors instead of the global no-framing header), and readable by the
+    // sandboxed page, whose origin is its own (CORS and CORP for its loader, scripts and data).
+    res.removeHeader('x-frame-options');
+    // The build's files are gzip: said so, the browser unpacks them as they come (2.6 s instead of 6 to open).
+    if (file.endsWith('.unityweb')) res.setHeader('content-encoding', 'gzip');
+    res.writeHead(200, {
+      'content-type': type, 'cache-control': 'no-cache', 'cross-origin-resource-policy': 'cross-origin',
+      // Readable only by the sandboxed preview (origin null), not by any other site.
+      ...(req.headers.origin === 'null' ? { 'access-control-allow-origin': 'null' } : {}),
+      'content-security-policy': "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox; frame-ancestors 'self'",
+    });
+    return res.end(readFileSync(file));
+  }
+  return json(res, 404, { error: `No live preview build in ${live.dir}${live.command ? `: build it (${live.command})` : ''}` });
+}
 
 // Pictures and films of the repo (thumbnails, GIFs) for the details panel; read-only, inside the repo only.
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };

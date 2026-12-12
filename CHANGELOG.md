@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap live preview (`ui.live`): an element's interactive web build runs in its panel instead of films, in one
+  sandboxed frame (CSP sandbox, CORS only for that origin, no way to the chat's token), with a grip to make it taller and
+  full screen; first made by a teammate for the Kresy Mroku game map, here made generic.
 - GIF of the 3D view (`docs/graph_3d.gif`).
 - Review queue: a small tree of the element's links beside its film (what it comes from, two steps up; what comes from
   it; its issues; what sits next to it), each a button; a two-finger swipe sideways moves through the queue.
