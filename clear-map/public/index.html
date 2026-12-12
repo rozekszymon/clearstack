@@ -71,6 +71,8 @@
   .edge.trouble path { stroke: #E0313F; stroke-opacity: .55; stroke-dasharray: 3 9; animation: flow 1.6s linear infinite; }
   @keyframes flow { to { stroke-dashoffset: -28; } }
   #legend { position: absolute; left: 18px; bottom: 14px; font: 12px var(--mono); color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  #legend .hint { opacity: .8; }
+  #map { touch-action: none; }
   #legend .added { color: var(--green); } #legend .removed { color: var(--red); } #legend .changed { color: var(--orange); }
   #maperror { position: absolute; left: 18px; top: 14px; right: 18px; font: 12px var(--mono); color: var(--red); white-space: pre-wrap; }
   #banner { position: absolute; left: 18px; top: 12px; font: 18px var(--display); letter-spacing: .03em; color: var(--text); text-transform: uppercase; }
@@ -302,14 +304,14 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, filters and the comparator work; to chat, start ClearMap in a clean worktree without --view.',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Click: details · drag: turn · wheel: zoom · right drag: move' }, addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or „To fix” on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, hint: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ Gemini prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', links2: 'links', flat: 'Back to the flat map',
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { all: 'Wszystko', send: 'Wyślij', stop: 'Stop', ask: 'Zapytaj albo zleć zmianę', none: 'Nic nie zaznaczono na mapie', selected: 'Zaznaczone: ',
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, filtry i porównanie działają; czat działa, gdy ClearMap startuje w czystym worktree bez --view.',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Klik: szczegóły · przeciągnij: obrót · kółko: zoom · prawy przycisk: przesuń' }, addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, hint: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt z Gemini', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt z Gemini (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -778,7 +780,7 @@ function legend3d(ents) {
 
 function zoomBy(f) {
   const m = $('map').getBoundingClientRect(), box = $('graph').getBoundingClientRect();
-  const k = Math.min(6, Math.max(0.3, view.k * f));
+  const k = Math.min(6, Math.max(0.2, view.k * f));
   const px = m.left + m.width / 2 - box.left, py = m.top + m.height / 2 - box.top;
   view.x -= px * (k / view.k - 1);
   view.y -= py * (k / view.k - 1);
@@ -1133,6 +1135,7 @@ async function render() {
   const legend = $('legend');
   legend.textContent = '';
   legend.append(el('span', '', `${ents.length}/${graph.entities.length} ${T.elements}, ${edges.length} ${T.linksN}${routes ? ' · ELK' : ''}`));
+  legend.append(el('span', 'hint', T.hint));
   for (const status of ['added', 'changed', 'removed']) if (count(status)) legend.append(el('span', status, `${count(status)} ${T[status]}`));
   frame(zoom);
 }
@@ -1527,21 +1530,47 @@ if (Recognition && !STATIC) {
   };
 }
 
-// Wheel zooms around the pointer, dragging pans, double click on the background resets.
+// Trackpad first, as in Figma: two fingers pan, a pinch zooms smoothly around the fingers (Chrome sends it as a wheel
+// with ctrlKey, Safari as gesture events); a mouse wheel's notches zoom in steps. Dragging pans, double click on the
+// background resets, keys: + − 0 and the arrows.
 const view = { k: 1, x: 0, y: 0 };
 let dragged = false;
 function applyView() { $('graph').style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`; }
-$('map').addEventListener('wheel', (e) => {
-  if (e.target.closest('#problems')) return;
-  e.preventDefault();
+function zoomAt(k, clientX, clientY) {
+  k = Math.min(6, Math.max(0.2, k));
   const box = $('graph').getBoundingClientRect();
-  const k = Math.min(6, Math.max(0.3, view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-  const px = e.clientX - box.left, py = e.clientY - box.top;
+  const px = clientX - box.left, py = clientY - box.top;
   view.x -= px * (k / view.k - 1);
   view.y -= py * (k / view.k - 1);
   view.k = k;
   applyView();
+}
+// A mouse wheel notch: lines or pages, or a whole step of about 100 px with no sideways part. A trackpad sends small,
+// often fractional pixels, with sideways movement too.
+const isNotch = (e) => e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+$('map').addEventListener('wheel', (e) => {
+  if (e.target.closest('#problems') || e.target.closest('#legend3d') || $('three').classList.contains('on')) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) zoomAt(view.k * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  else if (isNotch(e)) zoomAt(view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+  else {
+    view.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    view.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+    applyView();
+  }
 }, { passive: false });
+let gestureK = 1;
+$('map').addEventListener('gesturestart', (e) => { e.preventDefault(); gestureK = view.k; });
+$('map').addEventListener('gesturechange', (e) => { e.preventDefault(); if (!$('three').classList.contains('on')) zoomAt(gestureK * e.scale, e.clientX, e.clientY); });
+$('map').addEventListener('gestureend', (e) => e.preventDefault());
+addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey || $('three').classList.contains('on')) return;
+  const step = 80;
+  const keys = { '+': () => zoomBy(1.3), '=': () => zoomBy(1.3), '-': () => zoomBy(1 / 1.3), '0': () => $('zAll').click(),
+    ArrowLeft: () => { view.x += step; applyView(); }, ArrowRight: () => { view.x -= step; applyView(); },
+    ArrowUp: () => { view.y += step; applyView(); }, ArrowDown: () => { view.y -= step; applyView(); } };
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
 $('map').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
 $('map').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 $('map').addEventListener('pointerdown', (e) => {

@@ -116,7 +116,7 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 
 ## Known limits
 
-- Large maps open at a readable zoom; zoom with the wheel or the + and − buttons, drag to pan, ⤢ shows the whole map. The layout is cached, so a click or a verdict redraws only the cards.
+- Large maps open at a readable zoom. Trackpad: two fingers pan, pinch zooms; mouse: the wheel zooms, drag pans; keys + − 0 and the arrows; ⤢ shows the whole map. The layout is cached, so a click or a verdict redraws only the cards.
 - Questions about live systems ("why is this dead-letter queue growing") need tools the agent does not have yet.
 
 ## Used by
