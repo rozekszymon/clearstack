@@ -91,7 +91,9 @@ async function extract(rev) {
   const relationships = list(doc.relationships).map((r) => ({
     ...r, id: String(r.id ?? `${r.from} ${r.kind ?? ''} ${r.to}`), from: String(r.from), to: String(r.to), kind: r.kind ?? '',
   }));
-  return { entities, relationships, problems: doc.problems ?? [] };
+  // Questions the map asks the person (`questions`: id, text, detail, ids, options, note), e.g. „we talked about this,
+  // it never got in: still want it?”; answered in the page, kept in .clearmap/<map>.answers.json.
+  return { entities, relationships, problems: doc.problems ?? [], questions: Array.isArray(doc.questions) ? doc.questions : [] };
 }
 
 const IGNORED = new Set(['problems', 'status', 'was', 'notes']);
@@ -108,7 +110,7 @@ function compare(before, after) {
     });
     return out.concat([...old.values()].map((item) => ({ ...item, status: 'removed' })));
   };
-  return { entities: merge(before.entities, after.entities), relationships: merge(before.relationships, after.relationships), problems: after.problems ?? [] };
+  return { entities: merge(before.entities, after.entities), relationships: merge(before.relationships, after.relationships), problems: after.problems ?? [], questions: after.questions ?? [] };
 }
 
 const state = {
@@ -288,7 +290,7 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const mapPayload = () => ({ graph: state.view ?? state.graph, error: state.mapError, reviews: readReviews() });
+const mapPayload = () => ({ graph: state.view ?? state.graph, error: state.mapError, reviews: readReviews(), answers: readAnswers() });
 
 // The person's verdict on each element (accepted, tested, to fix, with a note and its history), kept in the main tree
 // next to the map definition, .clearmap/<map>.reviews.json, so it can be committed with the project.
@@ -297,6 +299,17 @@ function readReviews() {
   try { return JSON.parse(readFileSync(reviewsFile(), 'utf8')); } catch { return {}; }
 }
 const REVIEW = ['', 'todo', 'fix', 'tested', 'accepted'];
+
+// The person's answers to the map's questions, next to the verdicts: .clearmap/<map>.answers.json, so a question is
+// never asked twice ("later" asks again after ui.questions.snoozeDays, default 14). The map's command may read it too.
+const answersFile = () => path.join(mainTree ?? repo, MAPS_DIR, `${state.map.id}.answers.json`);
+function readAnswers() {
+  try { return JSON.parse(readFileSync(answersFile(), 'utf8')); } catch { return {}; }
+}
+const ANSWERS = ['yes', 'no', 'later'];
+// A redraw after an answer runs in the background: the answer is saved at once, the map catches up.
+let redrawing = null;
+const redrawSoon = () => { redrawing ??= redraw().finally(() => { redrawing = null; }); return redrawing; };
 
 const routes = {
   'GET /api/state': async (req, res) => json(res, 200, {
@@ -359,6 +372,32 @@ const routes = {
     const folder = writeNote(entity, body);
     await redraw();
     json(res, 200, { folder, ...mapPayload() });
+  },
+  'POST /api/answer': async (req, res) => {
+    const { id, answer, note = '' } = await readBody(req);
+    const graph = state.view ?? state.graph;
+    const q = graph?.questions?.find((x) => x.id === id);
+    if (!q) return json(res, 400, { error: 'Unknown question' });
+    const allowed = (q.options ?? []).map((o) => o.value).concat(ANSWERS);
+    if (!allowed.includes(answer)) return json(res, 400, { error: 'Unknown answer' });
+    if (typeof note !== 'string' || note.length > 4000) return json(res, 400, { error: 'Note too long (4000 characters at most)' });
+    const all = readAnswers();
+    const at = new Date().toISOString();
+    const old = all[id] ?? { history: [] };
+    all[id] = { answer, note: note.trim(), at, text: q.text, history: [...(old.history ?? []), { answer, note: note.trim(), at }].slice(-10) };
+    mkdirSync(path.dirname(answersFile()), { recursive: true });
+    writeFileSync(answersFile(), `${JSON.stringify(all, null, 1)}\n`);
+    const done = [];
+    // "Yes" is work to do: with an inbox it becomes an entry the person's agent works through, as a note on the element.
+    const entity = graph.entities.find((e) => e.id === (q.ids ?? [])[0]);
+    if (answer === 'yes' && state.map.inbox && entity && entity.kind !== 'issue') {
+      done.push(`inbox: ${writeNote(entity, { note: [`Pytanie z mapy: ${q.text}`, 'Odpowiedź: tak, zrobić.', note.trim()].filter(Boolean).join('\n'), kind: state.map.inbox.answerKind ?? 'Pytanie z mapy: tak, zrobić (ClearMap)' })}`);
+    }
+    if (github && /^issue:\d+$/.test(id)) {
+      try { const line = await github.onAnswer(Number(id.slice(6)), answer, note); if (line) done.push(line); } catch (e) { done.push(`GitHub: ${e.message.split('\n')[0]}`); }
+    }
+    redrawSoon();
+    json(res, 200, { answers: all, done });
   },
   'POST /api/review': async (req, res) => {
     const { id, status = '', note = '' } = await readBody(req);
@@ -548,7 +587,7 @@ function inboxRoot() {
 const slug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
   .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'wpis';
 
-function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] }) {
+function writeNote(entity, { note = '', prompt = '', verdict = '', files = [], kind = null }) {
   const cfg = state.map.inbox;
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -565,7 +604,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [] })
     names.push(name);
   }
   const lines = [
-    `rodzaj: ${special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
+    `rodzaj: ${kind ?? special?.kind ?? 'Uwaga z mapy gry (ClearMap)'}`,
     `dotyczy: ${key} ${entity.label}`,
     `element mapy: ${entity.id}`,
     `kiedy: ${now.toLocaleString('pl-PL')}`,
@@ -595,7 +634,7 @@ async function writeComparePage() {
   const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8')
     .replace('__TOKEN__', '')
     .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
-      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7), reviews: readReviews(), vendor: `${vendorRel}/` }).replace(/</g, '\\u003c')};`);
+      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7), reviews: readReviews(), answers: readAnswers(), vendor: `${vendorRel}/` }).replace(/</g, '\\u003c')};`);
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);

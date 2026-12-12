@@ -92,6 +92,9 @@ def main():
         m.link(f'dir:{top}' if f'dir:{top}' in m.entities else 'repo', f'doc:{doc}', 'documents')
     if not a.rev:
         add_usage(m)
+        # Ideas from the person's prompts to Claude Code, whether they got in, and questions about the rest.
+        from clearmap_kit import ideas
+        ideas.project(m, os.getcwd(), 'project')
     if not any(f.lower() == 'readme.md' for f in files):
         m.problem('info', 'docs', 'No README.md at the root', ['repo'])
     m.print(a.rev)

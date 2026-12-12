@@ -7,6 +7,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearMap questions: a map can ask the person things (`questions` next to `entities`), e.g. "we talked about X, it
+  never got in: still want it?". A **Questions (n)** button asks them one at a time (keys 1 2 3, arrows, Esc) and an
+  element's panel shows its own; answers are kept in `.clearmap/<map>.answers.json` so nothing is asked twice ("later"
+  comes back after `ui.questions.snoozeDays`); with an inbox, "yes" becomes an inbox entry (`inbox.answerKind`).
+- ClearMap GitHub questions (`github.ask`): open issues nobody touched for N days are asked about; "no" closes the issue
+  as not planned, "yes" moves it to `github.fixStatus`.
+- ClearMap starter kit `ideas.py`: ideas from the person's Claude Code prompts (and docs, if passed), judged by Claude
+  against commits, changelog and the map (done, partly, not, dropped), kept per computer in `.clearmap/ideas/`, with a
+  `--prepare`/`--apply` path for a Claude session when the CLI is not signed in; the starter map shows them (filter
+  Ideas) and asks about the old ones. First made for the Kresy Mroku game map.
 - ClearMap parchment theme (`ui.theme: "parchment"`): cards as slips of paper with IM Fell English titles, a
   details panel that unrolls, a wax seal on the picked card, links drawn in ink and tabs that bleed in; motion off
   under reduced motion.

@@ -3,7 +3,8 @@
 // person's verdicts turned into issues: "To fix" opens one (or comments on the open one), "Accepted" closes it.
 //
 // Map definition: "github": { "repo": "owner/name", "project": { "owner": "owner", "number": 1 },
-//                             "autoIssues": true, "label": "clearmap", "closedDays": 14 }
+//                             "autoIssues": true, "label": "clearmap", "closedDays": 14,
+//                             "ask": { "days": 21, "text": "…{number}…{title}…{days}…" } }
 // An issue is linked to an element by a line "element: <id>" in its body (ClearMap writes it), or by the element's
 // label in its title (kinds in github.titleKinds, labels of 5 letters or more).
 import { execFile } from 'node:child_process';
@@ -90,6 +91,21 @@ export function createGithub(cfg, cwd) {
       const e = out.entities.find((x) => x.id === t);
       if (e) out.entities[out.entities.indexOf(e)] = { ...e, tags: [...(e.tags ?? []), { text: `GitHub ${n}`, color: '#E8C14A' }] };
     }
+    // Open issues nobody touched for github.ask.days (an idea from long ago that never got in) become questions:
+    // still want it? "No" closes it as not planned, "yes" moves it to github.fixStatus, "later" asks again later.
+    const ask = cfg.ask;
+    if (ask?.days) {
+      const old = Date.now() - ask.days * 864e5;
+      const skip = new Set(ask.skipStatus ?? ['In progress', 'Review']);
+      const text = ask.text ?? 'Issue #{number} "{title}" has not moved for {days} days. Still want it?';
+      out.questions = [...(out.questions ?? []), ...list
+        .filter((i) => i.state === 'OPEN' && Date.parse(i.updatedAt) < old && !skip.has(i.board?.status))
+        .map((i) => ({
+          id: `issue:${i.number}`, ids: [`issue:${i.number}`], at: i.updatedAt.slice(0, 10), source: 'GitHub',
+          text: text.replace('{number}', i.number).replace('{title}', i.title).replace('{days}', Math.floor((Date.now() - Date.parse(i.updatedAt)) / 864e5)),
+          detail: (i.body ?? '').replace(MARK, '').trim().slice(0, 400) || null,
+        }))];
+    }
     return out;
   }
 
@@ -140,5 +156,24 @@ export function createGithub(cfg, cwd) {
     await issues(true);
   }
 
-  return { decorate, onVerdict, move, issues };
+  // An answer to "still want it?" about an issue: "no" closes it as not planned, "yes" says so and moves it to
+  // github.fixStatus on the board. Returns a line for the person.
+  async function onAnswer(number, answer, note) {
+    const said = note?.trim() ? `: ${note.trim()}` : '.';
+    if (answer === 'no') {
+      await gh(['issue', 'close', String(number), '-R', cfg.repo, '--reason', 'not planned', '--comment', `Not wanted any more (asked on the map)${said}`], cwd);
+      await issues(true);
+      return `Closed #${number} as not planned`;
+    }
+    if (answer === 'yes') {
+      await gh(['issue', 'comment', String(number), '-R', cfg.repo, '--body', `Still wanted (asked on the map)${said}`], cwd);
+      const i = (await issues()).find((x) => x.number === number);
+      if (i?.board?.itemId && cfg.fixStatus) await setStatus(i.board.itemId, cfg.fixStatus);
+      await issues(true);
+      return `#${number}: still wanted${i?.board?.itemId && cfg.fixStatus ? `, moved to ${cfg.fixStatus}` : ''}`;
+    }
+    return null;
+  }
+
+  return { decorate, onVerdict, onAnswer, move, issues };
 }

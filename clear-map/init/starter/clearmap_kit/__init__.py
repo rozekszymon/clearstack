@@ -76,5 +76,5 @@ class Map:
                 seen.add(r['id'])
                 rels.append(r)
         sys.stdout.reconfigure(encoding='utf-8')
-        json.dump({'entities': list(self.entities.values()), 'relationships': rels, 'problems': self.problems, 'rev': rev},
+        json.dump({'entities': list(self.entities.values()), 'relationships': rels, 'problems': self.problems, 'questions': getattr(self, 'questions', []), 'rev': rev},
                   sys.stdout, ensure_ascii=False)

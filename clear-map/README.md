@@ -178,6 +178,27 @@ pictures and films (drop, paste or pick) and, for effects, a verdict. Saving wri
 through the browser's folder picker (Chrome, Edge). The map's command reads the entries back, so every element shows its
 notes, pictures, the agent's reply (`odpowiedz.txt`) and whether it is done (`zrobione.txt`).
 
+## Questions the map asks (since 2026-12-12)
+
+A map can ask the person things it cannot decide itself: "we talked about X three weeks ago, it never got in, still
+want it?". The map command adds `questions` next to `entities`:
+
+```json
+"questions": [{ "id": "idea:5bdd", "ids": ["idea:5bdd"], "source": "Notes", "at": "2026-11-30",
+  "text": "We talked about smaller maps on 30.11. It never got in. Still want it?", "detail": "What the evidence says",
+  "note": "placeholder of the note field", "options": [{ "value": "yes", "label": "Yes", "primary": true }, { "value": "no", "label": "No" }, { "value": "later", "label": "Later" }] }]
+```
+
+- A **Questions (n)** button opens them one at a time (1 2 3 answer, arrows skip, Esc closes); an element with a question
+  shows it in its panel too. Options default to yes, no, later.
+- Answers are kept in `.clearmap/<map>.answers.json` (main tree, next to the verdicts), so nothing is asked twice;
+  "later" comes back after `ui.questions.snoozeDays` (default 14). The map command can read the file (an idea answered
+  "no" is dropped). With an inbox, "yes" becomes an entry the person's agent works through (`inbox.answerKind`).
+- GitHub: `github.ask: { "days": 21, "text": "…{number}…{title}…{days}…" }` asks about open issues nobody touched for
+  that many days; "no" closes the issue as not planned, "yes" comments and moves it to `github.fixStatus`.
+- The starter kit's `ideas.py` (in `init/starter/clearmap_kit/`) finds ideas in the person's Claude Code prompts and
+  docs, asks Claude which got in, and turns the rest into questions: see its docstring.
+
 ## Full agent (`--full`)
 
 `--full` turns the chat into the repository's own Claude Code: it loads the user, project and local settings (CLAUDE.md,
