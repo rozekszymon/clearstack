@@ -7,12 +7,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- GIF of the 3D view (`docs/graph_3d.gif`).
 - Review queue: a small tree of the element's links beside its film (what it comes from, two steps up; what comes from
   it; its issues; what sits next to it), each a button; a two-finger swipe sideways moves through the queue.
 - Review queue: each waiting element alone with its film big, A accept, F to fix, arrows, Esc; stale films first;
   `ui.queueKinds`.
-- GitHub through `gh`: issues and their Project board columns on the map, linked to elements; „to fix” opens an
-  issue on the board, „accepted” closes it; the board moves cards between columns.
+- GitHub through `gh`: issues and their Project board columns on the map, linked to elements; "to fix" opens an
+  issue on the board, "accepted" closes it; the board moves cards between columns.
 - `hooks.review`: a command run after every verdict (e.g. carrying verdicts to a status page).
 - ClearMap starter usage: tokens per skill version, i.e. what each commit that changed a skill did to the new tokens of
   one use (old names followed through renames), with a problem when a change makes a use over 25% dearer on 3+ uses.
@@ -29,18 +30,22 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Everything in English: GitHub issue texts, statuses and fields (`labels`, `assignees`, `updated`, link `about`), the UX
+  principles doc.
+- Review queue buttons: one primary (Accept, filled), one secondary (To fix, outlined), Back and Next quiet; each shows its
+  key; the queue is opaque (the map showed through).
 - View mode said nothing about the chat being off: the chat bar now says so, and that notes still go to the inbox;
   `[hidden]` always hides (a styled form stayed on screen).
 - The map's gesture hint took the chat hint's text key.
 
 ### Changed
 
-- The element's film comes first in its panel, the „Send to Claude” form under it (judge what you see, then write);
+- The element's film comes first in its panel, the "Send to Claude" form under it (judge what you see, then write);
   the hint under the map hides on narrow windows and keeps clear of the zoom buttons.
 - Trackpad first, as in Figma: two fingers pan, a pinch zooms smoothly around the fingers (Chrome's ctrl-wheel and
   Safari's gesture events), a mouse wheel's notches still zoom in steps; keys + − 0 and the arrows; a hint under the map.
-- „Send to Claude: note, prompt, pictures” sits right under an element's head and is always open, the prompt field
-  visible (it was a folded „Notes and files” section with the prompt behind a link).
+- "Send to Claude: note, prompt, pictures" sits right under an element's head and is always open, the prompt field
+  visible (it was a folded "Notes and files" section with the prompt behind a link).
 
 ## ClearMap 0.2.0 (2026-12-12)
 
@@ -49,7 +54,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Manager: a verdict on every element (To do, To fix, Tested, Accepted) with a note and history in
-  `.clearmap/<map>.reviews.json`; a board with the four columns and „Order Claude” for one item or every „To fix”.
+  `.clearmap/<map>.reviews.json`; a board with the four columns and "Order Claude" for one item or every "To fix".
 - Coloured tags in the cards (verdict, extractor tags, film, problems, links), flows along the selected element's links,
   red pulsing links where a problem is; zoom buttons and a 3D view (3d-force-graph, MIT).
 - Chat attachments (clip, drop, paste), per-request, per-skill and per-hook token statistics, `--init` for any project

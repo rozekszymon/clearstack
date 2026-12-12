@@ -137,7 +137,7 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 
 ![GitHub: the issues tab, the Project board's columns under the verdicts, an issue's panel](docs/github.gif)
 
-- **Review queue** (header, „Review (N)”): every element waiting for a verdict, one at a time, its film big, four big buttons and keys: **A** accept, **F** to fix (one line, Enter saves), **→** next, **←** back, **Esc** close. Stale films first. Which kinds wait: `ui.queueKinds` (default effect, animation, power, spell, monster, unit, building, level).
+- **Review queue** (header, "Review (N)"): every element waiting for a verdict, one at a time, its film big, a small tree of its links, and one primary button: **Accept** (A) filled, **To fix** (F, one line, Enter saves) outlined, **Back** and **Next** (arrows or a two-finger swipe) quiet at the edges; **Esc** closes. Stale films first. Which kinds wait: `ui.queueKinds` (default effect, animation, power, spell, monster, unit, building, level).
 - **After a verdict** the map runs `hooks.review` (a command in the main tree, e.g. a script that carries verdicts to a status page) and GitHub, below; what they did shows for a moment at the bottom.
 - **GitHub** (`"github"` in the map definition, through the `gh` CLI and your own login, no tokens in ClearMap):
 
@@ -148,8 +148,8 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 ```
 
   - The repo's open issues and those closed in the last `closedDays` are elements of kind `issue` (a tab with `"groups": ["issues"]` shows them), with their column on the Project board, labels and people; an issue links to an element by a line `element: <id>` in its body, or by the element's label in its title (kinds in `titleKinds`).
-  - **To fix** on an element opens an issue (its note, the element, `element: <id>`, label `clearmap`) and puts it on the board in `fixStatus`; a second „to fix” comments on it. **Accepted** closes the open issues linked by `element:`.
-  - The board (header, „Board”) shows the Project's columns under the verdicts; a card's menu moves it to another column on GitHub. An issue's panel links to GitHub.
+  - **To fix** on an element opens an issue (its note, the element, `element: <id>`, label `clearmap`) and puts it on the board in `fixStatus`; a second "to fix" comments on it. **Accepted** closes the open issues linked by `element:`.
+  - The board (header, "Board") shows the Project's columns under the verdicts; a card's menu moves it to another column on GitHub. An issue's panel links to GitHub.
 
 ## Manager: verdicts, board, tags, 3D (since 2026-12-12)
 
@@ -157,13 +157,15 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 
 ![Zoom, the board of verdicts and the 3D view](docs/board_3d.gif)
 
+![The 3D view: every element a ball, links with flowing sparks, turn and zoom with the trackpad](docs/graph_3d.gif)
+
 The side panel follows [docs/UX_PRINCIPLES.md](docs/UX_PRINCIPLES.md): Element and Chat tabs with one scroll area each, the verdict as a segmented control that saves on click, collapsible sections, one primary button.
 
 - **Verdict on every element**: To do, To fix, Tested or Accepted, with a note and its history, saved in `.clearmap/<map>.reviews.json` next to the map definition (commit it with the project). Works with `--view` too.
-- **Board** (header): the four columns; „Order Claude” hands one item, or every „To fix”, to the agent in the chat. The header counts accepted elements.
-- **Tags in the cards**: coloured chips for the verdict, the extractor's own `tags` (an entity may carry `[{"text": "...", "color": "#hex"}]` or plain strings), a film, problems and links. Links of the selected element flow; links that touch a problem or a „To fix” pulse red.
+- **Board** (header): the four columns; "Order Claude" hands one item, or every "To fix", to the agent in the chat. The header counts accepted elements.
+- **Tags in the cards**: coloured chips for the verdict, the extractor's own `tags` (an entity may carry `[{"text": "...", "color": "#hex"}]` or plain strings), a film, problems and links. Links of the selected element flow; links that touch a problem or a "To fix" pulse red.
 - **Zoom** buttons (+, −, whole map) and a **3D view** (3d-force-graph) of the current tab with particles along the links; its legend (fold it with a click) names the colour of every kind on screen with counts, the verdict colours, and what balls, lines, arrows, sparks and red mean.
-- **Send to Claude on every element**: right under the element's head, open: a note, a prompt and pictures (drop, paste or click) go to the repo's inbox (or straight to the chat agent), the element's earlier entries show with „waiting” or „done” and the agent's reply. Its Problems list the linked bugs, clickable.
+- **Send to Claude on every element**: right under the element's head, open: a note, a prompt and pictures (drop, paste or click) go to the repo's inbox (or straight to the chat agent), the element's earlier entries show with "waiting" or "done" and the agent's reply. Its Problems list the linked bugs, clickable.
 - **Tokens on every element**: what Claude's work on it cost, from the `usage` field (prompts that read or changed its files, or were sent with it selected).
 
 ## Notes and references on an element
@@ -179,4 +181,4 @@ notes, pictures, the agent's reply (`odpowiedz.txt`) and whether it is done (`zr
 `--full` turns the chat into the repository's own Claude Code: it loads the user, project and local settings (CLAUDE.md,
 skills, MCP servers) and may run commands. Reading and editing files and using skills run on their own; every command,
 MCP call or web request is shown in the chat with Allow, Allow all from now on and Deny. A note on an element has
-„Send to the agent now”, which sends the note, the prompt and the pictures (saved to the inbox first) straight to the chat.
+"Send to the agent now", which sends the note, the prompt and the pictures (saved to the inbox first) straight to the chat.

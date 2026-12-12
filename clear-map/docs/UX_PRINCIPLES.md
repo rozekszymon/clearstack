@@ -6,28 +6,29 @@ The side panel is an inspector for the selected element plus an AI chat. Szymon 
 |---|---|---|
 | 1 | **No scroll inside scroll.** Inline scroll areas inside a scrolling page are an anti-pattern: people miss content and scroll the wrong area (Baymard; nested scrollbars and accessibility). | One scroll area at a time: tabs **Element** and **Chat** share the panel; each scrolls on its own with `overscroll-behavior: contain`. |
 | 2 | **An inspector shows the selection, most used first.** Apple's inspector guidance: details of the current selection, simple controls, grouped in disclosure groups. | Sticky head: kind, name, close, verdict. Then description, film, and the rest in sections. |
-| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the Gemini prompt opens from „+ prompt z Gemini”. |
+| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the Gemini prompt opens from "+ Gemini prompt". |
 | 4 | **Tabs for a few long sections, accordions for many short ones** (NN/g tabs vs accordions). | Tabs for element vs chat; accordions inside the element. |
-| 5 | **One primary action per view** (Visa, Elastic EUI, Apple HIG, Balsamiq). | One violet button in the notes: **Zapisz**; „Wyślij do Claude” is secondary (outlined). |
+| 5 | **One primary action per view** (Visa, Elastic EUI, Apple HIG, Balsamiq). | One violet button in the notes: **Save**; "Send to Claude" is secondary (outlined). |
 | 6 | **A segmented control for a short, mutually exclusive state that applies at once** (Apple HIG segmented controls, ServiceTitan, Telerik: 2 to 5 options). | The verdict is a 4-part segmented control that saves on click; click the lit one to clear it. No separate save. |
 | 7 | **AI assistant in a right-hand panel, the selection drives its context** (GitLab AI panel, Copilot patterns, chat plus canvas). | The chat knows the selected element (chip above the box); sending opens the Chat tab, a dot marks new answers while you read the element. |
 | 8 | **Dark UI contrast**: at least 4.5:1 for text, avoid pure white on pure black, do not dim secondary text too far (WCAG, Smashing, Apple HIG dark mode). | Text #f4f1ea on #1b1b1b; secondary #9a968c stays above 4.5:1. |
+| 11 | **Primary, secondary, quiet** (Visa, Elastic EUI, Balsamiq: one filled button, one outlined, the rest plain; Apple HIG keyboard shortcuts shown where the action is). | The review queue: **Accept** is the only filled button and the biggest, **To fix** is outlined, **Back** and **Next** are plain at the edges; each shows its key (A, F, arrows). |
 | 9 | **Performance**: do not redo heavy work on every click. | The layout is cached per set of elements: a selection or a verdict redraws cards only; 3D loads only when its button is pressed. |
 | 10 | **Security first**: local only, nothing secret leaves. | Server on 127.0.0.1 with a per-run token, security headers and CSP; uploads capped (12 files, 80 MB, names sanitised); notes capped at 4,000 characters; request texts in the token stats have keys and tokens masked before export. |
 
 ## Sources
 
-- Baymard Institute, „Avoid inline scroll areas”: https://baymard.com/blog/inline-scroll-areas
-- Sheri Byrne-Haber, „Nested scroll bars are one of the biggest accessibility evils”: https://buttondown.com/access-ability/archive/nested-scroll-bars-are-the-one-of-the-biggest
-- GitLab issue „Use of nested scrollbars”: https://gitlab.com/gitlab-org/gitlab/-/issues/17038
+- Baymard Institute, "Avoid inline scroll areas": https://baymard.com/blog/inline-scroll-areas
+- Sheri Byrne-Haber, "Nested scroll bars are one of the biggest accessibility evils": https://buttondown.com/access-ability/archive/nested-scroll-bars-are-the-one-of-the-biggest
+- GitLab issue "Use of nested scrollbars": https://gitlab.com/gitlab-org/gitlab/-/issues/17038
 - Apple HIG, Panels: https://developer.apple.com/design/human-interface-guidelines/panels
 - Mario Guzmán, Inspector guidelines: https://marioaguzman.github.io/design/inspectorguidelines
-- Retool, „Simplifying Retool's Inspector”: https://retool.com/blog/simplifying-retools-inspector
+- Retool, "Simplifying Retool's Inspector": https://retool.com/blog/simplifying-retools-inspector
 - NN/g, Progressive disclosure: https://www.nngroup.com/articles/progressive-disclosure/
 - IxDF, Progressive disclosure: https://ixdf.org/literature/topics/progressive-disclosure
 - NN/g, Tabs used right: https://www.nngroup.com/articles/tabs-used-right/
 - NN/g, Accordions on desktop: https://www.nngroup.com/articles/accordions-on-desktop/
-- Linear, „How we redesigned the Linear UI”: https://linear.app/blog/how-we-redesigned-the-linear-ui
+- Linear, "How we redesigned the Linear UI": https://linear.app/blog/how-we-redesigned-the-linear-ui
 - Linear changelog, issue view layout: https://linear.app/changelog/2021-06-03-issue-view-layout
 - Visa design system, Button usage: https://design.visa.com/components/button/usage/
 - Elastic EUI, Button guidelines: https://eui.elastic.co/docs/components/navigation/buttons/guidelines
@@ -35,6 +36,6 @@ The side panel is an inspector for the selected element plus an AI chat. Szymon 
 - Apple HIG, Segmented controls: https://developer.apple.com/design/human-interface-guidelines/segmented-controls
 - ServiceTitan Anvil, Segmented control: https://anvil.servicetitan.com/web/components/segmented-control
 - GitLab handbook, AI panel: https://handbook.gitlab.com/handbook/engineering/architecture/design-documents/ai_panel
-- UX Collective, „Where should AI sit in your UI?”: https://uxdesign.cc/where-should-ai-sit-in-your-ui-1710a258390e
+- UX Collective, "Where should AI sit in your UI?": https://uxdesign.cc/where-should-ai-sit-in-your-ui-1710a258390e
 - Smashing Magazine, Inclusive dark mode: https://smashingmagazine.com/2025/04/inclusive-dark-mode-designing-accessible-dark-themes/
 - Apple HIG, Dark mode: https://developer.apple.com/design/human-interface-guidelines/dark-mode
