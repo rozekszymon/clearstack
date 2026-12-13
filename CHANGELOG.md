@@ -7,6 +7,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Live work at a glance: the phone's pairing QR in the first-run panel (with `--lan`), cards a running Claude session
+  edits now glow green on the graph and in Cards (checked every 30 s), issue cards show their number and board column,
+  and the chat has a „Now running” strip plus a check before an order that touches what a live session is editing
+  (one line, Wait or Send anyway; questions pass).
 - Three views, Graph | Cards | 3D, in one switch at the start of the tabs (the map's 3D button is the same switch; key V
   steps through them; `ui.view` picks the first); Cards put what needs a person in one „Waiting for you” section on top.
 - Cards view: a Graph | Cards switch (key V) shows the same elements as a calm grid of plain cards (picture or film

@@ -182,6 +182,11 @@
   .welcome h3 { font: 600 16px var(--sans); margin: 0 0 10px; }
   .welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
   .welcome li b { color: var(--violet); font-weight: 600; }
+  .welcome .pairmini { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; text-align: left; width: 100%; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .welcome .pairmini:hover { border-color: var(--violet); }
+  .welcome .pairmini .qr svg { display: block; width: 112px; height: 112px; border-radius: 8px; }
+  .welcome .pairmini b { display: block; font: 600 14px var(--sans); margin-bottom: 4px; }
+  .welcome .pairmini span { color: var(--muted); font-size: 13px; line-height: 1.45; }
   .welcome .keys { color: var(--muted); font-size: 12px; margin-top: 14px; }
   .welcome .autocard { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 10px; }
   .welcome .autocard p { color: var(--muted); margin: 6px 0 8px; font-size: 13px; }
@@ -244,6 +249,21 @@
   #graph .node.act.commit rect.box { stroke: #E8C14A; }
   #graph .node.act.live rect.box { stroke: #2FAD6B; stroke-width: 3; }
   #graph .node.quiet { opacity: .28; }
+  /* Now running (chat tab): the live Claude Code sessions, and a warning before an order that touches their work. */
+  #running { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid rgba(47,173,107,.45); border-radius: 10px; background: rgba(47,173,107,.07); font-size: 12.5px; }
+  #running[hidden], aside[data-tab="element"] #running { display: none; }
+  #running > b { font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #2FAD6B; }
+  #running .rrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; }
+  #running .adot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: #2FAD6B; }
+  #running .rtitle { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #running small, #running .rchips { grid-column: 2; color: var(--muted); }
+  #running .rchips { display: flex; flex-wrap: wrap; gap: 4px; }
+  #running .rchips button { font: 600 11px var(--sans); padding: 1px 8px; border-radius: 99px; border: 1px solid rgba(47,173,107,.6); background: none; color: var(--text); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #conflict { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--amber); border-radius: 10px; background: rgba(232,163,61,.08); font-size: 13px; }
+  #conflict[hidden] { display: none; }
+  #conflict .cbtns { display: flex; gap: 8px; }
+  #conflict .cbtns button { min-height: 36px; padding: 0 14px; border-radius: 8px; font: 600 13px var(--sans); cursor: pointer; border: 1px solid var(--line); background: none; color: var(--text); }
+  #conflict .cbtns button.primary { background: var(--violet); border-color: var(--violet); }
   @media (prefers-reduced-motion: no-preference) {
     #graph .node.act.live rect.box { animation: livepulse 1.6s ease-in-out infinite; }
     .arow .adot.live { animation: dotpulse 1.6s ease-out infinite; }
@@ -424,6 +444,7 @@
   .ccard:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
   .ccard.selected { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet); }
   .ccard .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 1; }
+  .ccard.live { border-color: #2FAD6B; box-shadow: 0 0 0 2px #2FAD6B; }
   .ccard.need { background: color-mix(in srgb, var(--card) 88%, var(--amber)); }
   .ccard.need .bar { width: 5px; }
   #cards section.waiting h3 { color: var(--orange); }
@@ -591,7 +612,7 @@
     <nav id="sidetabs"><button type="button" id="sideBack"></button><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
     <div id="sidebody"><div id="details"></div>
     <div id="log"><div class="hint" id="hint"></div></div></div>
-    <form id="form">
+    <form id="form"><div id="running" hidden></div><div id="conflict" role="alert" hidden></div>
       <div id="selection"></div>
       <div id="attached"></div>
       <div class="row">
@@ -642,6 +663,14 @@ STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Qu
 STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
   pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
   pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
+STR.en.run = { title: (n) => `Now running · ${n} session${n === 1 ? '' : 's'}`, more: (n) => `+${n} more`,
+  warn: (t, what) => `The session „${t}” is changing ${what} right now: your order may get in its way.`, send: 'Send anyway', wait: 'Wait', waited: 'Not sent: the text stays in the box.',
+  ask: ['what', 'why', 'how', 'where', 'which', 'who', 'when', 'is', 'are', 'does', 'do', 'did', 'can', 'could', 'should', 'explain', 'show', 'tell', 'list', 'check'] };
+STR.pl.run = { title: (n) => `Teraz działa · ${n} ${n === 1 ? 'sesja' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'sesje' : 'sesji'}`, more: (n) => `i ${n} więcej`,
+  warn: (t, what) => `Sesja „${t}” teraz zmienia ${what}: to zlecenie może jej przeszkodzić.`, send: 'Wyślij mimo to', wait: 'Poczekaj', waited: 'Nie wysłane: tekst został w polu.',
+  ask: ['co', 'czy', 'jak', 'dlaczego', 'czemu', 'gdzie', 'który', 'która', 'które', 'ile', 'kiedy', 'kto', 'pokaż', 'wyjaśnij', 'powiedz', 'sprawdź', 'wypisz'] };
+STR.en.m.pairShort = 'Scan with the phone camera (same Wi-Fi) to open this map there. Click for a bigger code.';
+STR.pl.m.pairShort = 'Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi), żeby otworzyć tę mapę na telefonie. Kliknij, żeby powiększyć.';
 STR.en.cards = { waiting: 'Waiting for you', graph: 'Graph', cards: 'Cards', three: '3D', switchTip: 'Graph, cards or 3D (V)', elements: 'elements', sorted: 'what needs attention first, then the newest', more: (n) => `Show all ${n}`, less: 'Show fewer', empty: 'Nothing here. Try another tab or clear the search.', links: 'links', open: 'Open' };
 STR.pl.cards = { waiting: 'Czeka na Ciebie', graph: 'Graf', cards: 'Karty', three: '3D', switchTip: 'Graf, karty albo 3D (V)', elements: 'elementów', sorted: 'najpierw to, co wymaga uwagi, potem najnowsze', more: (n) => `Pokaż wszystkie ${n}`, less: 'Pokaż mniej', empty: 'Tu nic nie ma. Wybierz inną zakładkę albo wyczyść wyszukiwanie.', links: 'powiązań', open: 'Otwórz' };
 Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).', ask: 'Ask Claude what it changed', copyAsk: 'Copy a question about it', copied: 'Question copied: paste it into Claude',
@@ -973,6 +1002,18 @@ function welcome() {
     card.append(el('b', '', T.welcome.auto), p, el('code', '', T.welcome.autoCmd));
     box.append(card);
   }
+  // The phone's pairing QR right here when the map listens on the home network (--lan), not only under the Phone button.
+  if (pairInfo?.svg && !isPhone() && !STATIC && !viewOnly) {
+    const b = el('button', 'pairmini');
+    b.type = 'button';
+    const qr = el('div', 'qr');
+    qr.innerHTML = pairInfo.svg; // SVG made by this map's own server (the qrcode package) from its own link
+    const txt = el('div');
+    txt.append(el('b', '', T.m.pairTitle), el('span', '', T.m.pairShort));
+    b.append(qr, txt);
+    b.onclick = showPair;
+    box.append(b);
+  }
   if (!isPhone()) box.append(el('p', 'keys', T.welcome.keys));
   return box;
 }
@@ -1233,7 +1274,7 @@ const tagText = (t) => (typeof t === 'string' ? t : t?.text ?? '');
 function needScore(e) {
   const r = reviews[e.id]?.status, a = act?.byEntity?.[e.id];
   const attn = ui.cards?.attentionTags ?? [];
-  if (actOn && a?.live) return 9;
+  if (a?.live) return 9;
   if (r === 'fix') return 8;
   if (e.problems?.some((p) => p.severity === 'error')) return 7;
   if (e.status && e.status !== 'unchanged') return 6;
@@ -1299,7 +1340,7 @@ const cardsSeen = 'IntersectionObserver' in window ? new IntersectionObserver((l
 }, { root: null, rootMargin: '300px' }) : null;
 function cardOf(e, withPic) {
   const need = needScore(e) >= NEEDS;
-  const c = el('button', `ccard${need ? ' need' : ''}${selection?.id === e.id ? ' selected' : ''}`);
+  const c = el('button', `ccard${need ? ' need' : ''}${act?.byEntity?.[e.id]?.live ? ' live' : ''}${selection?.id === e.id ? ' selected' : ''}`);
   c.type = 'button';
   c.dataset.id = e.id;
   const r = reviews[e.id]?.status;
@@ -1323,6 +1364,11 @@ function cardOf(e, withPic) {
   body.append(kind, el('span', 'name', e.label));
   if (e.detail) body.append(el('span', 'state', String(e.detail)));
   const tags = tagsOf(e);
+  // A GitHub issue keeps its number and board column in view on its card.
+  if (e.issue?.number) {
+    const col = e.issue.boardStatus || e.props?.status || '';
+    tags.unshift({ text: `#${e.issue.number}${col ? ` · ${col}` : ''}`, color: e.issue.state === 'OPEN' ? '#E8C14A' : '#2FAD6B' });
+  }
   if (tags.length) {
     const chips = el('span', 'chips');
     for (const t of tags.slice(0, 5)) {
@@ -1343,7 +1389,8 @@ function renderCards() {
   const box = $('cards');
   countLinks();
   const items = cardItems();
-  const key = [filter?.id, query, actOn, items.map((e) => e.id).join(','), JSON.stringify(reviews).length, [...cardsOpen].join(',')].join('|');
+  const liveIds = Object.entries(act?.byEntity ?? {}).filter(([, x]) => x.live).map(([id]) => id).join(',');
+  const key = [filter?.id, query, actOn, liveIds, items.map((e) => e.id).join(','), JSON.stringify(reviews).length, [...cardsOpen].join(',')].join('|');
   if (key === cardsKey) {
     // Same cards: only the selection moved.
     box.querySelectorAll('.ccard').forEach((c) => c.classList.toggle('selected', c.dataset.id === selection?.id));
@@ -2045,10 +2092,11 @@ function countLinks() {
 function tagsOf(e) {
   const out = [];
   const r = reviews[e.id];
-  const a = actOn && act?.byEntity?.[e.id];
+  // Live work is green with Activity on or off; the rest of Activity (sessions, commits) only while it is on.
+  const a = act?.byEntity?.[e.id];
   if (a?.live) out.push({ text: `● ${T.act.live}`, color: '#2FAD6B', solid: true });
-  else if (a?.sessions?.length) out.push({ text: `✎ ${a.sessions.length}`, color: '#8F7BFF' });
-  if (a?.commits) out.push({ text: `⎇ ${a.commits}`, color: '#E8C14A' });
+  else if (actOn && a?.sessions?.length) out.push({ text: `✎ ${a.sessions.length}`, color: '#8F7BFF' });
+  if (actOn && a?.commits) out.push({ text: `⎇ ${a.commits}`, color: '#E8C14A' });
   if (r?.status) out.push({ text: rLabel(r.status), color: rColor(r.status), solid: true });
   for (const t of e.tags ?? []) out.push(typeof t === 'string' ? { text: t, color: '#9a968c' } : t);
   if ((e.media ?? []).some((m) => isLive(m))) out.push({ text: `● ${T.live}`, color: '#2FAD6B' });
@@ -2221,7 +2269,7 @@ async function render() {
     const q = query && `${e.label} ${e.detail ?? ''}`.toLowerCase().includes(query.toLowerCase());
     const dim = filter?.groups && !baseIds.has(e.id) && e.status === 'unchanged';
     const a = lit && (lit.has(e.id) ? act.byEntity[e.id] ?? {} : null);
-    const actCls = !lit ? '' : a ? ` act${a.live ? ' live' : ''}${!a.sessions?.length && a.commits ? ' commit' : ''}` : ' quiet';
+    const actCls = !lit ? (act?.byEntity?.[e.id]?.live ? ' act live' : '') : a ? ` act${a.live ? ' live' : ''}${!a.sessions?.length && a.commits ? ' commit' : ''}` : ' quiet';
     const g = svg('g', { class: `node ${e.status ?? ''}${selection?.id === e.id ? ' selected' : ''}${dim ? ' dim' : ''}${q ? ' hit' : ''}${actCls}`, 'data-id': e.id, transform: `translate(${x} ${y})` });
     g.append(svg('rect', { class: 'box', width: W, height: H, rx: 8 }));
     g.append(svg('rect', { x: 0, y: 0, width: 5, height: H, rx: 2, fill: kindColor(e.kind) }));
@@ -2533,6 +2581,7 @@ for (const zone of [$('form'), $('log')]) {
 
 async function send(text) {
   if (busy || (!text.trim() && !attached.length) || viewOnly) return;
+  if (text.trim() && !(await checkConflicts(text))) return;
   const files = await Promise.all(attached.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) })));
   const names = attached.map((f) => f.name);
   attached = [];
@@ -2619,6 +2668,7 @@ async function loadActivity() {
   if (!actOn) return;
   actBadge();
   drawActivity();
+  drawRunning();
   render();
   actTimer = setTimeout(loadActivity, 20e3);
 }
@@ -2748,11 +2798,86 @@ function actBadge() {
   $('actBtn').textContent = live ? `${T.act.btn} · ● ${live}` : T.act.btn;
   $('actBtn').classList.toggle('livebtn', live > 0);
 }
+const liveKey = () => (act?.sessions ?? []).filter((s) => s.live).map((s) => `${s.id}:${s.ids.join(',')}`).join('|');
+// The live Claude Code sessions other than this map's own chat (its session branch).
+const liveSessions = () => (act?.sessions ?? []).filter((s) => s.live && !(chatBranch && s.branch === chatBranch));
+function drawRunning() {
+  const box = $('running');
+  if (!box) return;
+  box.textContent = '';
+  const live = STATIC || viewOnly || ui.activity === false ? [] : liveSessions();
+  box.hidden = !live.length;
+  if (!live.length) return;
+  box.append(el('b', '', T.run.title(live.length)));
+  const byId = new Map((graph?.entities ?? []).map((x) => [x.id, x]));
+  for (const s of live.slice(0, 3)) {
+    const row = el('div', 'rrow');
+    row.title = (s.edits ?? []).slice(-12).join('\n');
+    row.append(el('span', 'adot'), el('span', 'rtitle', s.title || s.branch || s.id.slice(0, 8)));
+    row.append(el('small', '', [s.branch, T.act.edited(s.editCount), T.act.ago(minutesAgo(s.last))].filter(Boolean).join(' · ')));
+    const chips = el('span', 'rchips');
+    const ents = s.ids.map((id) => byId.get(id)).filter(Boolean);
+    for (const e of ents.slice(0, 5)) {
+      const c = el('button', '', e.label);
+      c.type = 'button';
+      c.title = `${e.kind}: ${e.label}`;
+      c.onclick = () => goTo(e.id);
+      chips.append(c);
+    }
+    if (ents.length > 5) chips.append(el('span', '', T.run.more(ents.length - 5)));
+    if (!ents.length) chips.append(el('span', '', (s.edits ?? []).slice(-3).map((f) => f.split('/').pop()).join(', ')));
+    row.append(chips);
+    box.append(row);
+  }
+  if (live.length > 3) box.append(el('small', '', T.run.more(live.length - 3)));
+}
+// A question only reads, so it never waits: it ends with "?" or starts with one of the language's asking words.
+function onlyAsks(text) {
+  const t = text.trim().toLowerCase();
+  return /\?\s*$/.test(t) || T.run.ask.some((w) => t === w || t.startsWith(`${w} `) || t.startsWith(`${w},`));
+}
+// An order whose target (the picked element, or a path named in the text) a live session is editing now.
+function conflictsOf(text) {
+  const paths = text.match(/[\w.-]+(?:\/[\w.-]+)+/g) ?? [];
+  const out = [];
+  for (const s of liveSessions()) {
+    const onPick = selection && s.ids.includes(selection.id);
+    const files = (s.edits ?? []).filter((f) => paths.some((p) => f.endsWith(p) || f.includes(p)));
+    if (onPick || files.length) out.push({ s, what: onPick ? `„${selection.label}”${s.edits?.length ? ` (${s.edits.slice(-3).map((f) => f.split('/').pop()).join(', ')})` : ''}` : files.slice(0, 3).map((f) => f.split('/').pop()).join(', ') });
+  }
+  return out;
+}
+async function checkConflicts(text) {
+  if (onlyAsks(text) || STATIC || ui.activity === false) return true;
+  if (!actOn) { try { const r = await (await api('/api/activity?days=1')).json(); if (!r.error) act = r; } catch { /* no activity: send */ } }
+  drawRunning();
+  const hits = conflictsOf(text);
+  if (!hits.length) return true;
+  const box = $('conflict');
+  box.textContent = '';
+  for (const h of hits) box.append(el('div', '', T.run.warn(h.s.title || h.s.branch || h.s.id.slice(0, 8), h.what)));
+  const btns = el('div', 'cbtns');
+  const go = el('button', '', T.run.send), wait = el('button', 'primary', T.run.wait);
+  go.type = wait.type = 'button';
+  btns.append(wait, go);
+  box.append(btns);
+  box.hidden = false;
+  sideTab('chat');
+  wait.focus();
+  return new Promise((done) => {
+    const end = (ok) => { box.hidden = true; box.textContent = ''; if (!ok) toast(T.run.waited); done(ok); };
+    go.onclick = () => end(true);
+    wait.onclick = () => end(false);
+  });
+}
 async function actPeek() {
   if (STATIC || ui.activity === false || document.hidden) return setTimeout(actPeek, 60e3);
+  const before = liveKey();
   if (!actOn) { try { const r = await (await api('/api/activity?days=1')).json(); if (!r.error && !actOn) act = r; } catch { /* the server restarts */ } }
   actBadge();
-  setTimeout(actPeek, 60e3);
+  drawRunning();
+  if (liveKey() !== before) render();
+  setTimeout(actPeek, 30e3);
 }
 
 // A link to one element: #e=<id> in the address. Picking a card writes it; opening such a link (or going back) picks
@@ -2816,6 +2941,7 @@ async function poll() {
     if (document.activeElement !== model) model.value = s.model;
     $('branch').textContent = s.view ? 'view' : s.branch ? `${s.branch}  (from ${s.startBranch || s.base})` : `${s.startBranch} @ ${s.base}`;
     $('branch').className = s.branch ? 'pill' : 'pill ghost';
+    chatBranch = s.branch || null;
   } catch { /* the server restarts; keep polling */ }
   setTimeout(poll, 1500);
 }
@@ -3096,7 +3222,10 @@ async function setupPhoneBtn() {
   const info = await (await api('/api/pair')).json().catch(() => ({}));
   $('phoneBtn').textContent = T.m?.phone ?? 'Phone';
   $('phoneBtn').hidden = !info.url;
+  pairInfo = info.url ? info : null;
+  if (pairInfo && !selection) showDetails();
 }
+let pairInfo = null, chatBranch = null;
 
 // Touch on the map: one finger pans (the pointer handler below), two fingers pinch to zoom and pan together.
 const touches = new Map();

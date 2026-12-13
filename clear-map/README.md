@@ -95,6 +95,13 @@ to elements by the paths an element names (`path`, `files`, `thumb`, `media`, an
 more than 12 elements name (a shared list, a shared picture) is left out. Nothing leaves the computer;
 `ui.activity: false` turns it off, `ui.activity.hours` sets the session window.
 
+Live work is green everywhere, with Activity on or off: a card a running session edits now gets a green edge and a
+„now” chip on the graph and in Cards (Cards also put it in Waiting for you). The **Chat** tab shows a **Now running**
+strip: each live session (other than the map's own chat), its branch, and the cards it touches as chips that open them.
+Before an order is sent, ClearMap checks it against that work: if a live session is editing the picked element or a
+path the text names, one line says which session and what, with **Wait** (the text stays in the box) and **Send
+anyway**. A question (ending with „?”, or starting with an asking word of the map's language) is never held.
+
 ## Three views: Graph, Cards, 3D
 
 The **Graph | Cards | 3D** switch at the start of the tabs shows the same elements three ways; none replaces another.
@@ -180,7 +187,7 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 Start the map with `--lan` (or `CLEARMAP_LAN=1`) and a phone on the same Wi-Fi can use it:
 
 1. The server prints a pairing link `http://<lan-ip>:<port>/?pair=<secret>` and its QR code at start; the map on the
-   computer shows the same QR under the **Phone** button in the header.
+   computer shows the same QR at once in the first-run panel (and under the **Phone** button in the header).
 2. Scan it with the phone camera. The link sets a cookie (a year, HttpOnly, SameSite=Lax) and drops the secret from
    the address bar; from then on the phone opens `http://<lan-ip>:<port>/` directly, also after restarts.
 3. Every request on the home-network address needs that cookie; the API also needs the per-run token, as on
