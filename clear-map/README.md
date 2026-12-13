@@ -233,6 +233,7 @@ Several people can judge the same map, each with their own verdict, answer and v
 
 - Name the team in the map's config: `"ui": { "team": ["Ana", "Ben"] }`. The first name owns every verdict and answer
   given before the team existed. Without `ui.team` the map stays a one-person map, as before.
+- **Who judges is the Claude account signed in on the computer that runs the map's server** (`~/.claude.json`, matched to `ui.team` by its display name or e-mail): nobody can judge under someone else's name, and a phone on the same Wi-Fi judges as that account. Each teammate runs the map on their own computer and shares verdicts through git. Only with no Claude account signed in does the page fall back to asking:
 - Each browser or phone picks its name once (**Who is judging?**, asked at the first verdict, answer, vote or swipe;
   a name not on the list can be typed). It is kept in that browser only (`localStorage`), no passwords: the map trusts
   whoever holds the device, as before. Change it with the name chip in the header, the review queue or the questions.

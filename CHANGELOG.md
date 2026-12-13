@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- Who judges on a team map is the Claude account signed in on the map's computer (`~/.claude.json`), matched to `ui.team`; nobody judges under another's name.
+
 ### Added
 
 - A team on one map: `ui.team` names the people; each device picks its name once; verdicts, answers and 👍 votes

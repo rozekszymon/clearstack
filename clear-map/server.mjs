@@ -348,7 +348,21 @@ const REVIEW = ['', 'todo', 'fix', 'tested', 'accepted'];
 // (status/answer, note, at) plus `split` when people disagree. An old entry with no `by` is the first team member's.
 const TEAM = () => (Array.isArray(state.map.ui?.team) ? state.map.ui.team.filter((x) => typeof x === 'string' && x.trim()) : []);
 const owner = () => TEAM()[0] ?? 'me';
+// Who judges is not picked by hand: it is the Claude account signed in on the computer that runs this map's server
+// (~/.claude.json, oauthAccount). Its name is matched to ui.team (by its display name or its e-mail's first part); a
+// phone on the same Wi-Fi judges as that account too. Only with no Claude account does the page ask for a name.
+function claudeAccount() {
+  try {
+    const a = JSON.parse(readFileSync(path.join(homedir(), '.claude.json'), 'utf8')).oauthAccount ?? {};
+    const names = [a.displayName, (a.emailAddress ?? '').split('@')[0]].filter(Boolean).map((x) => String(x).trim());
+    const team = TEAM();
+    const hit = team.find((t) => names.some((n) => n.toLowerCase() === t.toLowerCase() || n.toLowerCase().startsWith(t.toLowerCase())));
+    return hit ?? names[0] ?? '';
+  } catch { return ''; }
+}
 function person(who) {
+  const signed = claudeAccount();
+  if (signed) return signed;
   const name = typeof who === 'string' ? who.trim() : '';
   if (!name) return owner();
   if (name.length > 40 || /[\u0000-\u001f<>]/.test(name)) throw Object.assign(new Error('Bad name'), { status: 400 });
@@ -384,7 +398,7 @@ const routes = {
   'GET /api/state': async (req, res) => json(res, 200, {
     repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
     branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
-    view: args.view, full: args.full, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null,
+    view: args.view, full: args.full, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, me: claudeAccount() || null,
     auto: !!state.map.auto, mapFile: state.map.auto ? null : `${MAPS_DIR}/${state.map.id}.json`,
   }),
   // Read the map again now (after editing the map's command or files by hand).
