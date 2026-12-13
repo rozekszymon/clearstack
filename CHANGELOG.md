@@ -20,6 +20,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   so films no longer go black after a few dozen cards; a film that fails to load says so, with Retry.
 
 ### Added
+- ClearMap header in two rows: the tabs scroll sideways (also with the wheel), the comparator sits at their end.
+- ClearMap Activity: "Ask Claude what it changed" on a picked session (copies the question in view mode).
 - ClearMap first run: with no `.clearmap/` map, an automatic map (folders and imports, Claude setup, docs) opens at once, with a short how-to in the side panel.
 - ClearMap Activity: the cards that this repo's Claude Code sessions (last 24 h, live ones in green) and recent commits touch light up; pick a session or commit to see only its cards.
 - ClearMap map errors on the page (the failing command, the end of its error, what to do) with Try again; `python`/`python3` fall back to each other.

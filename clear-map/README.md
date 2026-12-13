@@ -88,7 +88,9 @@ The **Activity** button lights up the cards somebody is working on, from two loc
 - the commits of the last day, 3 or 7 days on every local branch and remote: amber.
 
 The panel lists the sessions (title, how long ago, files edited, branch) and the commits; pick one to see only its
-cards, and the map moves to them. An element's panel lists the sessions and commits that touched it. Files are matched
+cards, and the map moves to them; a picked session has **Ask Claude what it changed**, which sends the chat a
+question with its files and folder (in view mode it copies the question for any Claude window). An element's panel
+lists the sessions and commits that touched it. Files are matched
 to elements by the paths an element names (`path`, `files`, `thumb`, `media`, and paths in its `props`); a file that
 more than 12 elements name (a shared list, a shared picture) is left out. Nothing leaves the computer;
 `ui.activity: false` turns it off, `ui.activity.hours` sets the session window.

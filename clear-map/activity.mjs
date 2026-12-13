@@ -141,7 +141,7 @@ export async function activity({ repo, mainTree, entities, days = 7, hours = 24 
       const ids = new Set(), readIds = new Set();
       for (const f of s.edits.keys()) for (const id of owners(f)) ids.add(id);
       for (const f of s.reads.keys()) for (const id of owners(f)) if (!ids.has(id)) readIds.add(id);
-      sessions.push({ id: s.id, title: s.title, first: s.first, last: s.last, live, branch: s.branch, worktree: path.basename(s.cwd || root),
+      sessions.push({ id: s.id, title: s.title, first: s.first, last: s.last, live, branch: s.branch, worktree: path.basename(s.cwd || root), cwd: s.cwd || root,
         edits: [...s.edits.keys()].slice(-40), editCount: s.edits.size, readCount: s.reads.size, ids: [...ids], readIds: [...readIds].slice(0, 200) });
       for (const id of ids) { const x = slot(id); x.sessions.add(s.id); x.edited++; if (live) x.live = true; }
     }

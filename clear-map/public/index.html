@@ -29,6 +29,19 @@
   select.pill option { background: var(--bg); color: var(--text); }
   .spacer { flex: 1; }
   .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  /* Two rows at most on a computer: the name and the tools, then the tabs (one line that scrolls sideways) with the
+     comparator, model and branch at its end. Before, many tabs wrapped the header into three or four rows. */
+  header .hbreak { flex-basis: 100%; height: 0; order: 1; }
+  header .tabs { order: 2; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: 2px; }
+  header .tabs button { white-space: nowrap; flex: none; }
+  header .compare, header #model, header #branch { order: 3; }
+  header .crumb { max-width: 24vw; }
+  header #cmpFrom, header #cmpTo { max-width: 150px; }
+  header #search { width: 140px; }
+  header #search:focus { width: 220px; }
+  @media (max-width: 1380px) { header .mvp { display: none; } }
+  @media (max-width: 1240px) { header #title { display: none; } }
+  @media (max-width: 1100px) { header .crumb { display: none; } }
   .tabs button, .tool-btn { font: 600 13px var(--sans); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
   .tabs button.on { background: var(--violet); border-color: var(--violet); color: var(--text); }
   .tool-btn.on { border-color: var(--orange); color: var(--orange); }
@@ -218,6 +231,7 @@
   .arow .adot.commit { background: #E8C14A; border-radius: 2px; }
   .arow small { grid-column: 2; color: var(--muted); font-size: 12px; }
   .arow code { font: 12px var(--mono); color: var(--muted); margin-right: 6px; }
+  .aask { padding: 2px 0 8px 30px; }
   .actlist { display: grid; gap: 6px; font-size: 13px; }
   .actlist .muted { color: var(--muted); font-size: 12px; }
   #graph .node.act rect.box { stroke: #8F7BFF; stroke-width: 2.2; }
@@ -424,7 +438,9 @@
     body { height: 100dvh; }
     header { flex-wrap: nowrap; overflow-x: auto; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     header::-webkit-scrollbar { display: none; }
-    header > * { flex: none; }
+    header > * { flex: none; order: 0 !important; }
+    header .hbreak { display: none; }
+    header .tabs { flex: none; overflow: visible; }
     header .brand { font-size: 18px; }
     header .crumb, header .spacer, header .compare, header #model, header #branch, header .mvp, #queueBtn, #askBtn, #boardBtn, #phoneBtn { display: none !important; }
     .tabs { flex-wrap: nowrap; }
@@ -498,7 +514,7 @@
 <header>
   <span class="brand">Clear<i>Map</i></span>
   <span class="crumb"><b id="repo"></b> <span id="title"></span></span>
-  <div class="tabs" id="tabs"></div>
+  <div class="tabs" id="tabs"></div><span class="hbreak"></span>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button><button class="tool-btn" id="actBtn" type="button" hidden></button>
   <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
@@ -570,11 +586,13 @@ STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Qu
 STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
   pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
   pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
-Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).' },
+Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).', ask: 'Ask Claude what it changed', copyAsk: 'Copy a question about it', copied: 'Question copied: paste it into Claude',
+    question: (s) => `The Claude Code session "${s.title}" (branch ${s.branch || '?'}, folder ${s.cwd}) edited these files in the last hours:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nRead them (and git diff in that folder), then tell me in plain words what it changed, whether it is finished, and anything that looks wrong or risky. Change nothing.` },
   mediaErr: 'the film did not load', retry: 'Retry', copyLink: 'Copy a link to this element', linkCopied: 'Link copied',
   welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init' },
   mapErr: { title: 'The map could not be read', old: 'The last good map stays on screen until it is fixed.', retry: 'Try again' } });
-Object.assign(STR.pl, { act: { btn: 'Aktywność', title: 'Aktywność', sec: 'Aktywność', days: (n) => (n === 1 ? 'dziś' : `${n} dni`), sessions: (h) => `Sesje Claude Code · ostatnie ${h} h`, commits: (n) => `Commity · ${n === 1 ? 'ostatni dzień' : `ostatnie ${n} dni`}`, all: 'Pokaż całą aktywność', live: 'teraz', edited: (n) => `${n} ${n === 1 ? 'plik zmieniony' : 'plików zmienionych'}`, onMap: (n) => (n ? `${n} na mapie` : 'poza mapą'), none: 'W tym czasie żadna sesja Claude Code nie pracowała w tym repo.', noCommits: 'W tym czasie nie było commitów.', help: 'Świecą karty, nad którymi trwa praca: zielone, gdy sesja Claude Code zmienia je teraz, fioletowe dla sesji z ostatnich godzin, bursztynowe dla commitów. Wybierz sesję albo commit, żeby zobaczyć tylko jego karty.', ago: (m) => (m < 1 ? 'teraz' : m < 60 ? `${m} min temu` : m < 1440 ? `${Math.round(m / 60)} h temu` : `${Math.round(m / 1440)} d temu`), off: 'Aktywność jest wyłączona dla tej mapy (ui.activity: false).' },
+Object.assign(STR.pl, { act: { btn: 'Aktywność', title: 'Aktywność', sec: 'Aktywność', days: (n) => (n === 1 ? 'dziś' : `${n} dni`), sessions: (h) => `Sesje Claude Code · ostatnie ${h} h`, commits: (n) => `Commity · ${n === 1 ? 'ostatni dzień' : `ostatnie ${n} dni`}`, all: 'Pokaż całą aktywność', live: 'teraz', edited: (n) => `${n} ${n === 1 ? 'plik zmieniony' : 'plików zmienionych'}`, onMap: (n) => (n ? `${n} na mapie` : 'poza mapą'), none: 'W tym czasie żadna sesja Claude Code nie pracowała w tym repo.', noCommits: 'W tym czasie nie było commitów.', help: 'Świecą karty, nad którymi trwa praca: zielone, gdy sesja Claude Code zmienia je teraz, fioletowe dla sesji z ostatnich godzin, bursztynowe dla commitów. Wybierz sesję albo commit, żeby zobaczyć tylko jego karty.', ago: (m) => (m < 1 ? 'teraz' : m < 60 ? `${m} min temu` : m < 1440 ? `${Math.round(m / 60)} h temu` : `${Math.round(m / 1440)} d temu`), off: 'Aktywność jest wyłączona dla tej mapy (ui.activity: false).', ask: 'Zapytaj Claude, co zmieniła', copyAsk: 'Skopiuj pytanie o nią', copied: 'Pytanie skopiowane: wklej je do Claude',
+    question: (s) => `Sesja Claude Code „${s.title}” (gałąź ${s.branch || '?'}, folder ${s.cwd}) zmieniła w ostatnich godzinach te pliki:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nPrzeczytaj je (i git diff w tym folderze) i powiedz prostymi słowami, co zmieniła, czy skończyła i co wygląda źle albo ryzykownie. Niczego nie zmieniaj.` },
   mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz', copyLink: 'Skopiuj link do tego elementu', linkCopied: 'Link skopiowany',
   welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init' },
   mapErr: { title: 'Nie udało się odczytać mapy', old: 'Ostatnia dobra mapa zostaje na ekranie, dopóki tego nie naprawisz.', retry: 'Spróbuj jeszcze raz' } });
@@ -2056,10 +2074,25 @@ function drawProblems() {
 function setFilter(id) {
   filter = (ui.filters ?? []).find((f) => f.id === id) ?? null;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  // The picked tab is scrolled into the tab row (only the row: the phone's header keeps its own scroll).
+  const tabs = $('tabs'), on = tabs.querySelector('button.on');
+  if (on && tabs.scrollWidth > tabs.clientWidth) {
+    const l = on.offsetLeft - tabs.offsetLeft, r = l + on.offsetWidth;
+    if (l < tabs.scrollLeft) tabs.scrollLeft = l - 8;
+    else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 8;
+  }
   fresh = true;
   render();
   if ($('three').classList.contains('on')) show3d(true);
 }
+
+// A mouse wheel over the tabs scrolls them sideways.
+$('tabs').addEventListener('wheel', (e) => {
+  const t = $('tabs');
+  if (t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  t.scrollLeft += e.deltaY;
+}, { passive: false });
 
 function setupUi(u) {
   ui = u ?? {};
@@ -2371,6 +2404,7 @@ function drawActivity() {
     b.title = (s.edits ?? []).slice(-12).join('\n');
     b.onclick = () => focusActivity(s.id, s.ids);
     box.append(b);
+    if (actFocus === s.id && s.editCount) box.append(sessionAsk(s));
   }
   box.append(el('h4', '', T.act.commits(act.days ?? actDays)));
   if (!act.commits.length) box.append(el('p', 'help', T.act.noCommits));
@@ -2385,6 +2419,21 @@ function drawActivity() {
     box.append(b);
   }
 }
+// Steering from the map: a picked session can be handed to the chat as a question about what it changed (or, with no
+// chat, the question is copied for any Claude window).
+function sessionAsk(s) {
+  const q = T.act.question(s);
+  const row = el('div', 'aask');
+  const b = el('button', 'tool-btn', viewOnly || STATIC ? T.act.copyAsk : T.act.ask);
+  b.type = 'button';
+  b.onclick = async () => {
+    if (!viewOnly && !STATIC) return send(q);
+    try { await navigator.clipboard.writeText(q); toast(T.act.copied); } catch { prompt(T.act.copyAsk, q); }
+  };
+  row.append(b);
+  return row;
+}
+
 // The Activity section of an element: the sessions that edited it and the commits that changed it.
 function activityOf(a) {
   const box = el('div', 'actlist');
