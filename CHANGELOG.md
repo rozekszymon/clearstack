@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Cards view: a Graph | Cards switch (key V) shows the same elements as a calm grid of plain cards (picture or film
+  frame, name, kind, one-line state, chips), grouped by kind, what needs a person first, then the newest; same filters,
+  search, comparison and element panel; one column on a phone. Config: `ui.view`, `ui.cards.attentionTags`, `ui.cards.perGroup`.
 - Questions can carry pictures: a question's `media` (repo paths) is drawn on its card above the answer buttons, so a
   proposal is judged next to its reference image.
 

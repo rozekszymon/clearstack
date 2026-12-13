@@ -399,6 +399,44 @@
   button.icon.live { border-color: var(--red); color: var(--red); }
   body.static aside { grid-template-rows: auto minmax(0, 1fr) 0; } body.static #form { display: none; }
   body.static form, body.static #log, body.static .compare, body.static #model, body.static #branch { display: none; }
+  /* Cards (the Graph | Cards switch): the same elements as the map in a calm grid, no lines. Grouped by kind, what needs
+     attention first (live work, To fix, errors, ui.cards.attentionTags, waiting for a verdict), then the newest. */
+  .viewseg { display: inline-flex; flex: none; order: 2; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 99px; }
+  .viewseg button { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); padding: 4px 11px; border: 0; border-radius: 99px; background: none; color: var(--muted); cursor: pointer; }
+  .viewseg button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .viewseg button.on { background: var(--text); color: var(--bg); }
+  .viewseg button:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+  #cards { position: absolute; inset: 0; z-index: 2; display: none; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 14px 20px 48px; background: var(--bg); }
+  #map.cards #cards { display: block; }
+  #map.cards #zoombar, #map.cards #legend, #map.cards #banner { display: none; }
+  #cards .ctop { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font: 12px var(--mono); color: var(--muted); }
+  #cards .ctop b { color: var(--text); font-weight: 600; }
+  #cards .ctop .need { color: var(--orange); }
+  #cards section { margin: 10px 0 18px; }
+  #cards h3 { position: sticky; top: -14px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 10px 0 8px; background: var(--bg); font: 600 12px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+  #cards h3 i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  #cards h3 span { color: var(--muted); font-weight: 400; letter-spacing: .04em; }
+  #cards h3 span, #cards h3 em { text-transform: none; }
+  #cards h3 em { font-style: normal; color: var(--orange); letter-spacing: .04em; }
+  #cards .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  #cards .more { margin-top: 10px; }
+  #cards .note { color: var(--muted); padding: 30px 0; }
+  .ccard { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; text-align: left; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; transition: border-color .12s, transform .12s; }
+  .ccard:hover { border-color: var(--violet); }
+  .ccard:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  .ccard.selected { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet); }
+  .ccard .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 1; }
+  .ccard .pic { position: relative; aspect-ratio: 16 / 10; background: #121212; overflow: hidden; }
+  .ccard .pic .ini { position: absolute; inset: 0; display: grid; place-items: center; font: 40px var(--display); opacity: .35; text-transform: uppercase; }
+  .ccard .pic img, .ccard .pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ccard .pic .play { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; font-size: 11px; }
+  .ccard .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 12px 11px 14px; }
+  .ccard .kind { font: 600 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+  .ccard .name { font-size: 15px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ccard .state { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccard .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .ccard .chips span { font: 600 10.5px var(--sans); padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .ccard .chips span.solid { color: #141414 !important; }
 
   /* Phone (ui on a narrow screen, e.g. over the home Wi-Fi with --lan): one thing at a time, a bar of big buttons at the
      bottom, the side panel over the whole screen, the header scrolls sideways, the review queue swipes like cards. */
@@ -454,6 +492,15 @@
     #search { width: 130px; }
     main { grid-template-columns: minmax(0, 1fr) !important; }
     #map { padding: 6px 6px 66px; }
+    #cards { padding: 4px 10px 76px; }
+    #cards h3 { top: -4px; }
+    #cards .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .ccard { flex-direction: row; min-height: 84px; }
+    .ccard .pic { width: 108px; aspect-ratio: auto; flex: none; }
+    .ccard .name { font-size: 16px; }
+    .ccard .chips span:nth-child(n+4) { display: none; }
+    .viewseg button { padding: 7px 12px; }
+    .viewseg button span { display: none; }
     #legend, #legend3d { display: none; }
     #zoombar { right: 10px; bottom: 70px; }
     #zoombar button { width: 44px; height: 44px; }
@@ -520,6 +567,7 @@
 <header>
   <span class="brand">Clear<i>Map</i></span>
   <span class="crumb"><b id="repo"></b> <span id="title"></span></span>
+  <span class="viewseg" id="viewSeg" role="group"><button type="button" data-v="graph"></button><button type="button" data-v="cards"></button></span>
   <div class="tabs" id="tabs"></div><span class="hbreak"></span>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button><button class="tool-btn" id="actBtn" type="button" hidden></button>
@@ -534,7 +582,7 @@
   <span class="pill ghost" id="branch"></span>
 </header>
 <main>
-  <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div><div id="activity"></div>
+  <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="cards" tabindex="-1"></div><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div><div id="activity"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
     <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="ask" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
   <aside id="aside" data-tab="element">
@@ -592,15 +640,17 @@ STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Qu
 STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
   pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
   pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
+STR.en.cards = { graph: 'Graph', cards: 'Cards', switchTip: 'Graph or cards (V)', elements: 'elements', need: (n) => `${n} need${n === 1 ? 's' : ''} attention`, sorted: 'what needs attention first, then the newest', more: (n) => `Show all ${n}`, less: 'Show fewer', empty: 'Nothing here. Try another tab or clear the search.', links: 'links', open: 'Open' };
+STR.pl.cards = { graph: 'Mapa', cards: 'Karty', switchTip: 'Mapa albo karty (V)', elements: 'elementów', need: (n) => `${n} czeka na Ciebie`, sorted: 'najpierw to, co wymaga uwagi, potem najnowsze', more: (n) => `Pokaż wszystkie ${n}`, less: 'Pokaż mniej', empty: 'Tu nic nie ma. Wybierz inną zakładkę albo wyczyść wyszukiwanie.', links: 'powiązań', open: 'Otwórz' };
 Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).', ask: 'Ask Claude what it changed', copyAsk: 'Copy a question about it', copied: 'Question copied: paste it into Claude',
     question: (s) => `The Claude Code session "${s.title}" (branch ${s.branch || '?'}, folder ${s.cwd}) edited these files in the last hours:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nRead them (and git diff in that folder), then tell me in plain words what it changed, whether it is finished, and anything that looks wrong or risky. Change nothing.` },
   mediaErr: 'the film did not load', retry: 'Retry', copyLink: 'Copy a link to this element', linkCopied: 'Link copied',
-  welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init', ok: 'Got it' },
+  welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · V graph or cards · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init', ok: 'Got it' },
   mapErr: { title: 'The map could not be read', old: 'The last good map stays on screen until it is fixed.', retry: 'Try again' } });
 Object.assign(STR.pl, { act: { btn: 'Aktywność', title: 'Aktywność', sec: 'Aktywność', days: (n) => (n === 1 ? 'dziś' : `${n} dni`), sessions: (h) => `Sesje Claude Code · ostatnie ${h} h`, commits: (n) => `Commity · ${n === 1 ? 'ostatni dzień' : `ostatnie ${n} dni`}`, all: 'Pokaż całą aktywność', live: 'teraz', edited: (n) => `${n} ${n === 1 ? 'plik zmieniony' : 'plików zmienionych'}`, onMap: (n) => (n ? `${n} na mapie` : 'poza mapą'), none: 'W tym czasie żadna sesja Claude Code nie pracowała w tym repo.', noCommits: 'W tym czasie nie było commitów.', help: 'Świecą karty, nad którymi trwa praca: zielone, gdy sesja Claude Code zmienia je teraz, fioletowe dla sesji z ostatnich godzin, bursztynowe dla commitów. Wybierz sesję albo commit, żeby zobaczyć tylko jego karty.', ago: (m) => (m < 1 ? 'teraz' : m < 60 ? `${m} min temu` : m < 1440 ? `${Math.round(m / 60)} h temu` : `${Math.round(m / 1440)} d temu`), off: 'Aktywność jest wyłączona dla tej mapy (ui.activity: false).', ask: 'Zapytaj Claude, co zmieniła', copyAsk: 'Skopiuj pytanie o nią', copied: 'Pytanie skopiowane: wklej je do Claude',
     question: (s) => `Sesja Claude Code „${s.title}” (gałąź ${s.branch || '?'}, folder ${s.cwd}) zmieniła w ostatnich godzinach te pliki:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nPrzeczytaj je (i git diff w tym folderze) i powiedz prostymi słowami, co zmieniła, czy skończyła i co wygląda źle albo ryzykownie. Niczego nie zmieniaj.` },
   mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz', copyLink: 'Skopiuj link do tego elementu', linkCopied: 'Link skopiowany',
-  welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init', ok: 'Rozumiem' },
+  welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · V mapa albo karty · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init', ok: 'Rozumiem' },
   mapErr: { title: 'Nie udało się odczytać mapy', old: 'Ostatnia dobra mapa zostaje na ekranie, dopóki tego nie naprawisz.', retry: 'Spróbuj jeszcze raz' } });
 let T = STR.en;
 
@@ -1133,6 +1183,207 @@ function showBoard() {
     b.append(col);
   }
   boardGithub(b);
+}
+
+// --- Cards: the elements of the current tab as a calm grid of plain cards, no lines -------------------------------
+// The same filters, search and selection as the graph; a click opens the same element panel. Grouped by kind; inside a
+// group what needs attention first, then the newest (e.updated or e.at from the extractor, else the last verdict).
+// ui.view: "cards" starts a map in cards (the last choice in this browser wins); ui.cards.attentionTags: the map's own
+// tags that mean "waiting for you"; ui.cards.perGroup: cards shown per group before "Show all" (default 12).
+let viewMode = 'graph', cardsKey = '';
+const cardsOpen = new Set();
+const VIEW_KEY = 'clearmap.view';
+function setupViewSeg() {
+  const seg = $('viewSeg');
+  seg.title = T.cards.switchTip;
+  seg.setAttribute('aria-label', T.cards.switchTip);
+  for (const b of seg.querySelectorAll('button')) {
+    b.textContent = '';
+    b.insertAdjacentHTML('beforeend', ICONS[b.dataset.v === 'cards' ? 'grid' : 'map']);
+    b.append(el('span', '', b.dataset.v === 'cards' ? T.cards.cards : T.cards.graph));
+    b.setAttribute('aria-label', b.dataset.v === 'cards' ? T.cards.cards : T.cards.graph);
+    b.onclick = () => setView(b.dataset.v);
+  }
+  let saved = null;
+  try { saved = localStorage.getItem(VIEW_KEY); } catch { /* private mode */ }
+  setView(saved ?? ui.view ?? 'graph', false);
+}
+function setView(mode, save = true) {
+  viewMode = mode === 'cards' ? 'cards' : 'graph';
+  if (save) try { localStorage.setItem(VIEW_KEY, viewMode); } catch { /* private mode */ }
+  $('map').classList.toggle('cards', viewMode === 'cards');
+  for (const b of document.querySelectorAll('#viewSeg button')) {
+    b.classList.toggle('on', b.dataset.v === viewMode);
+    b.setAttribute('aria-pressed', String(b.dataset.v === viewMode));
+  }
+  if (viewMode === 'cards' && $('three').classList.contains('on')) show3d(false);
+  cardsKey = '';
+  fresh = true;
+  render();
+}
+const tagText = (t) => (typeof t === 'string' ? t : t?.text ?? '');
+// How much an element waits for a person: live work, To fix, errors, a change in a comparison, the map's attention
+// tags, a picture or film without a verdict, To do, recent work, other problems; accepted ones sink.
+function needScore(e) {
+  const r = reviews[e.id]?.status, a = act?.byEntity?.[e.id];
+  const attn = ui.cards?.attentionTags ?? [];
+  if (actOn && a?.live) return 9;
+  if (r === 'fix') return 8;
+  if (e.problems?.some((p) => p.severity === 'error')) return 7;
+  if (e.status && e.status !== 'unchanged') return 6;
+  if (attn.length && (e.tags ?? []).some((t) => attn.includes(tagText(t)))) return 5;
+  if (waitsForVerdict(e)) return 4;
+  if (r === 'todo') return 3;
+  if (actOn && (a?.sessions?.length || a?.commits)) return 2;
+  if (e.problems?.some((p) => p.severity !== 'info')) return 1;
+  if (r === 'accepted') return -1;
+  return 0;
+}
+// The orange count: only the strong signals (live work, To fix, errors, changes, attention tags); waiting for a verdict
+// already has its own count on the Review button.
+const NEEDS = 5;
+const cardWhen = (e) => String(e.updated ?? e.at ?? reviews[e.id]?.at ?? '');
+function cardItems() {
+  let list = visible();
+  if (filter?.id === 'changes') list = list.filter((e) => e.status !== 'unchanged');
+  else if (filter?.groups) list = list.filter((e) => filter.groups.includes(e.group ?? '') || !e.group && filter.id === 'all');
+  if (query) {
+    const q = query.toLowerCase();
+    list = list.filter((e) => `${e.label} ${e.kind} ${e.detail ?? ''} ${e.id} ${(e.tags ?? []).map(tagText).join(' ')}`.toLowerCase().includes(q));
+  }
+  return list;
+}
+const PIC = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+function cardPic(e) {
+  const media = (e.media ?? []).filter((m) => typeof m === 'string' && !isLive(m));
+  const film = media.find((m) => VIDEO.test(m));
+  const still = e.thumb ?? media.find((m) => PIC.test(m));
+  const src = still ?? film;
+  const url = src && fileUrl(src);
+  if (!url) return null;
+  const box = el('div', 'pic');
+  if (still) {
+    const img = el('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    img.src = url;
+    img.onerror = () => box.remove();
+    box.append(img);
+  } else {
+    // A film without a still: its first frame, loaded only when the card scrolls into view; it plays while pointed at.
+    const v = el('video');
+    v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'none';
+    v.dataset.src = `${url}#t=0.3`;
+    cardsSeen?.observe(v);
+    box.append(v);
+    box.onmouseenter = () => v.play().catch(() => {});
+    box.onmouseleave = () => v.pause();
+  }
+  if (film) box.append(el('span', 'play', '▶'));
+  return box;
+}
+const cardsSeen = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
+  for (const it of list) {
+    if (!it.isIntersecting) continue;
+    const v = it.target;
+    if (v.dataset.src) { v.preload = 'metadata'; v.src = v.dataset.src; delete v.dataset.src; }
+    cardsSeen.unobserve(v);
+  }
+}, { root: null, rootMargin: '300px' }) : null;
+function cardOf(e, withPic) {
+  const c = el('button', `ccard${selection?.id === e.id ? ' selected' : ''}`);
+  c.type = 'button';
+  c.dataset.id = e.id;
+  const r = reviews[e.id]?.status;
+  const bar = el('i', 'bar');
+  bar.style.background = r ? rColor(r) : kindColor(e.kind);
+  c.append(bar);
+  if (withPic) {
+    let pic = cardPic(e);
+    if (!pic) {
+      // No picture in a group with pictures: the first letter of its name in the kind's colour keeps the grid even.
+      pic = el('div', 'pic');
+      const ini = el('span', 'ini', (e.label.trim()[0] ?? '·'));
+      ini.style.color = kindColor(e.kind);
+      pic.append(ini);
+    }
+    c.append(pic);
+  }
+  const body = el('div', 'body');
+  const kind = el('span', 'kind', e.kind.replace(/[-_]/g, ' '));
+  kind.style.color = kindColor(e.kind);
+  body.append(kind, el('span', 'name', e.label));
+  if (e.detail) body.append(el('span', 'state', String(e.detail)));
+  const tags = tagsOf(e);
+  if (tags.length) {
+    const chips = el('span', 'chips');
+    for (const t of tags.slice(0, 5)) {
+      const s = el('span', t.solid ? 'solid' : '', t.text);
+      s.style.color = t.color;
+      if (t.solid) { s.style.background = t.color; s.style.borderColor = t.color; }
+      chips.append(s);
+    }
+    if (tags.length > 5) chips.append(el('span', '', `+${tags.length - 5}`));
+    body.append(chips);
+  }
+  c.append(body);
+  c.title = `${e.kind}: ${e.label}${e.detail ? `\n${e.detail}` : ''}`;
+  c.onclick = () => select(e.id);
+  return c;
+}
+function renderCards() {
+  const box = $('cards');
+  countLinks();
+  const items = cardItems();
+  const key = [filter?.id, query, actOn, items.map((e) => e.id).join(','), JSON.stringify(reviews).length, [...cardsOpen].join(',')].join('|');
+  if (key === cardsKey) {
+    // Same cards: only the selection moved.
+    box.querySelectorAll('.ccard').forEach((c) => c.classList.toggle('selected', c.dataset.id === selection?.id));
+    return;
+  }
+  cardsKey = key;
+  const scroll = box.scrollTop;
+  releaseMedia(box);
+  box.textContent = '';
+  const score = new Map(items.map((e) => [e.id, needScore(e)]));
+  const need = items.filter((e) => score.get(e.id) >= NEEDS).length;
+  const top = el('div', 'ctop');
+  top.append(el('b', '', `${items.length} ${T.cards.elements}`));
+  if (need) top.append(el('span', 'need', T.cards.need(need)));
+  top.append(el('span', '', T.cards.sorted));
+  box.append(top);
+  if (!items.length) { box.append(el('div', 'note', T.cards.empty)); return; }
+  const groups = new Map();
+  for (const e of items) { if (!groups.has(e.kind)) groups.set(e.kind, []); groups.get(e.kind).push(e); }
+  const byNeed = (a, b) => score.get(b.id) - score.get(a.id) || cardWhen(b).localeCompare(cardWhen(a)) || a.label.localeCompare(b.label);
+  const ranked = [...groups.entries()].map(([kind, list]) => {
+    list.sort(byNeed);
+    return { kind, list, top: score.get(list[0].id), need: list.filter((e) => score.get(e.id) >= NEEDS).length };
+  }).sort((a, b) => b.top - a.top || b.need - a.need || b.list.length - a.list.length || a.kind.localeCompare(b.kind));
+  const per = Math.max(1, ui.cards?.perGroup ?? 12);
+  for (const g of ranked) {
+    const sec = el('section');
+    const h = el('h3');
+    const dot = el('i');
+    dot.style.background = kindColor(g.kind);
+    h.append(dot, g.kind.replace(/[-_]/g, ' '), el('span', '', String(g.list.length)));
+    if (g.need) h.append(el('em', '', `· ${T.cards.need(g.need)}`));
+    sec.append(h);
+    const grid = el('div', 'grid');
+    const withPic = g.list.some((e) => e.thumb || (e.media ?? []).some((m) => typeof m === 'string' && !isLive(m) && (VIDEO.test(m) || PIC.test(m))));
+    const open = cardsOpen.has(g.kind);
+    for (const e of open ? g.list : g.list.slice(0, per)) grid.append(cardOf(e, withPic && !!fileUrl('x')));
+    sec.append(grid);
+    if (g.list.length > per) {
+      const more = el('button', 'tool-btn more', open ? T.cards.less : T.cards.more(g.list.length));
+      more.type = 'button';
+      more.onclick = () => { if (open) cardsOpen.delete(g.kind); else cardsOpen.add(g.kind); renderCards(); };
+      sec.append(more);
+    }
+    box.append(sec);
+  }
+  box.scrollTop = scroll;
 }
 
 // --- GitHub: the issues' columns on the Project board, an issue's link and column, moving it ----------------------
@@ -1774,6 +2025,10 @@ const RSTATES = [['todo', '#E8C14A'], ['fix', '#EC5A31'], ['tested', '#5EC2E8'],
 const rColor = (st) => (RSTATES.find(([k]) => k === st) ?? [])[1];
 const rLabel = (st) => ({ todo: T.rTodo, fix: T.rFix, tested: T.rTested, accepted: T.rAccepted })[st] ?? '';
 let linkCount = new Map();
+function countLinks() {
+  linkCount = new Map();
+  for (const r of graph.relationships) for (const id of [r.from, r.to]) linkCount.set(id, (linkCount.get(id) ?? 0) + 1);
+}
 
 // Coloured chips inside a card: the verdict, the extractor's own tags, a film, problems, number of links.
 function tagsOf(e) {
@@ -1866,6 +2121,7 @@ function focus(id) {
 
 async function render() {
   if (!graph) return;
+  if (viewMode === 'cards') { renderCards(); return; }
   const ticket = ++renderTicket;
   const ents = visible();
   const ids = new Set(ents.map((e) => e.id));
@@ -1915,8 +2171,7 @@ async function render() {
   root.append(defs);
   const edgeLayer = svg('g'), nodeLayer = svg('g');
   const byIdR = new Map(ents.map((x) => [x.id, x]));
-  linkCount = new Map();
-  for (const r of graph.relationships) for (const id of [r.from, r.to]) linkCount.set(id, (linkCount.get(id) ?? 0) + 1);
+  countLinks();
   root.append(edgeLayer, nodeLayer);
   for (const r of edges) {
     const a = pos.get(r.from), b = pos.get(r.to);
@@ -2100,6 +2355,7 @@ function setFilter(id) {
     else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 8;
   }
   fresh = true;
+  $('cards').scrollTop = 0;
   render();
   if ($('three').classList.contains('on')) show3d(true);
 }
@@ -2136,6 +2392,7 @@ function setupUi(u) {
   input.placeholder = T.ask;
   $('zIn').title = T.zoomIn; $('zOut').title = T.zoomOut; $('zAll').title = T.zoomAll; $('z3d').title = T.view3d;
   $('boardBtn').textContent = T.board;
+  setupViewSeg();
   $('actBtn').hidden = !!STATIC || ui.activity === false;
   actBadge();
   const [te, tc] = document.querySelectorAll('#sidetabs button[data-tab]');
@@ -2506,7 +2763,7 @@ input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); }
 };
 input.oninput = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; };
-$('search').oninput = (e) => { query = e.target.value.trim(); render(); };
+$('search').oninput = (e) => { query = e.target.value.trim(); $('cards').scrollTop = 0; render(); };
 $('probBtn').onclick = () => { $('problems').classList.toggle('open'); $('probBtn').classList.toggle('on'); if (actOn && $('problems').classList.contains('open')) { $('activity').classList.remove('open'); } };
 $('model').onchange = (e) => api('/api/model', { model: e.target.value });
 
@@ -2642,7 +2899,7 @@ function zoomAt(k, clientX, clientY) {
 // often fractional pixels, with sideways movement too.
 const isNotch = (e) => e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
 $('map').addEventListener('wheel', (e) => {
-  if (e.target.closest('#problems, #activity') || e.target.closest('#legend3d') || $('three').classList.contains('on')) return;
+  if (e.target.closest('#problems, #activity, #cards') || e.target.closest('#legend3d') || $('three').classList.contains('on')) return;
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) zoomAt(view.k * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
   else if (isNotch(e)) zoomAt(view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
@@ -2657,7 +2914,9 @@ $('map').addEventListener('gesturestart', (e) => { e.preventDefault(); gestureK 
 $('map').addEventListener('gesturechange', (e) => { e.preventDefault(); if (!$('three').classList.contains('on')) zoomAt(gestureK * e.scale, e.clientX, e.clientY); });
 $('map').addEventListener('gestureend', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey || $('three').classList.contains('on')) return;
+  if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === 'v' || e.key === 'V') && !document.querySelector('#queue.on, #ask.on')) { e.preventDefault(); setView(viewMode === 'cards' ? 'graph' : 'cards'); return; }
+  if ($('three').classList.contains('on') || viewMode === 'cards') return;
   const step = 80;
   const keys = { '+': () => zoomBy(1.3), '=': () => zoomBy(1.3), '-': () => zoomBy(1 / 1.3), '0': () => $('zAll').click(),
     ArrowLeft: () => { view.x += step; applyView(); }, ArrowRight: () => { view.x -= step; applyView(); },
@@ -2668,7 +2927,7 @@ $('map').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDef
 $('map').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 $('map').addEventListener('pointerdown', (e) => {
   // Left or middle button drags the map (middle: no browser autoscroll).
-  if ((e.button !== 0 && e.button !== 1) || e.target.closest('#problems, #activity')) return;
+  if ((e.button !== 0 && e.button !== 1) || e.target.closest('#problems, #activity, #cards')) return;
   if (e.button === 1) e.preventDefault();
   const start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
   dragged = false;
@@ -2686,7 +2945,7 @@ $('map').addEventListener('pointerdown', (e) => {
   addEventListener('pointerup', up);
 });
 $('map').addEventListener('dblclick', (e) => {
-  if (e.target.closest('.node') || e.target.closest('#problems, #activity')) return;
+  if (e.target.closest('.node') || e.target.closest('#problems, #activity, #cards')) return;
   Object.assign(view, { k: 1, x: 0, y: 0 });
   applyView();
 });
@@ -2760,6 +3019,7 @@ const countIn = (id) => /\((\d+)\)/.exec($(id)?.textContent ?? '')?.[1] ?? '';
 const svgIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
 const ICONS = {
   map: svgIcon('<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/>'),
+  grid: svgIcon('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
   cards: svgIcon('<rect x="6.5" y="3" width="11" height="15" rx="2" transform="rotate(8 12 10.5)"/><path d="M4.5 7.5v11a2 2 0 0 0 2 2H14"/>'),
   ask: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/>'),
   tasks: svgIcon('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>'),
@@ -2829,7 +3089,7 @@ async function setupPhoneBtn() {
 const touches = new Map();
 let pinch = null, pinched = false;
 $('map').addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || $('three').classList.contains('on')) return;
+  if (e.pointerType !== 'touch' || $('three').classList.contains('on') || viewMode === 'cards') return;
   if (!touches.size) pinched = false;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) {
