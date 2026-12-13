@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Three views, Graph | Cards | 3D, in one switch at the start of the tabs (the map's 3D button is the same switch; key V
+  steps through them; `ui.view` picks the first); Cards put what needs a person in one „Waiting for you” section on top.
 - Cards view: a Graph | Cards switch (key V) shows the same elements as a calm grid of plain cards (picture or film
   frame, name, kind, one-line state, chips), grouped by kind, what needs a person first, then the newest; same filters,
   search, comparison and element panel; one column on a phone. Config: `ui.view`, `ui.cards.attentionTags`, `ui.cards.perGroup`.

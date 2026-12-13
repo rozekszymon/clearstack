@@ -95,21 +95,24 @@ to elements by the paths an element names (`path`, `files`, `thumb`, `media`, an
 more than 12 elements name (a shared list, a shared picture) is left out. Nothing leaves the computer;
 `ui.activity: false` turns it off, `ui.activity.hours` sets the session window.
 
-## Cards: the calm view
+## Three views: Graph, Cards, 3D
 
-When the links crowd the graph, the **Graph | Cards** switch at the start of the tabs shows the same elements as a grid of
-plain cards: a picture or the first frame of a film, the name, the kind, a one-line state and the chips (verdict, the
+The **Graph | Cards | 3D** switch at the start of the tabs shows the same elements three ways; none replaces another.
+When the links crowd the graph, Cards show a grid of plain cards: a picture or the first frame of a film, the name, the kind, a one-line state and the chips (verdict, the
 map's own tags, film, problems, links). No lines. Every tab, the search, the comparison and Activity work the same; a
-click opens the same element panel. Cards are grouped by kind, and inside a group what needs a person comes first: live
+click opens the same element panel. What needs a person goes into one **Waiting for you** section on top (live
+work, To fix, errors, a change in the comparison, the map's attention tags); below, the rest is grouped by kind, and
+inside a group the order is: live
 work, To fix, errors, a change in the comparison, the map's own attention tags (`ui.cards.attentionTags`), a picture or
 film without a verdict, To do; then the newest (`updated` or `at` on an element, else its last verdict). A group shows
 12 cards (`ui.cards.perGroup`) and „Show all”. On a phone the cards are one column of rows, picture on the left.
-The browser remembers the last choice; `ui.view: "cards"` makes cards the first view of a map.
+The browser remembers the last choice (the 3D button on the map is the same switch); `ui.view` (`graph`, `cards` or
+`3d`) is the first view of a map. Card sizes came from a Gemini layout: 220 px columns, 14 px gaps, 128 px pictures.
 
 ## Links and keys
 
 Picking a card writes `#e=<id>` into the address: send that link and it opens with the same card picked, in a tab that
-shows it (the 🔗 button copies it). `/` jumps to the search, Esc closes, `+ − 0` and the arrows move the map, `V` switches graph and cards.
+shows it (the 🔗 button copies it). `/` jumps to the search, Esc closes, `+ − 0` and the arrows move the map, `V` steps through graph, cards and 3D.
 
 
 ## Define a map
@@ -148,7 +151,7 @@ Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for fil
 
 The map definition may add:
 - `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
-- `ui`: `lang` (`en` by default, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too, `then`: kinds shown one step further, next to those neighbours, e.g. the effects of a monster's powers; selecting an element lights both steps), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`), `queueKinds` (what the review queue shows, in that order), `filmFirstKinds` (kinds whose film comes before the picture), `text` (the map's own words over the built-in ones, e.g. `{"addPrompt": "+ image prompt"}`), `activity` (`false`, or `{"hours": 48}`), `view` (`graph` or `cards`, the first view), `cards` (`attentionTags`: tags that mean waiting for a person; `perGroup`), `live.binary` (folders of the live preview served as plain bytes).
+- `ui`: `lang` (`en` by default, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too, `then`: kinds shown one step further, next to those neighbours, e.g. the effects of a monster's powers; selecting an element lights both steps), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`), `queueKinds` (what the review queue shows, in that order), `filmFirstKinds` (kinds whose film comes before the picture), `text` (the map's own words over the built-in ones, e.g. `{"addPrompt": "+ image prompt"}`), `activity` (`false`, or `{"hours": 48}`), `view` (`graph`, `cards` or `3d`, the first view), `cards` (`attentionTags`: tags that mean waiting for a person; `perGroup`), `live.binary` (folders of the live preview served as plain bytes).
 - `inbox.lang`: the words of a saved note (`en` by default: `note.txt`; `pl` keeps the Polish `notatka.txt` format some repos' tools read).
 - Entity `usage` (optional): `{prompts, fresh, tokens, last}`, what Claude's work on this element cost; shown as a `◆ 12k` chip and a line in the panel. The starter kit fills it from the transcripts for folders and docs (see `clearmap_kit/claude_usage.py`, `work`).
 - `ui.live` (since 2026-12-12): a live preview instead of films. `dir`: a folder of the repo with a web build and its `index.html` (e.g. a game's own models and clips); an element whose `media` holds `<dir>/index.html#…` shows that build in its panel, one frame kept for all elements and told what to show by `postMessage({[message]: hash})`. `message` (default `live`): the key the build listens for; `roots`: more folders (relative to the main working tree) where a build kept out of git may sit; `command`: how to build it, shown when it is missing. The map's server serves the folder at `/live/`, read-only, in a CSP sandbox with an origin of its own: the build cannot reach the chat's token or the API, and its files answer only that sandboxed origin. Opened as a file, the panel shows `<dir>/<model>.jpg` instead.
