@@ -5,6 +5,20 @@ Click an element on the map, ask about it or order a change, and review the resu
 
 ![The loop: select, order, review, approve](docs/loop.gif)
 
+**What it does best**
+
+- **Three views of one project.** Graph, Cards and 3D in one switch; Cards are a calm grid with pictures and film frames,
+  and everything that needs you sits in one *Waiting for you* section on top. [More](#three-views-graph-cards-3d)
+- **See where the agents work.** Cards that a running Claude Code session edits right now glow green in every view;
+  Activity lights up the sessions and commits of the last days. [More](#activity-where-the-work-is)
+- **A chat that knows what runs.** The chat shows the live sessions and their cards, and warns before an order that
+  would touch what another session is editing (Wait or Send anyway). [More](#activity-where-the-work-is)
+- **Judge, don't read diffs.** A swipe review queue for pictures and films, verdicts, a board, GitHub issues and their
+  project columns. [More](#review-queue-and-github-since-2026-12-12)
+- **On your phone.** Scan the QR the map shows on the computer and review on the sofa. [More](#on-the-phone)
+- **Useful in the first minute.** No setup: an automatic map of folders, imports, docs and your Claude setup.
+  [More](#first-run-the-automatic-map)
+
 A map is whatever structure matters in your repo: a Service Bus topology read from Terraform, a role-assignment table, a module graph. You define it with one small command that prints JSON. ClearMap draws it, diffs it and puts the agent next to it.
 
 The agent is Claude, run through the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) on the Claude Code login of your machine. No API key goes into this tool. It is the only dependency.
@@ -102,7 +116,11 @@ Before an order is sent, ClearMap checks it against that work: if a live session
 path the text names, one line says which session and what, with **Wait** (the text stays in the box) and **Send
 anyway**. A question (ending with „?”, or starting with an asking word of the map's language) is never held.
 
+![Live work in green, the phone QR at first run, Now running in the chat and the check before an order](docs/live_chat.gif)
+
 ## Three views: Graph, Cards, 3D
+
+![Graph, Cards and 3D of one map: the switch, Waiting for you, a card's panel](docs/views.gif)
 
 The **Graph | Cards | 3D** switch at the start of the tabs shows the same elements three ways; none replaces another.
 When the links crowd the graph, Cards show a grid of plain cards: a picture or the first frame of a film, the name, the kind, a one-line state and the chips (verdict, the
@@ -183,6 +201,8 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the agent's environment, so it always runs on the local Claude Code login.
 
 ## On the phone
+
+<img src="docs/phone_cards.gif" alt="Cards on a phone: one column, a tap opens the card" width="260" align="right">
 
 Start the map with `--lan` (or `CLEARMAP_LAN=1`) and a phone on the same Wi-Fi can use it:
 
