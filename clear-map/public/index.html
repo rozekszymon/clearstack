@@ -2311,7 +2311,7 @@ function tagsOf(e) {
   if (a?.live) out.push({ text: `● ${T.act.live}`, color: '#5DB88A', solid: true });
   else if (actOn && a?.sessions?.length) out.push({ text: `✎ ${a.sessions.length}`, color: '#A398EE' });
   if (actOn && a?.commits) out.push({ text: `⎇ ${a.commits}`, color: '#D6B662' });
-  // On a team map: „Disagree” first, then each person's verdict (Szymon ✓, Anna ✗); otherwise the one verdict.
+  // On a team map: „Disagree” first, then each person's verdict (Ana ✓, Ben ✗); otherwise the one verdict.
   const people = teamOn() ? Object.entries(byOf(r, 'status')).filter(([, x]) => x.status) : [];
   if (r?.split) out.push({ text: `≠ ${T.team.split}`, color: '#DE8A62', solid: true });
   if (people.length) for (const [n, x] of people.sort((p, q) => p[0].localeCompare(q[0]))) out.push({ text: `${n} ${RSYM[x.status] ?? ''}`, color: rColor(x.status), solid: true });
