@@ -20,6 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   so films no longer go black after a few dozen cards; a film that fails to load says so, with Retry.
 
 ### Added
+- ClearMap: the Activity button counts live sessions; on a phone the first steps show once over the map.
 - ClearMap header in two rows: the tabs scroll sideways (also with the wheel), the comparator sits at their end.
 - ClearMap Activity: "Ask Claude what it changed" on a picked session (copies the question in view mode).
 - ClearMap first run: with no `.clearmap/` map, an automatic map (folders and imports, Claude setup, docs) opens at once, with a short how-to in the side panel.

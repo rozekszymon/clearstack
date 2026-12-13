@@ -45,6 +45,7 @@
   .tabs button, .tool-btn { font: 600 13px var(--sans); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
   .tabs button.on { background: var(--violet); border-color: var(--violet); color: var(--text); }
   .tool-btn.on { border-color: var(--orange); color: var(--orange); }
+  .tool-btn.livebtn { color: #2FAD6B; border-color: rgba(47,173,107,.5); }
   .tool-btn.warn { color: var(--orange); }
   #search { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font: 13px var(--sans); width: 170px; outline: none; }
   #search:focus { border-color: var(--violet); }
@@ -172,6 +173,9 @@
   #maperror b { display: block; font: 600 16px var(--sans); color: var(--red); margin-bottom: 8px; }
   #maperror pre { font: 12px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; margin: 0 0 10px; }
   #maperror p { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  #phonehint { position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; max-height: 58vh; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 34px rgba(0,0,0,.5); }
+  #phonehint .welcome { padding: 14px 16px 6px; font-size: 15px; }
+  #phonehint .ok { display: block; width: calc(100% - 32px); margin: 6px 16px 14px; min-height: 44px; border-radius: 10px; border: 0; background: var(--violet); color: #fff; font: 600 16px var(--sans); }
   .welcome { padding: 18px 22px; color: var(--text); font-size: 14px; line-height: 1.55; }
   .welcome h3 { font: 600 16px var(--sans); margin: 0 0 10px; }
   .welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
@@ -548,7 +552,7 @@
     </form>
   </aside>
 </main>
-<nav id="phonebar" aria-label="Phone"></nav><div id="pair" role="dialog" aria-modal="true"></div>
+<nav id="phonebar" aria-label="Phone"></nav><div id="phonehint" role="dialog" hidden></div><div id="pair" role="dialog" aria-modal="true"></div>
 <script src="/vendor/elk.bundled.js"></script>
 <script>
 /*__STATIC__*/
@@ -589,12 +593,12 @@ STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', a
 Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).', ask: 'Ask Claude what it changed', copyAsk: 'Copy a question about it', copied: 'Question copied: paste it into Claude',
     question: (s) => `The Claude Code session "${s.title}" (branch ${s.branch || '?'}, folder ${s.cwd}) edited these files in the last hours:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nRead them (and git diff in that folder), then tell me in plain words what it changed, whether it is finished, and anything that looks wrong or risky. Change nothing.` },
   mediaErr: 'the film did not load', retry: 'Retry', copyLink: 'Copy a link to this element', linkCopied: 'Link copied',
-  welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init' },
+  welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init', ok: 'Got it' },
   mapErr: { title: 'The map could not be read', old: 'The last good map stays on screen until it is fixed.', retry: 'Try again' } });
 Object.assign(STR.pl, { act: { btn: 'Aktywność', title: 'Aktywność', sec: 'Aktywność', days: (n) => (n === 1 ? 'dziś' : `${n} dni`), sessions: (h) => `Sesje Claude Code · ostatnie ${h} h`, commits: (n) => `Commity · ${n === 1 ? 'ostatni dzień' : `ostatnie ${n} dni`}`, all: 'Pokaż całą aktywność', live: 'teraz', edited: (n) => `${n} ${n === 1 ? 'plik zmieniony' : 'plików zmienionych'}`, onMap: (n) => (n ? `${n} na mapie` : 'poza mapą'), none: 'W tym czasie żadna sesja Claude Code nie pracowała w tym repo.', noCommits: 'W tym czasie nie było commitów.', help: 'Świecą karty, nad którymi trwa praca: zielone, gdy sesja Claude Code zmienia je teraz, fioletowe dla sesji z ostatnich godzin, bursztynowe dla commitów. Wybierz sesję albo commit, żeby zobaczyć tylko jego karty.', ago: (m) => (m < 1 ? 'teraz' : m < 60 ? `${m} min temu` : m < 1440 ? `${Math.round(m / 60)} h temu` : `${Math.round(m / 1440)} d temu`), off: 'Aktywność jest wyłączona dla tej mapy (ui.activity: false).', ask: 'Zapytaj Claude, co zmieniła', copyAsk: 'Skopiuj pytanie o nią', copied: 'Pytanie skopiowane: wklej je do Claude',
     question: (s) => `Sesja Claude Code „${s.title}” (gałąź ${s.branch || '?'}, folder ${s.cwd}) zmieniła w ostatnich godzinach te pliki:\n${s.edits.map((f) => `- ${f}`).join('\n')}\nPrzeczytaj je (i git diff w tym folderze) i powiedz prostymi słowami, co zmieniła, czy skończyła i co wygląda źle albo ryzykownie. Niczego nie zmieniaj.` },
   mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz', copyLink: 'Skopiuj link do tego elementu', linkCopied: 'Link skopiowany',
-  welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init' },
+  welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init', ok: 'Rozumiem' },
   mapErr: { title: 'Nie udało się odczytać mapy', old: 'Ostatnia dobra mapa zostaje na ekranie, dopóki tego nie naprawisz.', retry: 'Spróbuj jeszcze raz' } });
 let T = STR.en;
 
@@ -2118,8 +2122,8 @@ function setupUi(u) {
   input.placeholder = T.ask;
   $('zIn').title = T.zoomIn; $('zOut').title = T.zoomOut; $('zAll').title = T.zoomAll; $('z3d').title = T.view3d;
   $('boardBtn').textContent = T.board;
-  $('actBtn').textContent = T.act.btn;
   $('actBtn').hidden = !!STATIC || ui.activity === false;
+  actBadge();
   const [te, tc] = document.querySelectorAll('#sidetabs button[data-tab]');
   te.textContent = T.tabElement; tc.textContent = T.tabChat;
   document.querySelectorAll('#sidetabs button[data-tab]').forEach((b) => { b.onclick = () => sideTab(b.dataset.tab); });
@@ -2330,6 +2334,7 @@ async function loadActivity() {
     act = res;
   } catch (err) { act = { sessions: [], commits: [], byEntity: {}, error: err.message }; }
   if (!actOn) return;
+  actBadge();
   drawActivity();
   render();
   actTimer = setTimeout(loadActivity, 20e3);
@@ -2454,6 +2459,18 @@ function activityOf(a) {
   return box;
 }
 $('actBtn').onclick = () => setActivity(!actOn);
+// The button says how many sessions are live, also while Activity is off (a light check every minute).
+function actBadge() {
+  const live = act?.sessions?.filter((s) => s.live).length ?? 0;
+  $('actBtn').textContent = live ? `${T.act.btn} · ● ${live}` : T.act.btn;
+  $('actBtn').classList.toggle('livebtn', live > 0);
+}
+async function actPeek() {
+  if (STATIC || ui.activity === false || document.hidden) return setTimeout(actPeek, 60e3);
+  if (!actOn) { try { const r = await (await api('/api/activity?days=1')).json(); if (!r.error && !actOn) act = r; } catch { /* the server restarts */ } }
+  actBadge();
+  setTimeout(actPeek, 60e3);
+}
 
 // A link to one element: #e=<id> in the address. Picking a card writes it; opening such a link (or going back) picks
 // the element, switching to a tab that shows it.
@@ -2555,6 +2572,21 @@ async function start() {
   if (commits[5]) from.value = commits[5].sha;
   poll();
   draw(await (await api('/api/map')).json());
+  setTimeout(actPeek, 1500);
+  phoneHint();
+}
+// On a phone the side panel (and its first steps) shows only after a tap: the steps come once over the map instead.
+function phoneHint() {
+  let seen = false;
+  try { seen = localStorage.getItem('clearmap.phoneHint') === '1'; } catch { /* private mode */ }
+  if (seen || !isPhone() || selection) return;
+  const box = $('phonehint');
+  box.textContent = '';
+  const ok = el('button', 'ok', T.welcome.ok);
+  ok.type = 'button';
+  ok.onclick = () => { box.hidden = true; try { localStorage.setItem('clearmap.phoneHint', '1'); } catch { /* private mode */ } };
+  box.append(welcome(), ok);
+  box.hidden = false;
 }
 setTimeout(start);
 window.onresize = () => render();
