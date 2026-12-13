@@ -95,7 +95,7 @@ function loadMapDefinition() {
   const dir = path.join(repo, MAPS_DIR);
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
   // Files next to a map that are not maps themselves: its verdicts and answers.
-  const maps = files.filter((f) => !/\.(reviews|answers)\.json$/.test(f)).map((f) => {
+  const maps = files.filter((f) => !/\.(reviews|answers|votes)\.json$/.test(f)).map((f) => {
     let body;
     try { body = JSON.parse(readFileSync(path.join(dir, f), 'utf8')); } catch (e) { throw new Error(`${MAPS_DIR}/${f} is not valid JSON: ${e.message}`); }
     return { id: path.basename(f, '.json'), ...body };
@@ -333,7 +333,7 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const mapPayload = () => ({ graph: state.view ?? state.graph, error: state.mapError, reviews: readReviews(), answers: readAnswers() });
+const mapPayload = () => ({ graph: state.view ?? state.graph, error: state.mapError, reviews: readReviews(), answers: readAnswers(), votes: readVotes() });
 
 // The person's verdict on each element (accepted, tested, to fix, with a note and its history), kept in the main tree
 // next to the map definition, .clearmap/<map>.reviews.json, so it can be committed with the project.
@@ -342,6 +342,32 @@ function readReviews() {
   try { return JSON.parse(readFileSync(reviewsFile(), 'utf8')); } catch { return {}; }
 }
 const REVIEW = ['', 'todo', 'fix', 'tested', 'accepted'];
+
+// A team works on one map: every verdict, answer and vote belongs to a person (ui.team names them; a device picks its
+// name once). Each entry keeps the people's own words in `by` and, for scripts that read the file, the latest one on top
+// (status/answer, note, at) plus `split` when people disagree. An old entry with no `by` is the first team member's.
+const TEAM = () => (Array.isArray(state.map.ui?.team) ? state.map.ui.team.filter((x) => typeof x === 'string' && x.trim()) : []);
+const owner = () => TEAM()[0] ?? 'me';
+function person(who) {
+  const name = typeof who === 'string' ? who.trim() : '';
+  if (!name) return owner();
+  if (name.length > 40 || /[\u0000-\u001f<>]/.test(name)) throw Object.assign(new Error('Bad name'), { status: 400 });
+  return name;
+}
+const byOf = (r, key) => r?.by ?? (r?.[key] ? { [owner()]: { [key]: r[key], note: r.note ?? '', at: r.at } } : {});
+// People disagree: a verdict that says it works (tested, accepted) next to one that says fix it; two different answers
+// („later” is not an answer yet).
+const GOOD = new Set(['tested', 'accepted']);
+function reviewSplit(by) {
+  const st = Object.values(by).map((x) => x.status);
+  return st.some((x) => GOOD.has(x)) && st.includes('fix');
+}
+const answerSplit = (by) => new Set(Object.values(by).map((x) => x.answer).filter((x) => x && x !== 'later')).size > 1;
+// One 👍 per person on an element or a question: .clearmap/<map>.votes.json, { id: [names] }.
+const votesFile = () => path.join(mainTree ?? repo, MAPS_DIR, `${state.map.id}.votes.json`);
+function readVotes() {
+  try { return JSON.parse(readFileSync(votesFile(), 'utf8')); } catch { return {}; }
+}
 
 // The person's answers to the map's questions, next to the verdicts: .clearmap/<map>.answers.json, so a question is
 // never asked twice ("later" asks again after ui.questions.snoozeDays, default 14). The map's command may read it too.
@@ -438,7 +464,8 @@ const routes = {
     json(res, 200, { folder, ...mapPayload() });
   },
   'POST /api/answer': async (req, res) => {
-    const { id, answer, note = '' } = await readBody(req);
+    const { id, answer, note = '', who } = await readBody(req);
+    const name = person(who);
     const graph = state.view ?? state.graph;
     const q = graph?.questions?.find((x) => x.id === id);
     if (!q) return json(res, 400, { error: 'Unknown question' });
@@ -448,7 +475,9 @@ const routes = {
     const all = readAnswers();
     const at = new Date().toISOString();
     const old = all[id] ?? { history: [] };
-    all[id] = { answer, note: note.trim(), at, text: q.text, history: [...(old.history ?? []), { answer, note: note.trim(), at }].slice(-10) };
+    const by = { ...byOf(old, 'answer'), [name]: { answer, note: note.trim(), at } };
+    all[id] = { answer, note: note.trim(), at, who: name, text: q.text, by, ...(answerSplit(by) ? { split: true } : {}),
+      history: [...(old.history ?? []), { answer, note: note.trim(), at, who: name }].slice(-20) };
     mkdirSync(path.dirname(answersFile()), { recursive: true });
     writeFileSync(answersFile(), `${JSON.stringify(all, null, 1)}\n`);
     const done = [];
@@ -464,20 +493,44 @@ const routes = {
     redrawSoon();
     json(res, 200, { answers: all, done });
   },
+  // 👍 on an element or a question, one per person; on: false takes it back.
+  'POST /api/vote': async (req, res) => {
+    const { id, on = true, who } = await readBody(req);
+    const name = person(who);
+    const graph = state.view ?? state.graph;
+    if (!graph?.entities.some((e) => e.id === id) && !graph?.questions?.some((q) => q.id === id)) return json(res, 400, { error: 'Unknown element' });
+    const all = readVotes();
+    const list = (all[id] ?? []).filter((x) => x !== name);
+    if (on) list.push(name);
+    if (list.length) all[id] = list; else delete all[id];
+    mkdirSync(path.dirname(votesFile()), { recursive: true });
+    writeFileSync(votesFile(), `${JSON.stringify(all, null, 1)}\n`);
+    json(res, 200, { votes: all });
+  },
   'POST /api/review': async (req, res) => {
-    const { id, status = '', note = '' } = await readBody(req);
+    const { id, status = '', note = '', who } = await readBody(req);
+    const name = person(who);
     if (!state.graph?.entities.some((e) => e.id === id)) return json(res, 400, { error: 'Unknown element' });
     if (!REVIEW.includes(status)) return json(res, 400, { error: 'Unknown status' });
     if (typeof note !== 'string' || note.length > 4000) return json(res, 400, { error: 'Note too long (4000 characters at most)' });
     const all = readReviews();
     const at = new Date().toISOString();
     const old = all[id] ?? { history: [] };
-    if (!status && !note.trim()) delete all[id];
-    else all[id] = { status, note: note.trim(), at, history: [...(old.history ?? []), { status, note: note.trim(), at }].slice(-20) };
+    const by = { ...byOf(old, 'status') };
+    if (!status && !note.trim()) delete by[name];
+    else by[name] = { status, note: note.trim(), at };
+    // On top: the person who spoke last, or (after one takes theirs back) the latest of the others.
+    const last = by[name] ? [name, by[name]] : Object.entries(by).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at)))[0];
+    if (!last) delete all[id];
+    else {
+      all[id] = { status: last[1].status, note: last[1].note, at: last[1].at, who: last[0], by, ...(reviewSplit(by) ? { split: true } : {}),
+        history: [...(old.history ?? []), { status, note: note.trim(), at, who: name }].slice(-20) };
+    }
     mkdirSync(path.dirname(reviewsFile()), { recursive: true });
     writeFileSync(reviewsFile(), `${JSON.stringify(all, null, 1)}\n`);
     const entity = (state.view ?? state.graph)?.entities.find((e) => e.id === id);
-    const done = old.status === status ? [] : await afterVerdict(entity, status, note);
+    const now = all[id]?.status ?? '';
+    const done = (old.status ?? '') === now ? [] : await afterVerdict(entity, now, all[id]?.note ?? '');
     json(res, 200, { reviews: readReviews(), done, ...mapPayload() });
   },
   // Move an issue to another column of the GitHub Project board.
@@ -612,7 +665,7 @@ const handler = (viaLan) => async (req, res) => {
     await route(req, res);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) json(res, 500, { error: e.message });
+    if (!res.headersSent) json(res, e.status ?? 500, { error: e.message });
     else res.end();
   }
 };
@@ -775,7 +828,7 @@ async function writeComparePage() {
   const page = readFileSync(path.join(here, 'public', 'index.html'), 'utf8')
     .replace('__TOKEN__', '')
     .replace('src="/vendor/elk.bundled.js"', () => `src="${elkRel}"`)
-      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7), reviews: readReviews(), answers: readAnswers(), vendor: `${vendorRel}/` }).replace(/</g, '\\u003c')};`);
+      .replace('/*__STATIC__*/', () => `window.STATIC = ${JSON.stringify({ graph, whole, from, to: to || 'working tree', title: state.map.title, repo: state.repoName, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, files, stamp, base: state.base.slice(0, 7), reviews: readReviews(), answers: readAnswers(), votes: readVotes(), vendor: `${vendorRel}/` }).replace(/</g, '\\u003c')};`);
   writeFileSync(out, page);
   const count = (s) => graph.entities.filter((e) => e.status === s).length;
   console.log(`${out}\n  added ${count('added')}, changed ${count('changed')}, removed ${count('removed')}`);

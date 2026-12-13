@@ -132,6 +132,35 @@
   #ask .apics { display: flex; gap: 6px; margin: 4px 0 8px; }
   #ask .apics img { max-width: 100%; max-height: 42vh; border-radius: 8px; cursor: zoom-in; object-fit: contain; }
   #ask textarea, .qbox textarea { width: 100%; min-height: 54px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 14px var(--sans); padding: 8px 10px; box-sizing: border-box; }
+  /* Team: who is judging, each person's verdict as a chip, disagreement, votes. */
+  #who { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(12,11,10,.72); padding: 18px; }
+  #who.on { display: grid; }
+  #who .wcard { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  #who b { font: 20px var(--display); color: var(--text); text-transform: uppercase; letter-spacing: .02em; }
+  #who p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  #who .wnames { display: flex; flex-wrap: wrap; gap: 8px; }
+  #who .wnames button, #who form button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: none; color: var(--text); font: 600 15px var(--sans); cursor: pointer; }
+  #who .wnames button.on { border-color: #A398EE; background: color-mix(in srgb, #A398EE 16%, transparent); }
+  #who form { display: flex; gap: 8px; }
+  #who input { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 15px var(--sans); padding: 0 12px; }
+  .whochip { border: 1px solid var(--line); background: none; color: var(--muted); font: 600 12px var(--sans); border-radius: 99px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+  .whochip strong { color: var(--text); font: inherit; }
+  #queue .qtop .whochip, #ask .atop .whochip { width: auto; height: auto; font-size: 12px; border-radius: 99px; }
+  #queue .qtop .splitbtn { white-space: nowrap; width: auto; height: 32px; padding: 0 12px; font: 600 12.5px var(--sans); border-radius: 99px; color: #DE8A62; border-color: color-mix(in srgb, #DE8A62 45%, transparent); }
+  #queue .qtop .splitbtn.on { background: color-mix(in srgb, #DE8A62 18%, transparent); }
+  .people { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 8px; }
+  .people span, .vote { font: 600 12px var(--sans); padding: 2px 9px; border-radius: 99px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; }
+  .people span.split { color: #DE8A62; background: color-mix(in srgb, #DE8A62 24%, transparent); }
+  .people span.me { box-shadow: inset 0 0 0 1px currentColor; }
+  .pnotes { margin-top: 6px; display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); }
+  .vote { color: var(--muted); cursor: pointer; background: none; font-variant-numeric: tabular-nums; }
+  .vote.on { color: #A398EE; background: color-mix(in srgb, #A398EE 16%, transparent); }
+  .vote:focus-visible { outline: 2px solid #A398EE; outline-offset: 1px; }
+  .ccard .vote { position: absolute; top: 6px; right: 6px; z-index: 2; background: color-mix(in srgb, var(--panel) 86%, transparent); padding: 1px 7px; font-size: 11px; }
+  .ccard .vote.on { background: color-mix(in srgb, #A398EE 26%, var(--panel)); }
+  #cards .ctop .sortseg { display: inline-flex; gap: 2px; border: 1px solid var(--line); border-radius: 99px; padding: 2px; }
+  #cards .ctop .sortseg button { border: 0; background: none; color: var(--muted); font: 600 11.5px var(--sans); padding: 2px 10px; border-radius: 99px; cursor: pointer; }
+  #cards .ctop .sortseg button.on { background: var(--line); color: var(--text); }
   .aact { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .aact button { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: none; color: var(--text); font: 600 15px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
   .aact button:hover { background: rgba(255,255,255,.05); }
@@ -595,7 +624,7 @@
   <div class="tabs" id="tabs"></div><span class="hbreak"></span>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button><button class="tool-btn" id="actBtn" type="button" hidden></button>
-  <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
+  <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="whochip" id="whoBtn" type="button" hidden></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
   <span class="mvp" id="mvp"></span>
   <span class="spacer"></span>
   <span class="compare" id="compare">
@@ -608,7 +637,7 @@
 <main>
   <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="cards" tabindex="-1"></div><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div><div id="activity"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
-    <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="ask" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
+    <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="ask" role="dialog" aria-modal="true"></div><div id="who" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
   <aside id="aside" data-tab="element">
     <nav id="sidetabs"><button type="button" id="sideBack"></button><button type="button" data-tab="element" class="on"></button><button type="button" data-tab="chat"></button></nav>
     <div id="sidebody"><div id="details"></div>
@@ -646,6 +675,7 @@ const STR = {
     viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map without --view.', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
     allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or "To fix" on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'Esc close · two-finger swipe moves', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', live: 'live', liveRun: 'Run the live preview', liveFile: 'The live preview runs from the map\'s server, not from a file.', liveOpen: 'Start it with', links2: 'links', flat: 'Back to the flat map',
     qa: { btn: 'Questions', title: 'The map asks', yes: 'Yes', no: 'No', later: 'Later', skip: 'Skip', notePh: 'A word to go with it (optional)', done: 'No more questions now. Thank you!', keys: '1 2 3 answer · → skip · Esc close', of: 'of', static: 'Open the live map to answer.', sec: 'Question', answered: 'Answered' },
+    team: { title: 'Who is judging?', hint: 'Picked once on this device. Your verdicts, answers and votes carry this name; everyone keeps their own.', other: 'Another name', ok: 'OK', you: 'You', change: 'Change who is judging', split: 'Disagree', splitQ: (n) => `Disagree (${n})`, splitTitle: 'People disagree', splitEmpty: 'Nobody disagrees here.', vote: 'Vote (again to take it back)', sortNeed: 'needs you', sortVotes: '👍 votes', voted: 'Most voted', others: 'Others' },
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
   pl: { promptLabel: 'Prompt:', whereLabel: 'Obrazki i wpis:', order: (fix, e, note) => `${fix ? 'Popraw' : 'Zrób'}: ${e.kind} „${e.label}” (${e.id}).${note ? ` Moja uwaga: ${note}` : ''} Zrób to całe według CLAUDE.md projektu, pokaż przed/po, a na końcu powiedz, co mam przetestować, żebym ustawił „Przetestowane”.`,
@@ -655,6 +685,7 @@ const STR = {
     viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę bez --view.', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
     allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'Esc zamknij · przesunięcie dwoma palcami przewija', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', live: 'na żywo', liveRun: 'Uruchom podgląd na żywo', liveFile: 'Podgląd na żywo działa przez serwer mapy, nie z pliku.', liveOpen: 'Uruchom go:', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     qa: { btn: 'Pytania', title: 'Mapa pyta', yes: 'Tak', no: 'Nie', later: 'Później', skip: 'Pomiń', notePh: 'Słowo do tego (nie trzeba)', done: 'Na razie nie ma więcej pytań. Dzięki!', keys: '1 2 3 odpowiedź · → pomiń · Esc zamknij', of: 'z', static: 'Otwórz mapę na żywo, żeby odpowiadać.', sec: 'Pytanie', answered: 'Odpowiedź' },
+    team: { title: 'Kto ocenia?', hint: 'Wybierasz raz na tym urządzeniu. Twoje oceny, odpowiedzi i głosy mają to imię; każdy ma swoje.', other: 'Inne imię', ok: 'OK', you: 'Ty', change: 'Zmień, kto ocenia', split: 'Rozbieżne', splitQ: (n) => `Rozbieżne (${n})`, splitTitle: 'Zdania są podzielone', splitEmpty: 'Tu nikt się nie różni.', vote: 'Głosuj (drugi raz cofa)', sortNeed: 'czeka na ciebie', sortVotes: '👍 głosy', voted: 'Najwięcej głosów', others: 'Inni' },
     notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
@@ -1078,7 +1109,11 @@ function showDetails() {
   // A question the map asks about this element: answered right here too.
   for (const q of openQuestions().filter((x) => (x.ids ?? []).includes(e.id))) box.append(questionBox(q, false));
   const ans = answers[questionFor(e.id)?.id ?? e.id];
-  if (ans && !openQuestions().some((x) => x.id === questionFor(e.id)?.id)) box.append(el('p', 'muted', `${T.qa.answered}: ${answerLabel(questionFor(e.id), ans.answer)}${ans.note ? ` · ${ans.note}` : ''} (${ans.at.slice(0, 10)})`));
+  if (ans && !openQuestions().some((x) => x.id === questionFor(e.id)?.id)) {
+    box.append(el('p', 'muted', `${T.qa.answered}: ${answerLabel(questionFor(e.id), ans.answer)}${ans.note ? ` · ${ans.note}` : ''} (${String(ans.at ?? '').slice(0, 10)})`));
+    const row = peopleRow(byOf(ans, 'answer'), 'answer', questionFor(e.id));
+    if (row) box.append(row);
+  }
   // The film first (what is judged), then the form to send a note, a prompt and pictures to Claude.
   const notesCount = (e.notes?.length ?? 0) + (reviews[e.id]?.note ? 1 : 0);
   box.append(section(`${T.sec.report}${notesCount ? ` (${notesCount})` : ''}`, true, notesBox(e)));
@@ -1156,10 +1191,121 @@ function section(title, open, body) {
   return dsec;
 }
 
+// --- Team: every person keeps their own verdict, answer and vote (ui.team names them; a device picks its name once) ---
+// The server stores them under `by` with the latest on top; an old entry with no `by` is the first team member's.
+const WHO_KEY = 'clearmap.who';
+let me = '';
+try { me = localStorage.getItem(WHO_KEY) ?? ''; } catch { /* private mode */ }
+let votes = {};
+const TEAM = () => (Array.isArray(ui.team) ? ui.team.filter((x) => typeof x === 'string' && x.trim()) : []);
+const teamOn = () => TEAM().length > 0 || !!me;
+// Before a device picks its name on a team map it is nobody: nothing shows as its own verdict yet.
+const meName = () => me || (TEAM().length ? '' : 'me');
+const byOf = (r, key) => r?.by ?? (r?.[key] ? { [TEAM()[0] ?? 'me']: { [key]: r[key], note: r.note ?? '', at: r.at } } : {});
+const myReview = (id) => byOf(reviews[id], 'status')[meName()];
+const myAnswer = (id) => byOf(answers[id], 'answer')[meName()];
+const isSplit = (id) => !!reviews[id]?.split;
+const voteCount = (id) => (votes[id] ?? []).length;
+const RSYM = { accepted: '✓', tested: '☑', fix: '✗', todo: '○' };
+function showWhoBtn() {
+  const b = $('whoBtn');
+  b.hidden = STATIC || !teamOn();
+  b.textContent = '';
+  if (me) b.append(`${T.team.you}: `, el('strong', '', me)); else b.append(T.team.title);
+  b.title = T.team.change;
+}
+// The name picker: the map's team as buttons, or another name; resolves with the name (null when closed).
+let whoWait = null;
+function pickWho() {
+  const box = $('who');
+  box.textContent = '';
+  const card = el('div', 'wcard');
+  card.append(el('b', '', T.team.title), el('p', '', T.team.hint));
+  const done = (name) => {
+    const n = (name ?? '').trim().slice(0, 40);
+    box.classList.remove('on');
+    if (n) { me = n; try { localStorage.setItem(WHO_KEY, n); } catch { /* private mode */ } }
+    showWhoBtn();
+    const w = whoWait; whoWait = null;
+    w?.(n || null);
+    if (n) { cardsKey = ''; render(); showDetails(); updateQueueBtn(); updateAskBtn(); }
+  };
+  const names = el('div', 'wnames');
+  for (const n of TEAM()) { const b = el('button', n === me ? 'on' : '', n); b.type = 'button'; b.onclick = () => done(n); names.append(b); }
+  if (TEAM().length) card.append(names);
+  const f = el('form'); const inp = el('input'); inp.placeholder = T.team.other; inp.maxLength = 40; inp.autocomplete = 'name';
+  if (me && !TEAM().includes(me)) inp.value = me;
+  const ok = el('button', '', T.team.ok); ok.type = 'submit';
+  f.append(inp, ok);
+  f.onsubmit = (ev) => { ev.preventDefault(); if (inp.value.trim()) done(inp.value); };
+  card.append(f);
+  box.append(card);
+  box.onclick = (ev) => { if (ev.target === box) done(null); };
+  box.onkeydown = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); done(null); } };
+  box.classList.add('on');
+  setTimeout(() => (TEAM().length ? names.querySelector('button') : inp)?.focus(), 0);
+  return new Promise((resolve) => { whoWait = resolve; });
+}
+// Before a verdict, answer or vote on a team map: the device's name, asked once.
+async function ensureWho() {
+  if (!TEAM().length || me) return true;
+  return !!(await pickWho());
+}
+const whoChip = () => { const b = el('button', 'whochip'); b.type = 'button'; b.title = T.team.change; if (me) b.append(`${T.team.you}: `, el('strong', '', me)); else b.append(T.team.title); b.onclick = (ev) => { ev.stopPropagation(); pickWho(); }; return b; };
+// Everyone's verdict (or answer) as small chips, „Disagree” first; the device's own one outlined.
+function peopleRow(by, kind, q) {
+  const row = el('div', 'people');
+  const list = Object.entries(by).filter(([, x]) => x[kind]).sort((a, b) => a[0].localeCompare(b[0]));
+  if (!list.length || !teamOn()) return null;
+  const split = kind === 'status' ? (new Set(list.map(([, x]) => x.status)).size > 1 && list.some(([, x]) => ['tested', 'accepted'].includes(x.status)) && list.some(([, x]) => x.status === 'fix'))
+    : new Set(list.map(([, x]) => x.answer).filter((a) => a !== 'later')).size > 1;
+  if (split) row.append(el('span', 'split', `≠ ${T.team.split}`));
+  for (const [name, x] of list) {
+    const s = el('span', name === meName() ? 'me' : '', kind === 'status' ? `${name} ${RSYM[x.status] ?? ''}` : `${name}: ${answerLabel(q, x.answer)}`);
+    s.style.color = kind === 'status' ? rColor(x.status) : x.answer === 'no' ? '#DE8A62' : x.answer === 'later' ? '#9a968c' : '#5DB88A';
+    s.title = `${name}: ${kind === 'status' ? rLabel(x.status) : answerLabel(q, x.answer)}${x.note ? ` · „${x.note}”` : ''} · ${String(x.at ?? '').slice(0, 16).replace('T', ' ')}`;
+    row.append(s);
+  }
+  return row;
+}
+// Notes of the other people, one line each (the device's own note is in its own field).
+function othersNotes(by) {
+  const list = Object.entries(by).filter(([n, x]) => n !== meName() && x.note);
+  if (!list.length) return null;
+  const box = el('div', 'pnotes');
+  for (const [n, x] of list) box.append(el('div', '', `${n}: „${clip(x.note, 160)}” · ${String(x.at ?? '').slice(0, 10)}`));
+  return box;
+}
+// 👍: one per person on an element or a question; a second click takes it back.
+function voteBtn(id, tag = 'button') {
+  const b = el(tag, 'vote');
+  const mine = (votes[id] ?? []).includes(meName());
+  b.classList.toggle('on', mine);
+  b.textContent = `👍 ${voteCount(id) || ''}`.trim();
+  b.title = `${T.team.vote}${voteCount(id) ? `: ${(votes[id] ?? []).join(', ')}` : ''}`;
+  if (tag === 'button') b.type = 'button'; else { b.setAttribute('role', 'button'); b.tabIndex = 0; }
+  const go = async (ev) => {
+    ev.stopPropagation(); ev.preventDefault();
+    if (STATIC || !(await ensureWho())) return;
+    try {
+      const res = await (await api('/api/vote', { id, on: !(votes[id] ?? []).includes(meName()), who: meName() })).json();
+      if (res.error) throw new Error(res.error);
+      votes = res.votes;
+    } catch (err) { toast(err.message); return; }
+    cardsKey = ''; render(); showDetails();
+    if ($('ask').classList.contains('on')) showAsk();
+  };
+  b.onclick = go;
+  b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') go(ev); };
+  if (STATIC) b.disabled = true;
+  return b;
+}
+
 // The verdict: four mutually exclusive states in one segmented control, saved at once (click the lit one to clear).
+// On a team map the control holds this device's person's verdict; everyone's show as chips below it.
 function verdictBar(e) {
   const wrap = el('div');
-  const cur = reviews[e.id] ?? {};
+  const cur = myReview(e.id) ?? {};
   const seg = el('div', 'seg');
   seg.setAttribute('role', 'radiogroup');
   seg.setAttribute('aria-label', T.review);
@@ -1174,7 +1320,15 @@ function verdictBar(e) {
   }
   if (STATIC) { seg.setAttribute('aria-disabled', 'true'); seg.querySelectorAll('button').forEach((b) => { b.disabled = true; }); seg.title = T.rStatic; }
   wrap.append(seg);
-  if (cur.note) wrap.append(el('div', 'vnote', `„${clip(cur.note, 120)}” · ${cur.at.slice(0, 16).replace('T', ' ')}`));
+  if (cur.note) wrap.append(el('div', 'vnote', `„${clip(cur.note, 120)}” · ${String(cur.at ?? '').slice(0, 16).replace('T', ' ')}`));
+  if (teamOn()) {
+    const by = byOf(reviews[e.id], 'status');
+    const row = peopleRow(by, 'status') ?? el('div', 'people');
+    row.append(voteBtn(e.id));
+    wrap.append(row);
+    const others = othersNotes(by);
+    if (others) wrap.append(others);
+  }
   if (!STATIC && !viewOnly && (cur.status === 'fix' || cur.status === 'todo')) {
     const order = el('button', 'act', T.rOrder);
     order.type = 'button';
@@ -1186,8 +1340,9 @@ function verdictBar(e) {
 }
 
 async function saveReview(e, status, note) {
-  if (STATIC) return;
-  const res = await (await api('/api/review', { id: e.id, status, note })).json();
+  if (STATIC || !(await ensureWho())) return;
+  const res = await (await api('/api/review', { id: e.id, status, note, who: meName() })).json();
+  if (res.error) throw new Error(res.error);
   if (!res.reviews) return;
   reviews = res.reviews;
   if (res.done?.length) toast(res.done.join(' · '));
@@ -1248,6 +1403,8 @@ function showBoard() {
 // tags that mean "waiting for you"; ui.cards.perGroup: cards shown per group before "Show all" (default 12).
 let viewMode = 'graph', cardsKey = '';
 const cardsOpen = new Set();
+let cardSort = 'need';
+try { cardSort = localStorage.getItem('clearmap.cardSort') === 'votes' ? 'votes' : 'need'; } catch { /* private mode */ }
 const VIEW_KEY = 'clearmap.view', VIEWS = ['graph', 'cards', '3d'];
 function setupViewSeg() {
   const seg = $('viewSeg');
@@ -1288,6 +1445,7 @@ function needScore(e) {
   const r = reviews[e.id]?.status, a = act?.byEntity?.[e.id];
   const attn = ui.cards?.attentionTags ?? [];
   if (a?.live) return 9;
+  if (isSplit(e.id)) return 8;
   if (r === 'fix') return 8;
   if (e.problems?.some((p) => p.severity === 'error')) return 7;
   if (e.status && e.status !== 'unchanged') return 6;
@@ -1393,6 +1551,7 @@ function cardOf(e, withPic) {
     body.append(chips);
   }
   c.append(body);
+  if (teamOn() && !STATIC || voteCount(e.id)) c.append(voteBtn(e.id, 'span'));
   c.title = `${e.kind}: ${e.label}${e.detail ? `\n${e.detail}` : ''}`;
   c.onclick = () => select(e.id);
   return c;
@@ -1402,7 +1561,7 @@ function renderCards() {
   countLinks();
   const items = cardItems();
   const liveIds = Object.entries(act?.byEntity ?? {}).filter(([, x]) => x.live).map(([id]) => id).join(',');
-  const key = [filter?.id, query, actOn, liveIds, items.map((e) => e.id).join(','), JSON.stringify(reviews).length, [...cardsOpen].join(',')].join('|');
+  const key = [filter?.id, query, actOn, liveIds, items.map((e) => e.id).join(','), JSON.stringify(reviews).length, JSON.stringify(votes), cardSort, me, [...cardsOpen].join(',')].join('|');
   if (key === cardsKey) {
     // Same cards: only the selection moved.
     box.querySelectorAll('.ccard').forEach((c) => c.classList.toggle('selected', c.dataset.id === selection?.id));
@@ -1416,29 +1575,42 @@ function renderCards() {
   const top = el('div', 'ctop');
   top.append(el('b', '', `${items.length} ${T.cards.elements}`));
   top.append(el('span', '', T.cards.sorted));
+  // Sort by what needs a person (default) or by the team's 👍 votes.
+  if (teamOn() || Object.keys(votes).length) {
+    const seg = el('span', 'sortseg');
+    for (const [k, label] of [['need', T.team.sortNeed], ['votes', T.team.sortVotes]]) {
+      const b = el('button', cardSort === k ? 'on' : '', label); b.type = 'button';
+      b.onclick = () => { cardSort = k; try { localStorage.setItem('clearmap.cardSort', k); } catch { /* private mode */ } renderCards(); };
+      seg.append(b);
+    }
+    top.append(seg);
+  }
   box.append(top);
   if (!items.length) { box.append(el('div', 'note', T.cards.empty)); return; }
   // What waits for a person goes into one section on top, across kinds; the kind groups below hold the rest.
   const groups = new Map();
-  const WAIT = '\u0000waiting';
+  const WAIT = '\u0000waiting', SPLIT = '\u0000split', VOTED = '\u0000voted';
+  const byVotes = cardSort === 'votes';
   for (const e of items) {
-    const k = score.get(e.id) >= NEEDS ? WAIT : e.kind;
+    const k = byVotes && voteCount(e.id) ? VOTED : isSplit(e.id) ? SPLIT : score.get(e.id) >= NEEDS ? WAIT : e.kind;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(e);
   }
-  const byNeed = (a, b) => score.get(b.id) - score.get(a.id) || cardWhen(b).localeCompare(cardWhen(a)) || a.label.localeCompare(b.label);
+  const byNeed = (a, b) => (byVotes ? voteCount(b.id) - voteCount(a.id) : 0) || score.get(b.id) - score.get(a.id) || cardWhen(b).localeCompare(cardWhen(a)) || a.label.localeCompare(b.label);
+  const first = (k) => (k === VOTED ? 3 : k === SPLIT ? 2 : k === WAIT ? 1 : 0);
   const ranked = [...groups.entries()].map(([kind, list]) => {
     list.sort(byNeed);
     return { kind, list, top: score.get(list[0].id) };
-  }).sort((a, b) => (b.kind === WAIT) - (a.kind === WAIT) || b.top - a.top || b.list.length - a.list.length || a.kind.localeCompare(b.kind));
+  }).sort((a, b) => first(b.kind) - first(a.kind) || b.top - a.top || b.list.length - a.list.length || a.kind.localeCompare(b.kind));
   const per = Math.max(1, ui.cards?.perGroup ?? 12);
   for (const g of ranked) {
-    const waiting = g.kind === WAIT;
+    const waiting = g.kind === WAIT || g.kind === SPLIT;
     const sec = el('section', waiting ? 'waiting' : '');
     const h = el('h3');
     const dot = el('i');
-    dot.style.background = waiting ? 'var(--orange)' : kindColor(g.kind);
-    h.append(dot, waiting ? T.cards.waiting : g.kind.replace(/[-_]/g, ' '), el('span', '', String(g.list.length)));
+    dot.style.background = g.kind === SPLIT ? '#DE8A62' : g.kind === VOTED ? '#A398EE' : waiting ? 'var(--orange)' : kindColor(g.kind);
+    const title = { [WAIT]: T.cards.waiting, [SPLIT]: `≠ ${T.team.splitTitle}`, [VOTED]: `👍 ${T.team.voted}` }[g.kind] ?? g.kind.replace(/[-_]/g, ' ');
+    h.append(dot, title, el('span', '', String(g.list.length)));
     sec.append(h);
     const grid = el('div', 'grid');
     const withPic = g.list.some((e) => e.thumb || (e.media ?? []).some((m) => typeof m === 'string' && !isLive(m) && (VIDEO.test(m) || PIC.test(m))));
@@ -1525,7 +1697,7 @@ const answerLabel = (q, v) => ((q?.options ?? ANSWER_OPTIONS()).find((o) => o.va
 function openQuestions() {
   const snooze = (ui.questions?.snoozeDays ?? 14) * 864e5;
   return (graph?.questions ?? []).filter((q) => {
-    const a = answers[q.id];
+    const a = myAnswer(q.id);
     return !a || (a.answer === 'later' && Date.now() - Date.parse(a.at) > snooze);
   });
 }
@@ -1534,8 +1706,10 @@ function updateAskBtn() {
   $('askBtn').textContent = `${T.qa.btn} (${n})`;
   $('askBtn').hidden = !n;
 }
-function openAsk() {
-  asking = { list: openQuestions(), i: 0 };
+async function openAsk() {
+  if (!STATIC && !(await ensureWho())) return;
+  // The team's most voted questions first; the map's own order otherwise.
+  asking = { list: openQuestions().map((q, k) => [q, k]).sort((a, b) => voteCount(b[0].id) - voteCount(a[0].id) || a[1] - b[1]).map(([q]) => q), i: 0 };
   $('ask').classList.add('on');
   showAsk();
 }
@@ -1551,6 +1725,11 @@ function questionBox(q, big) {
   const src = [q.source, q.at].filter(Boolean).join(' · ');
   if (src && big) box.append(el('div', 'asrc', src));
   box.append(el('p', big ? 'atext' : '', q.text));
+  if (teamOn() || voteCount(q.id)) {
+    const row = peopleRow(byOf(answers[q.id], 'answer'), 'answer', q) ?? el('div', 'people');
+    row.append(voteBtn(q.id));
+    box.append(row);
+  }
   if (q.detail) box.append(el('p', big ? 'adetail' : 'muted', q.detail));
   // Pictures the question is about (q.media, paths in the repo), e.g. the reference image of a proposal.
   if (big && q.media?.length) {
@@ -1604,6 +1783,7 @@ function showAsk() {
   const top = el('div', 'atop');
   const n = asking.list.length;
   top.append(el('b', '', T.qa.title), el('span', '', n ? `${Math.min(asking.i + 1, n)} ${T.qa.of} ${n}` : ''));
+  if (teamOn() && !STATIC) top.append(whoChip());
   const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = `${n ? (asking.i / n) * 100 : 100}%`; bar.append(fill); top.append(bar);
   const x = el('button', '', '×'); x.type = 'button'; x.title = T.close; x.onclick = closeAsk; top.append(x);
   card.append(top);
@@ -1616,7 +1796,8 @@ function showAsk() {
 async function answerQuestion(q, answer, note) {
   if (STATIC) return;
   try {
-    const res = await (await api('/api/answer', { id: q.id, answer, note })).json();
+    if (!(await ensureWho())) return;
+    const res = await (await api('/api/answer', { id: q.id, answer, note, who: meName() })).json();
     if (res.error) throw new Error(res.error);
     answers = res.answers;
     if (res.done?.length) toast(res.done.join(' · '));
@@ -1643,8 +1824,12 @@ const QUEUE_SKIP = new Set(['issue', 'stats', 'system', 'chapter', 'skill', 'hoo
 let queue = { list: [], i: 0, judged: 0 };
 // What waits for a verdict: elements (of the kinds in ui.queueKinds, if given, in that order) with a film or a picture and
 // no „accepted” or „to fix” yet.
-const waitsForVerdict = (e) => (!ui.queueKinds || ui.queueKinds.includes(e.kind)) && !QUEUE_SKIP.has(e.kind) && (e.media?.length || e.thumb) && !['accepted', 'fix'].includes(reviews[e.id]?.status);
-function queueItems() {
+// On a team map it is this device's person's verdict that counts: what the others judged still waits for them.
+const waitsForVerdict = (e) => (!ui.queueKinds || ui.queueKinds.includes(e.kind)) && !QUEUE_SKIP.has(e.kind) && (e.media?.length || e.thumb) && !['accepted', 'fix'].includes(myReview(e.id)?.status);
+// The other queue: what people disagree on, to look at again together.
+const splitItems = () => graph.entities.filter((e) => isSplit(e.id));
+function queueItems(mode) {
+  if (mode === 'split') return splitItems().sort((a, b) => a.label.localeCompare(b.label));
   const list = graph.entities.filter(waitsForVerdict);
   const stale = (e) => (e.tags ?? []).some((t) => /stary|old/i.test(t.text ?? '')) ? 0 : 1;
   const rank = (e) => { const k = (ui.queueKinds ?? []).indexOf(e.kind); return k < 0 ? 99 : k; };
@@ -1657,8 +1842,9 @@ function updateQueueBtn() {
   $('queueBtn').hidden = STATIC || !n;
   phoneBarUpdate();
 }
-function openQueue() {
-  queue = { list: queueItems(), i: 0, judged: 0 };
+async function openQueue(mode = '') {
+  if (!(await ensureWho())) return;
+  queue = { list: queueItems(mode), i: 0, judged: 0, mode };
   $('queue').classList.add('on');
   showQueue();
 }
@@ -1674,11 +1860,18 @@ function showQueue(noteOpen = false) {
   q.textContent = '';
   const top = el('div', 'qtop');
   const e = queue.list[queue.i];
-  top.append(el('b', '', T.q.title), el('span', '', queue.list.length ? `${Math.min(queue.i + 1, queue.list.length)} ${T.q.of} ${queue.list.length}` : ''));
+  top.append(el('b', '', queue.mode === 'split' ? T.team.splitTitle : T.q.title), el('span', '', queue.list.length ? `${Math.min(queue.i + 1, queue.list.length)} ${T.q.of} ${queue.list.length}` : ''));
+  const nSplit = splitItems().length;
+  if (nSplit || queue.mode === 'split') {
+    const sb = el('button', `splitbtn${queue.mode === 'split' ? ' on' : ''}`, `≠ ${T.team.splitQ(nSplit)}`); sb.type = 'button';
+    sb.onclick = () => openQueue(queue.mode === 'split' ? '' : 'split');
+    top.append(sb);
+  }
+  if (teamOn()) top.append(whoChip());
   const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = `${queue.list.length ? (queue.i / queue.list.length) * 100 : 100}%`; bar.append(fill); top.append(bar);
   const x = el('button', '', '×'); x.type = 'button'; x.title = T.close; x.onclick = closeQueue; top.append(x);
   q.append(top);
-  if (!e) { q.append(el('div', 'qmain', queue.list.length ? T.q.done : T.q.empty)); return; }
+  if (!e) { q.append(el('div', 'qmain', queue.mode === 'split' && !queue.list.length ? T.team.splitEmpty : queue.list.length ? T.q.done : T.q.empty)); return; }
   const main = el('div', 'qmain');
   const media = el('div', 'qmedia');
   const films = (e.media ?? []).filter((m) => /\.(mp4|webm|gif)$/i.test(m));
@@ -1687,6 +1880,14 @@ function showQueue(noteOpen = false) {
   const kind = el('div', 'kind', e.kind); kind.style.color = kindColor(e.kind);
   side.append(kind, el('h2', '', e.label));
   if (e.detail) side.append(el('p', '', e.detail));
+  if (teamOn()) {
+    const by = byOf(reviews[e.id], 'status');
+    const row = peopleRow(by, 'status') ?? el('div', 'people');
+    row.append(voteBtn(e.id));
+    side.append(row);
+    const others = othersNotes(by);
+    if (others) side.append(others);
+  }
   side.append(miniTree(e));
   const t = el('table');
   for (const [k, v] of Object.entries(e.props ?? {}).slice(0, 12)) { const tr = el('tr'); tr.append(el('td', '', k), el('td', '', String(v))); t.append(tr); }
@@ -1770,7 +1971,8 @@ function jumpTo(id) {
 async function judge(status, note = '') {
   const e = queue.list[queue.i];
   if (!e) return;
-  const before = reviews[e.id] ? { status: reviews[e.id].status ?? '', note: reviews[e.id].note ?? '' } : { status: '', note: '' };
+  const mine = myReview(e.id);
+  const before = mine ? { status: mine.status ?? '', note: mine.note ?? '' } : { status: '', note: '' };
   const at = queue.i;
   queue.i++;
   queue.judged++;
@@ -2109,7 +2311,12 @@ function tagsOf(e) {
   if (a?.live) out.push({ text: `● ${T.act.live}`, color: '#5DB88A', solid: true });
   else if (actOn && a?.sessions?.length) out.push({ text: `✎ ${a.sessions.length}`, color: '#A398EE' });
   if (actOn && a?.commits) out.push({ text: `⎇ ${a.commits}`, color: '#D6B662' });
-  if (r?.status) out.push({ text: rLabel(r.status), color: rColor(r.status), solid: true });
+  // On a team map: „Disagree” first, then each person's verdict (Szymon ✓, Anna ✗); otherwise the one verdict.
+  const people = teamOn() ? Object.entries(byOf(r, 'status')).filter(([, x]) => x.status) : [];
+  if (r?.split) out.push({ text: `≠ ${T.team.split}`, color: '#DE8A62', solid: true });
+  if (people.length) for (const [n, x] of people.sort((p, q) => p[0].localeCompare(q[0]))) out.push({ text: `${n} ${RSYM[x.status] ?? ''}`, color: rColor(x.status), solid: true });
+  else if (r?.status) out.push({ text: rLabel(r.status), color: rColor(r.status), solid: true });
+  if (voteCount(e.id) && !teamOn()) out.push({ text: `👍 ${voteCount(e.id)}`, color: '#A398EE' });
   for (const t of e.tags ?? []) out.push(typeof t === 'string' ? { text: t, color: '#9a968c' } : t);
   if ((e.media ?? []).some((m) => isLive(m))) out.push({ text: `● ${T.live}`, color: '#5DB88A' });
   else if ((e.media ?? []).some((m) => /\.(mp4|webm|gif)$/i.test(m))) out.push({ text: `▶ ${T.film}`, color: '#A398EE' });
@@ -2383,7 +2590,9 @@ function draw(payload) {
   graph = payload.graph;
   if (payload.reviews) reviews = payload.reviews;
   if (payload.answers) answers = payload.answers;
+  if (payload.votes) votes = payload.votes;
   showMvp();
+  showWhoBtn();
   updateQueueBtn();
   updateAskBtn();
   if (selection) selection = graph.entities.find((e) => e.id === selection.id) ?? null;
@@ -2645,6 +2854,7 @@ $('zAll').onclick = () => { Object.assign(view, { k: 1, x: 0, y: 0 }); applyView
 $('z3d').onclick = () => setView($('three').classList.contains('on') ? 'graph' : '3d');
 $('queueBtn').onclick = openQueue;
 $('askBtn').onclick = openAsk;
+$('whoBtn').onclick = () => pickWho();
 $('boardBtn').onclick = () => { const b = $('board'); const on = !b.classList.contains('on'); b.classList.toggle('on', on); if (on) showBoard(); };
 
 $('form').onsubmit = (e) => {
@@ -2967,7 +3177,7 @@ async function start() {
     setupUi(STATIC.ui);
     if (STATIC.whole) setBanner('', `${STATIC.base} · ${STATIC.stamp}`);
     else setBanner(`${T.changes}: ${STATIC.from} → ${STATIC.to}`);
-    draw({ graph: STATIC.graph, reviews: STATIC.reviews ?? {}, answers: STATIC.answers ?? {} });
+    draw({ graph: STATIC.graph, reviews: STATIC.reviews ?? {}, answers: STATIC.answers ?? {}, votes: STATIC.votes ?? {} });
     return;
   }
   const s = await (await api('/api/state')).json();

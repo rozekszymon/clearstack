@@ -227,6 +227,29 @@ do not swipe. The swipe works with a mouse too.
 
 ![Swipe review on a phone: right accepts, left marks to fix](docs/phone_swipe.gif)
 
+## A team on one map
+
+Several people can judge the same map, each with their own verdict, answer and vote:
+
+- Name the team in the map's config: `"ui": { "team": ["Ana", "Ben"] }`. The first name owns every verdict and answer
+  given before the team existed. Without `ui.team` the map stays a one-person map, as before.
+- Each browser or phone picks its name once (**Who is judging?**, asked at the first verdict, answer, vote or swipe;
+  a name not on the list can be typed). It is kept in that browser only (`localStorage`), no passwords: the map trusts
+  whoever holds the device, as before. Change it with the name chip in the header, the review queue or the questions.
+- Verdicts (To do, To fix, Tested, Accepted) and answers are kept per person in `.clearmap/<map>.reviews.json` and
+  `.clearmap/<map>.answers.json` under `by`: `{ "Ana": { "status": "accepted", "note": "", "at": "…" } }`. The top of
+  each entry (`status` or `answer`, `note`, `at`, `who`) still holds the latest one, so scripts that read the file go on
+  working; `split: true` marks a disagreement (one says Tested or Accepted, another To fix; or two different answers,
+  "later" not counted).
+- Cards, the element panel and the review queue show everyone as small chips (`Ana ✓`, `Ben ✗`) and **Disagree**
+  first. In Cards a disagreement gets its own section on top; the review queue has a **Disagree** button that goes
+  through them one by one. Each person's own queue holds what *they* have not judged yet.
+- 👍 votes: one per person on a card or a question (a second click takes it back), in `.clearmap/<map>.votes.json`
+  (`{ "<id>": ["Ana", "Ben"] }`). Cards sort by votes with the **👍 votes** switch; the questions come most voted first.
+- On the same Wi-Fi the team uses one map through `--lan` (see On the phone). A teammate elsewhere can share by git:
+  commit the three files (`reviews`, `answers`, `votes`) and pull. When both judged the same element, git may show a
+  conflict on it: keep both names under `by`. (A shared server for remote teams is later work.)
+
 ## Known limits
 
 - Large maps open at a readable zoom. Trackpad: two fingers pan, pinch zooms; mouse: the wheel zooms, drag pans; keys + − 0 and the arrows; ⤢ shows the whole map. The layout is cached, so a click or a verdict redraws only the cards.

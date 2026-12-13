@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A team on one map: `ui.team` names the people; each device picks its name once; verdicts, answers and 👍 votes
+  are kept per person (`by` in reviews and answers, a new votes file), a „Disagree” chip, section and queue run, cards
+  and questions sorted by votes.
 - Live work at a glance: the phone's pairing QR in the first-run panel (with `--lan`), cards a running Claude session
   edits now glow green on the graph and in Cards (checked every 30 s), issue cards show their number and board column,
   and the chat has a „Now running” strip plus a check before an order that touches what a live session is editing
