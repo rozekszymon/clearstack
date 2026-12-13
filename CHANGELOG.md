@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- Questions can carry pictures: a question's `media` (repo paths) is drawn on its card above the answer buttons, so a
+  proposal is judged next to its reference image.
+
 ### Changed
 
 - ClearMap made project-neutral again: inbox entries are written in English by default (`note.txt`, `kind:`, `about:`,
