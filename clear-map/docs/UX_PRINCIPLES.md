@@ -6,7 +6,7 @@ The side panel is an inspector for the selected element plus an AI chat. The own
 |---|---|---|
 | 1 | **No scroll inside scroll.** Inline scroll areas inside a scrolling page are an anti-pattern: people miss content and scroll the wrong area (Baymard; nested scrollbars and accessibility). | One scroll area at a time: tabs **Element** and **Chat** share the panel; each scrolls on its own with `overscroll-behavior: contain`. |
 | 2 | **An inspector shows the selection, most used first.** Apple's inspector guidance: details of the current selection, simple controls, grouped in disclosure groups. | Sticky head: kind, name, close, verdict. Then description, film, and the rest in sections. |
-| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the prompt opens from "+ Gemini prompt". |
+| 3 | **Progressive disclosure.** Show the most important options first and defer the rest; what is shown first signals importance (NN/g, IxDF). | Data, Notes and files, Links and Problems are collapsible sections; the prompt opens from "+ prompt". |
 | 4 | **Tabs for a few long sections, accordions for many short ones** (NN/g tabs vs accordions). | Tabs for element vs chat; accordions inside the element. |
 | 5 | **One primary action per view** (Visa, Elastic EUI, Apple HIG, Balsamiq). | One violet button in the notes: **Save**; "Send to Claude" is secondary (outlined). |
 | 6 | **A segmented control for a short, mutually exclusive state that applies at once** (Apple HIG segmented controls, ServiceTitan, Telerik: 2 to 5 options). | The verdict is a 4-part segmented control that saves on click; click the lit one to clear it. No separate save. |
@@ -35,6 +35,20 @@ layout and the swipe queue were checked against the pre-delivery checklist of th
 | P9 | **One screen at a time on a phone.** | The element panel and the chat cover the whole screen with a Back to the map; the header scrolls sideways instead of wrapping into half the screen. |
 | P10 | **Security first on the home network.** | `--lan` listens on the computer's own LAN address only, pairs a device once by a QR link (an HttpOnly cookie), and answers nothing without it; plain HTTP, said so. |
 
+## First run, errors and activity (13.12.2026)
+
+Compared with the open-source tools around Claude Code (Opcode, CloudCLI, ChatML, amux, Vibe Kanban, ccboard): they
+show sessions and diffs, none shows where on the project the agents are working. ClearMap's answer:
+
+| # | Principle | What ClearMap does |
+|---|---|---|
+| F1 | **Useful in the first minute** (no empty state that only says „configure me”). | No `.clearmap/` map: the automatic map (folders, imports, docs, Claude setup) opens at once; the panel says how to get the project's own map. |
+| F2 | **An error says what failed, why and what to do** (NN/g error message guidelines). | A failing map command shows the command, the end of its error and a fix, with Try again; the page stays usable. |
+| F3 | **Teach the loop where it happens.** | Before anything is picked, the panel shows the four steps (look, pick, judge, ask) and the keys; steps the page cannot do are left out. |
+| F4 | **Show work where it lands, not in a separate list.** | Activity lights the cards sessions and commits touch, green while live; the list of sessions only filters the map. |
+| F5 | **Every view has an address.** | `#e=<id>` opens the same card in a tab that shows it; 🔗 copies it. |
+
+
 ## Sources
 
 - Baymard Institute, "Avoid inline scroll areas": https://baymard.com/blog/inline-scroll-areas
@@ -58,3 +72,7 @@ layout and the swipe queue were checked against the pre-delivery checklist of th
 - UX Collective, "Where should AI sit in your UI?": https://uxdesign.cc/where-should-ai-sit-in-your-ui-1710a258390e
 - Smashing Magazine, Inclusive dark mode: https://smashingmagazine.com/2025/04/inclusive-dark-mode-designing-accessible-dark-themes/
 - Apple HIG, Dark mode: https://developer.apple.com/design/human-interface-guidelines/dark-mode
+- NN/g, Error message guidelines: https://www.nngroup.com/articles/error-message-guidelines/
+- Nimbalyst, Best Claude Code GUI tools 2026 (vendor comparison): https://www.nimbalyst.com/blog/best-claude-code-gui-tools-2026/
+- amux, Best Claude Code session managers 2026: https://amux.io/guides/best-claude-code-session-managers-2026/
+- Vibe Kanban: https://github.com/BloopAI/vibe-kanban

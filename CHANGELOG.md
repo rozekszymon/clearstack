@@ -20,6 +20,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
   so films no longer go black after a few dozen cards; a film that fails to load says so, with Retry.
 
 ### Added
+- ClearMap first run: with no `.clearmap/` map, an automatic map (folders and imports, Claude setup, docs) opens at once, with a short how-to in the side panel.
+- ClearMap Activity: the cards that this repo's Claude Code sessions (last 24 h, live ones in green) and recent commits touch light up; pick a session or commit to see only its cards.
+- ClearMap map errors on the page (the failing command, the end of its error, what to do) with Try again; `python`/`python3` fall back to each other.
+- ClearMap links and keys: `#e=<id>` opens the same card, 🔗 copies it, `/` jumps to search.
+- ClearMap config: `ui.text` (a map's own words), `ui.activity`, `ui.live.binary`; inbox words for answers to questions.
 
 - ClearMap on the phone: `--lan` (or `CLEARMAP_LAN=1`) also listens on the computer's home-network address; a phone
   pairs once with a QR link (printed at start and shown under the new **Phone** button), kept as an HttpOnly cookie,

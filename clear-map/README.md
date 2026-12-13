@@ -25,7 +25,8 @@ Nothing is pushed. Merging the session branch is yours to do.
 
 - Node.js 20 or newer
 - [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in (`claude` once in a terminal)
-- A clean working tree in the repository you open, with at least one map in `.clearmap/`
+- A clean working tree in the repository you open (for the chat; `--view` works on any tree)
+- Nothing else: with no map in `.clearmap/` yet, ClearMap draws the [automatic map](#first-run-the-automatic-map)
 
 ## Run
 
@@ -59,6 +60,45 @@ node server.mjs --repo <your repo> --init
 - Commit `.clearmap/` with the project; from then on `node server.mjs --repo <your repo>` opens it. Run `--init` again later to refresh `INIT_PROMPT.md` (an existing map is kept).
 - The prompt is the method used for the Kresy Mroku map (a Unity game: units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.
 
+## First run: the automatic map
+
+Open any repository: with no map in `.clearmap/`, ClearMap draws one by itself (Node and git only, a second or two on a
+big repo). Its tabs:
+
+- **Folders and imports**: the tracked folders (every file in a small repo), with their languages and file counts, and
+  the import links between them (JavaScript/TypeScript, Python, C/C++ includes), counted.
+- **Claude setup**: `CLAUDE.md` / `AGENTS.md`, the skills, agents and commands in `.claude/`, and the hooks of its
+  settings; a skill with no description is flagged in Problems.
+- **Docs**: the docs at the top of the repo.
+
+It reads any commit the same way, so the comparator works on it too. The side panel says how to get a map in the
+project's own words: restart with `--init`, and the agent builds it with you from `.clearmap/INIT_PROMPT.md`.
+
+When a map command fails (a missing interpreter, a crash, output that is not JSON), ClearMap still opens: the page says
+which command failed, the end of its error and what to do, and **Try again** reads it once more after the fix.
+`python` and `python3` stand in for each other when one of them is missing.
+
+## Activity: where the work is
+
+The **Activity** button lights up the cards somebody is working on, from two local sources:
+
+- the Claude Code sessions of this repository (every worktree of it) in the last 24 hours, read from their transcripts
+  in `~/.claude/projects`: the files each session edited. A session that wrote in the last 10 minutes is **live**:
+  its cards get a green frame and a „now” chip;
+- the commits of the last day, 3 or 7 days on every local branch and remote: amber.
+
+The panel lists the sessions (title, how long ago, files edited, branch) and the commits; pick one to see only its
+cards, and the map moves to them. An element's panel lists the sessions and commits that touched it. Files are matched
+to elements by the paths an element names (`path`, `files`, `thumb`, `media`, and paths in its `props`); a file that
+more than 12 elements name (a shared list, a shared picture) is left out. Nothing leaves the computer;
+`ui.activity: false` turns it off, `ui.activity.hours` sets the session window.
+
+## Links and keys
+
+Picking a card writes `#e=<id>` into the address: send that link and it opens with the same card picked, in a tab that
+shows it (the 🔗 button copies it). `/` jumps to the search, Esc closes, `+ − 0` and the arrows move the map.
+
+
 ## Define a map
 
 A map is a file `.clearmap/<id>.json` in the repository:
@@ -87,7 +127,7 @@ The command runs in the repository root and prints one JSON document:
 - `id` must be stable between runs: the diff matches elements by id.
 - `kind`, `label` and `detail` are shown on the element; a change in any of them marks it as changed.
 - `entities` may also be an object keyed by id.
-- Any language works. A working example is in [examples/service-bus-topology](examples/service-bus-topology).
+- Any language works. A working example is in [examples/service-bus-topology](https://github.com/rozekszymon/clearstack/tree/main/clear-map/examples/service-bus-topology).
 
 ## Rich maps (since 2026-12-11)
 
@@ -95,7 +135,8 @@ Besides `id`, `kind`, `label` and `detail`, an entity may carry `group` (for fil
 
 The map definition may add:
 - `revCommand`: the command that prints the map of any commit, `{rev}` replaced (default: `command` plus `--rev {rev}`). The header's Compare picks two commits and marks added (green), changed (orange) and removed (red).
-- `ui`: `lang` (`en`, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too, `then`: kinds shown one step further, next to those neighbours, e.g. the effects of a monster's powers; selecting an element lights both steps), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`).
+- `ui`: `lang` (`en` by default, `pl`), `filters` (`id`, `label`, `groups`, `with`: kinds of neighbours to show too, `then`: kinds shown one step further, next to those neighbours, e.g. the effects of a monster's powers; selecting an element lights both steps), `defaultFilter`, `kindColors`, `examples` (starter prompts: a list, or an object keyed by entity kind with `"*"` as the fallback and `{label}` for the selected element), `bugKinds` (entity kinds shown as linked bugs in an element's Problems, default `["bug", "issue"]`), `queueKinds` (what the review queue shows, in that order), `filmFirstKinds` (kinds whose film comes before the picture), `text` (the map's own words over the built-in ones, e.g. `{"addPrompt": "+ image prompt"}`), `activity` (`false`, or `{"hours": 48}`), `live.binary` (folders of the live preview served as plain bytes).
+- `inbox.lang`: the words of a saved note (`en` by default: `note.txt`; `pl` keeps the Polish `notatka.txt` format some repos' tools read).
 - Entity `usage` (optional): `{prompts, fresh, tokens, last}`, what Claude's work on this element cost; shown as a `◆ 12k` chip and a line in the panel. The starter kit fills it from the transcripts for folders and docs (see `clearmap_kit/claude_usage.py`, `work`).
 - `ui.live` (since 2026-12-12): a live preview instead of films. `dir`: a folder of the repo with a web build and its `index.html` (e.g. a game's own models and clips); an element whose `media` holds `<dir>/index.html#…` shows that build in its panel, one frame kept for all elements and told what to show by `postMessage({[message]: hash})`. `message` (default `live`): the key the build listens for; `roots`: more folders (relative to the main working tree) where a build kept out of git may sit; `command`: how to build it, shown when it is missing. The map's server serves the folder at `/live/`, read-only, in a CSP sandbox with an origin of its own: the build cannot reach the chat's token or the API, and its files answer only that sandboxed origin. Opened as a file, the panel shows `<dir>/<model>.jpg` instead.
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).

@@ -11,6 +11,8 @@ import { parseArgs } from 'node:util';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import QRCode from 'qrcode';
 import { createGithub } from './github.mjs';
+import { automap, autoDefinition } from './automap.mjs';
+import { activity } from './activity.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values: args } = parseArgs({
@@ -48,10 +50,27 @@ const MAPS_DIR = '.clearmap';
 function run(cmd, cmdArgs) {
   return new Promise((resolve, reject) => {
     execFile(cmd, cmdArgs, { cwd: repo, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
-      if (err) reject(new Error(`${path.basename(cmd)} ${cmdArgs.join(' ')}: ${stderr || err.message}`));
+      if (err) reject(Object.assign(new Error(`${path.basename(cmd)} ${cmdArgs.join(' ')}: ${stderr || err.message}`), { code: err.code }));
       else resolve(stdout);
     });
   });
+}
+
+// A map command: "python" is "python3" on a Mac and the other way round on Windows, so the missing one falls back to
+// the other; any other failure says which command, where, and what to try.
+async function runMapCommand([cmd, ...cmdArgs], label) {
+  try {
+    return await run(cmd, cmdArgs);
+  } catch (e) {
+    const twin = { python: 'python3', python3: 'python', py: 'python3' }[cmd];
+    if (e.code === 'ENOENT' && twin) {
+      try { return await run(twin, cmdArgs); } catch (e2) { if (e2.code !== 'ENOENT') e = e2; }
+    }
+    const fix = e.code === 'ENOENT'
+      ? `"${cmd}" was not found on this computer. Install it, or change "command" in ${label} to a program that exists (e.g. "python3").`
+      : `Run it yourself in ${repo} to see the whole error: ${[cmd, ...cmdArgs].join(' ')}`;
+    throw new Error(`The map command failed (${label}).\n${e.message.trim().split('\n').slice(-12).join('\n')}\n\nWhat to do: ${fix}`);
+  }
 }
 
 // One git command at a time: a status poll must not meet a commit on index.lock.
@@ -75,9 +94,16 @@ if (args.init) {
 function loadMapDefinition() {
   const dir = path.join(repo, MAPS_DIR);
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
-  const maps = files.map((f) => ({ id: path.basename(f, '.json'), ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }));
+  // Files next to a map that are not maps themselves: its verdicts and answers.
+  const maps = files.filter((f) => !/\.(reviews|answers)\.json$/.test(f)).map((f) => {
+    let body;
+    try { body = JSON.parse(readFileSync(path.join(dir, f), 'utf8')); } catch (e) { throw new Error(`${MAPS_DIR}/${f} is not valid JSON: ${e.message}`); }
+    return { id: path.basename(f, '.json'), ...body };
+  }).filter((m) => m.command || m.title);
+  // No map yet: the automatic one (folders, imports, docs, the Claude Code setup), until the project writes its own.
+  if (!maps.length && !args.map) return autoDefinition(repo);
   const map = args.map ? maps.find((m) => m.id === args.map) : maps[0];
-  if (!map) throw new Error(`No map${args.map ? ` "${args.map}"` : ''} in ${dir}. A map is a JSON file with "title" and "command"; see the README.`);
+  if (!map) throw new Error(`No map "${args.map}" in ${dir}. The maps there: ${maps.map((m) => m.id).join(', ') || 'none'}.`);
   if (!Array.isArray(map.command) || !map.command.length) throw new Error(`Map "${map.id}" needs "command": an array, the program that prints the map as JSON.`);
   return map;
 }
@@ -86,10 +112,18 @@ function loadMapDefinition() {
 // Extra fields (group, props, thumb, media, problems...) pass through to the page; the diff looks at all but problems.
 // With rev, the map is read from that commit (map.revCommand, "{rev}" replaced), for the commit comparator.
 async function extract(rev) {
-  const [cmd, ...cmdArgs] = rev
-    ? (state.map.revCommand ?? [...state.map.command, '--rev', '{rev}']).map((a) => a.replace('{rev}', rev))
-    : state.map.command;
-  const doc = JSON.parse(await run(cmd, cmdArgs));
+  const label = `${MAPS_DIR}/${state.map.id}.json`;
+  let doc;
+  if (state.map.auto) doc = await automap(repo, rev);
+  else {
+    const out = await runMapCommand(rev
+      ? (state.map.revCommand ?? [...state.map.command, '--rev', '{rev}']).map((a) => a.replace('{rev}', rev))
+      : state.map.command, label);
+    try { doc = JSON.parse(out); } catch (e) {
+      throw new Error(`The map command (${label}) printed something that is not JSON (${e.message}). It must print one JSON document and nothing else; it began with:\n${out.trim().slice(0, 300) || '(nothing)'}`);
+    }
+    if (!doc || typeof doc !== 'object' || !doc.entities) throw new Error(`The map command (${label}) printed JSON without "entities". See the README, "Define a map".`);
+  }
   const list = (value) => (Array.isArray(value) ? value : Object.entries(value ?? {}).map(([id, v]) => ({ id, ...v })));
   const entities = list(doc.entities).map((e) => ({
     ...e, id: String(e.id), kind: e.kind ?? 'element', label: e.label ?? String(e.id), detail: e.detail ?? null,
@@ -137,7 +171,10 @@ let abort = null;
 
 async function redraw() {
   try {
-    state.graph = compare(state.baseGraph, await extract());
+    const now = await extract();
+    // The map failed at start: the first good read is the base.
+    if (state.baseFailed) { state.baseGraph = now; state.baseFailed = false; }
+    state.graph = compare(state.baseGraph, now);
     state.mapError = null;
   } catch (e) {
     state.mapError = e.message;
@@ -322,7 +359,14 @@ const routes = {
     repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
     branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
     view: args.view, full: args.full, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null,
+    auto: !!state.map.auto, mapFile: state.map.auto ? null : `${MAPS_DIR}/${state.map.id}.json`,
   }),
+  // Read the map again now (after editing the map's command or files by hand).
+  'POST /api/refresh': async (req, res) => {
+    await redraw();
+    if (state.baseFailed && !state.mapError) { state.baseGraph = await extract().catch(() => state.baseGraph); state.baseFailed = false; await redraw(); }
+    json(res, 200, mapPayload());
+  },
   'GET /api/commits': async (req, res) => {
     const out = await git('log', '-40', '--format=%h%x09%cs%x09%s');
     json(res, 200, out.split('\n').filter(Boolean).map((l) => { const [sha, date, subject] = l.split('\t'); return { sha, date, subject }; }));
@@ -336,6 +380,16 @@ const routes = {
     json(res, 200, { graph: compare(before, after), from, to: to || 'now' });
   },
   'GET /api/map': async (req, res) => json(res, 200, mapPayload()),
+  // Where work is happening: commits of the last days and this repo's Claude Code sessions, matched to the elements.
+  // Local only (git and ~/.claude/projects); ui.activity: false turns it off, ui.activity.hours sets the session window.
+  'GET /api/activity': async (req, res) => {
+    const cfg = state.map.ui?.activity;
+    if (cfg === false) return json(res, 404, { error: 'Activity is off for this map (ui.activity: false)' });
+    const days = Math.min(30, Math.max(1, Number(new URL(req.url, 'http://localhost').searchParams.get('days')) || 3));
+    const hours = Math.min(24 * 14, Math.max(1, Number(cfg?.hours) || 24));
+    const graph = state.view ?? state.graph;
+    json(res, 200, await activity({ repo, mainTree, entities: graph?.entities ?? [], days, hours }));
+  },
   // The phone pairing link and its QR code (SVG), for the phone button of the map on this computer.
   'GET /api/pair': async (req, res) => json(res, 200, lan.url
     ? { url: lan.url, ip: lan.ip, svg: await QRCode.toString(lan.url, { type: 'svg', margin: 2, color: { dark: '#111111', light: '#ffffff' } }) }
@@ -587,7 +641,7 @@ function serveLive(url, req, res) {
   for (const base of bases.filter((b) => existsSync(path.join(b, live.dir, 'index.html')))) {
     const root = path.resolve(base, live.dir);
     const file = path.resolve(root, rel);
-    const type = file.endsWith('.wasm.unityweb') ? 'application/wasm' : file.endsWith('.js.unityweb') ? 'text/javascript' : LIVE_TYPES[path.extname(file).toLowerCase()];
+    const type = file.endsWith('.wasm.unityweb') ? 'application/wasm' : file.endsWith('.js.unityweb') ? 'text/javascript' : (live.binary ?? []).some((d) => rel.startsWith(d)) ? 'application/octet-stream' : LIVE_TYPES[path.extname(file).toLowerCase()];
     if (!file.startsWith(root + path.sep) || !type || !existsSync(file) || !statSync(file).isFile()) continue;
     if (!realpathSync(file).startsWith(realpathSync(root) + path.sep)) continue;
     // Framed by this map only (frame-ancestors instead of the global no-framing header), and readable by the
@@ -649,11 +703,11 @@ function saveAttachments(files, selection) {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  const name = `${stamp}_czat${selection ? `_${slug(selection.slice(selection.indexOf(':') + 1))}` : ''}`;
+  const name = `${stamp}_${inboxWords(state.map.inbox).chat}${selection ? `_${slug(selection.slice(selection.indexOf(':') + 1))}` : ''}`;
   const folder = state.map.inbox ? path.join(inboxRoot(), name) : path.join(tmpdir(), 'clearmap', name);
   mkdirSync(folder, { recursive: true });
   return files.map((f, i) => {
-    const file = path.join(folder, path.basename(f.name || `plik_${i + 1}`).replace(/[^\w.\-]/g, '_'));
+    const file = path.join(folder, path.basename(f.name || `file_${i + 1}`).replace(/[^\w.\-]/g, '_'));
     writeFileSync(file, Buffer.from(f.data, 'base64'));
     return file;
   });
@@ -661,8 +715,8 @@ function saveAttachments(files, selection) {
 
 // The words of an inbox entry (inbox.lang: "en" by default; "pl" keeps the Polish format some repos' tools read).
 const INBOX_WORDS = {
-  en: { file: 'note.txt', kind: 'kind', about: 'about', element: 'element', when: 'when', verdict: 'verdict', files: 'files', prompt: 'Prompt to regenerate:', notes: 'Notes:', note: 'Note from the map (ClearMap)', folder: 'map', locale: 'en-GB', question: 'Question from the map', yes: 'Answer: yes, do it.', answerKind: 'Question from the map: yes, do it (ClearMap)' },
-  pl: { file: 'notatka.txt', kind: 'rodzaj', about: 'dotyczy', element: 'element mapy', when: 'kiedy', verdict: 'werdykt', files: 'pliki', prompt: 'Prompt do przegenerowania:', notes: 'Moje uwagi:', note: 'Uwaga z mapy gry (ClearMap)', folder: 'mapa', locale: 'pl-PL', question: 'Pytanie z mapy', yes: 'Odpowiedź: tak, zrobić.', answerKind: 'Pytanie z mapy: tak, zrobić (ClearMap)' },
+  en: { file: 'note.txt', kind: 'kind', about: 'about', element: 'element', when: 'when', verdict: 'verdict', files: 'files', prompt: 'Prompt to regenerate:', notes: 'Notes:', note: 'Note from the map (ClearMap)', folder: 'map', chat: 'chat', locale: 'en-GB', question: 'Question from the map', yes: 'Answer: yes, do it.', answerKind: 'Question from the map: yes, do it (ClearMap)' },
+  pl: { file: 'notatka.txt', kind: 'rodzaj', about: 'dotyczy', element: 'element mapy', when: 'kiedy', verdict: 'werdykt', files: 'pliki', prompt: 'Prompt do przegenerowania:', notes: 'Moje uwagi:', note: 'Uwaga z mapy gry (ClearMap)', folder: 'mapa', chat: 'czat', locale: 'pl-PL', question: 'Pytanie z mapy', yes: 'Odpowiedź: tak, zrobić.', answerKind: 'Pytanie z mapy: tak, zrobić (ClearMap)' },
 };
 const inboxWords = (cfg) => INBOX_WORDS[cfg?.lang] ?? INBOX_WORDS.en;
 
@@ -671,7 +725,7 @@ function inboxRoot() {
 }
 
 const slug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L')
-  .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'wpis';
+  .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'entry';
 
 function writeNote(entity, { note = '', prompt = '', verdict = '', files = [], kind = null }) {
   const cfg = state.map.inbox;
@@ -686,7 +740,7 @@ function writeNote(entity, { note = '', prompt = '', verdict = '', files = [], k
   mkdirSync(folder, { recursive: true });
   const names = [];
   for (const f of files) {
-    const name = path.basename(f.name || 'plik').replace(/[^\w.\-]/g, '_');
+    const name = path.basename(f.name || 'file').replace(/[^\w.\-]/g, '_');
     writeFileSync(path.join(folder, name), Buffer.from(f.data, 'base64'));
     names.push(name);
   }
@@ -738,8 +792,16 @@ async function main() {
   if (!args.view && dirty.length) {
     throw new Error(`ClearMap starts from a clean working tree, and ${repo} has uncommitted changes. Commit or stash them first, use a separate worktree, or open it with --view (no chat).`);
   }
-  // The tree is clean, so what the map shows now is the base every later change is compared with.
-  state.baseGraph = await extract();
+  // The tree is clean, so what the map shows now is the base every later change is compared with. A map command that
+  // fails does not stop ClearMap: the page shows why and what to do, and Refresh reads it again once it is fixed.
+  try {
+    state.baseGraph = await extract();
+  } catch (e) {
+    console.error(e.message);
+    state.baseGraph = { entities: [], relationships: [], problems: [], questions: [] };
+    state.mapError = e.message;
+    state.baseFailed = true;
+  }
   state.graph = compare(state.baseGraph, state.baseGraph);
   github = createGithub(state.map.github, mainTree ?? repo);
   await withGithub();
@@ -749,7 +811,8 @@ async function main() {
   server.listen(port, '127.0.0.1', () => {
     console.log(`ClearMap: http://127.0.0.1:${port}/`);
     console.log(`  repo   ${repo} (${state.startBranch} @ ${state.base.slice(0, 7)})`);
-    console.log(`  map    ${state.map.id}: ${state.map.title}`);
+    console.log(`  map    ${state.map.auto ? 'automatic (no .clearmap/ map yet; --init writes a starter)' : `${state.map.id}: ${state.map.title}`}`);
+    if (state.mapError) console.log(`  map command failed: the page shows why`);
     console.log(`  model  ${state.model}`);
   });
 }

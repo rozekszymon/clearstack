@@ -152,7 +152,21 @@
   @media (max-width: 1100px) { #legend .hint { display: none; } }
   #map { touch-action: none; }
   #legend .added { color: var(--green); } #legend .removed { color: var(--red); } #legend .changed { color: var(--orange); }
-  #maperror { position: absolute; left: 18px; top: 14px; right: 18px; font: 12px var(--mono); color: var(--red); white-space: pre-wrap; }
+  #maperror { display: none; position: absolute; left: 18px; top: 14px; right: 18px; z-index: 4; max-height: 60%; overflow: auto; overscroll-behavior: contain;
+    background: var(--panel); border: 1px solid var(--red); border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  #maperror.on { display: block; }
+  #maperror.center { left: 50%; top: 50%; right: auto; transform: translate(-50%, -50%); width: min(720px, calc(100% - 36px)); }
+  #maperror b { display: block; font: 600 16px var(--sans); color: var(--red); margin-bottom: 8px; }
+  #maperror pre { font: 12px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; margin: 0 0 10px; }
+  #maperror p { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .welcome { padding: 18px 22px; color: var(--text); font-size: 14px; line-height: 1.55; }
+  .welcome h3 { font: 600 16px var(--sans); margin: 0 0 10px; }
+  .welcome ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+  .welcome li b { color: var(--violet); font-weight: 600; }
+  .welcome .keys { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  .welcome .autocard { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 10px; }
+  .welcome .autocard p { color: var(--muted); margin: 6px 0 8px; font-size: 13px; }
+  .welcome .autocard code { font: 12px var(--mono); background: var(--bg); padding: 3px 7px; border-radius: 6px; user-select: all; }
   #banner { position: absolute; left: 18px; top: 12px; font: 18px var(--display); letter-spacing: .03em; color: var(--text); text-transform: uppercase; }
   #banner small { font: 13px var(--sans); color: var(--muted); text-transform: none; margin-left: 8px; letter-spacing: 0; }
   .node { cursor: pointer; }
@@ -188,6 +202,34 @@
   .edge.removed path { stroke: var(--red); stroke-dasharray: 6 4; } .edge.removed text { fill: var(--red); }
   #problems { position: absolute; top: 0; left: 0; bottom: 0; width: 420px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 16px 18px; display: none; z-index: 2; }
   #problems.open { display: block; }
+  #activity { position: absolute; top: 0; left: 0; bottom: 0; width: 400px; max-width: calc(100% - 20px); background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px; display: none; z-index: 2; }
+  #activity.open { display: block; }
+  #activity h2 { font: 22px var(--display); text-transform: uppercase; margin: 0 0 8px; letter-spacing: .03em; }
+  #activity h4 { margin: 16px 0 6px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  #activity .help { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 0 0 10px; }
+  #activity .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  #activity .seg button { background: transparent; color: var(--muted); border: 0; padding: 5px 12px; font: 13px var(--sans); cursor: pointer; }
+  #activity .seg button.on { background: var(--violet); color: #fff; }
+  .arow { display: grid; grid-template-columns: 12px 1fr; gap: 2px 8px; width: 100%; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 10px; padding: 8px 10px; cursor: pointer; font: 13.5px var(--sans); }
+  .arow:hover { border-color: var(--line); }
+  .arow.on { border-color: var(--violet); background: rgba(103,74,252,.12); }
+  .arow .adot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #8F7BFF; }
+  .arow .adot.live { background: #2FAD6B; box-shadow: 0 0 0 0 rgba(47,173,107,.6); }
+  .arow .adot.commit { background: #E8C14A; border-radius: 2px; }
+  .arow small { grid-column: 2; color: var(--muted); font-size: 12px; }
+  .arow code { font: 12px var(--mono); color: var(--muted); margin-right: 6px; }
+  .actlist { display: grid; gap: 6px; font-size: 13px; }
+  .actlist .muted { color: var(--muted); font-size: 12px; }
+  #graph .node.act rect.box { stroke: #8F7BFF; stroke-width: 2.2; }
+  #graph .node.act.commit rect.box { stroke: #E8C14A; }
+  #graph .node.act.live rect.box { stroke: #2FAD6B; stroke-width: 3; }
+  #graph .node.quiet { opacity: .28; }
+  @media (prefers-reduced-motion: no-preference) {
+    #graph .node.act.live rect.box { animation: livepulse 1.6s ease-in-out infinite; }
+    .arow .adot.live { animation: dotpulse 1.6s ease-out infinite; }
+  }
+  @keyframes livepulse { 50% { stroke-opacity: .35; } }
+  @keyframes dotpulse { 0% { box-shadow: 0 0 0 0 rgba(47,173,107,.6); } 100% { box-shadow: 0 0 0 8px rgba(47,173,107,0); } }
   #problems h2 { font: 22px var(--display); text-transform: uppercase; margin: 0 0 10px; letter-spacing: .03em; }
   #problems h4 { margin: 14px 0 6px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
   .prob { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 7px 10px; margin: 0 0 6px; font: 13px/1.4 var(--sans); cursor: pointer; }
@@ -211,6 +253,7 @@
   #attached button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; }
   #form.drop { outline: 2px dashed #674AFC; outline-offset: -4px; }
   .det { position: relative; }
+  .det .close.linkbtn { right: 40px; font-size: 13px; }
   .det .close { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; opacity: .75; }
   .det .close:hover { opacity: 1; border-color: #674AFC; }
   .det { padding: 0 20px 18px; }
@@ -238,6 +281,8 @@
   .det .media { background: #0e0e0e; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0 0 8px; display: grid; place-items: center; min-height: 120px; }
   .det .media img, .det .media video { max-width: 100%; max-height: 260px; display: block; }
   .det .media.live { display: block; min-height: 0; }
+  .det .media .liveholder.livestart { background: #9eb3c7 center / cover no-repeat; display: grid; place-items: center; }
+  .det .media .livego { font: 600 16px var(--sans); padding: 12px 20px; border-radius: 10px; border: 1px solid var(--violet); background: rgba(21,21,21,.85); color: var(--text); cursor: pointer; }
   .det .media .liveholder { width: 100%; background: linear-gradient(135deg, transparent calc(100% - 12px), #674AFC calc(100% - 12px)); height: min(62vh, 620px); min-height: 280px; resize: vertical; overflow: hidden; }
   iframe.livefloat { position: fixed; z-index: 30; border: 0; display: none; background: #9eb3c7; }
   .det .media .livenote { padding: 8px 10px; color: var(--muted); font-size: 12px; }
@@ -405,6 +450,7 @@
     #phonebar button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     #phonebar button:active { background: rgba(255,255,255,.07); }
     .det .close { width: 44px; height: 44px; }
+    .det .close.linkbtn { right: 52px; }
     .review .states button, .seg button { min-height: 44px; }
     #toast { bottom: calc(68px + env(safe-area-inset-bottom)); max-width: calc(100vw - 20px); display: none; }
     #toast.on { display: flex; align-items: center; }
@@ -454,7 +500,7 @@
   <span class="crumb"><b id="repo"></b> <span id="title"></span></span>
   <div class="tabs" id="tabs"></div>
   <input id="search" type="search" autocomplete="off">
-  <button class="tool-btn" id="probBtn" type="button"></button>
+  <button class="tool-btn" id="probBtn" type="button"></button><button class="tool-btn" id="actBtn" type="button" hidden></button>
   <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
   <span class="mvp" id="mvp"></span>
   <span class="spacer"></span>
@@ -466,7 +512,7 @@
   <span class="pill ghost" id="branch"></span>
 </header>
 <main>
-  <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div>
+  <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div><div id="activity"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
     <div id="three"></div><div id="legend3d"></div><div id="board"></div></section><div id="queue" role="dialog" aria-modal="true"></div><div id="ask" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
   <aside id="aside" data-tab="element">
@@ -495,7 +541,7 @@ const LIVE_KEY = '__LIVEKEY__';
 const STATIC = window.STATIC ?? null;
 const $ = (id) => document.getElementById(id);
 const log = $('log'), input = $('input'), sendButton = $('send');
-let busy = false, selection = null, openReview = null, graph = null, ui = {}, filter = null, query = '', compareInfo = null, viewOnly = false;
+let busy = false, selection = null, openReview = null, graph = null, ui = {}, filter = null, query = '', compareInfo = null, viewOnly = false, serverState = {};
 
 const NODE_W = 236, NODE_H = 78;
 const STR = {
@@ -504,7 +550,7 @@ const STR = {
     problems: 'Problems', search: 'Search', compare: 'Compare', current: 'Back to now', now: 'working tree', changes: 'Changes',
     hint: 'Click an element on the map, then ask about it or order a change. The agent edits files on a session branch; you approve or reject what the map shows.',
     viewOnly: 'View mode: the map, verdicts, notes to the inbox and the comparator work; the chat is off. To chat with Claude, start the map without --view.', viewBar: 'Chat is off in view mode · notes still go to the inbox („Save”)',
-    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or "To fix" on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'Esc close · two-finger swipe moves', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', live: 'live', liveFile: 'The live preview runs from the map\'s server, not from a file.', liveOpen: 'Start it with', links2: 'links', flat: 'Back to the flat map',
+    allow: 'Allow', allowAll: 'Allow all from now on', deny: 'Deny', allowed: 'allowed', denied: 'denied', sendNow: 'Send to the agent now', attach: 'Attach files (or drop them on the chat, or paste)', close: 'Close (Esc)', tabElement: 'Element', tabChat: 'Chat', pickHint: 'Click an element on the map to see its data, give it a verdict and add notes. Ask the agent in the Chat tab.', sec: { data: 'Data', links: 'Links', notes: 'Notes and files', problems: 'Problems', report: 'Send to Claude: note, prompt, pictures', bugs: 'Linked bugs' }, usage: (u) => `Claude worked on this: ${u.prompts} prompt${u.prompts === 1 ? '' : 's'}, ${tok(u.fresh)} new tokens${u.last ? `, last ${u.last}` : ''}`, l3d: { title: 'What you see', node: 'Ball: an element (bigger = more links)', link: 'Line: a link, the arrow shows its direction', flow: 'Sparks flow along the links; more of them on the selected element', bad: 'Red: a problem or "To fix" on either end', verdicts: 'Verdicts', mouse: 'Tap: details · drag: turn · two fingers or wheel: zoom · right drag or two-finger click and drag: move' }, q: { btn: 'Review', title: 'Review queue', accept: 'Accept', fix: 'To fix', skip: 'Next', back: 'Back', notePh: 'What to fix (Enter saves)', siblings: 'Next to it', empty: 'Nothing waits for a verdict here.', done: 'All judged here.', keys: 'Esc close · two-finger swipe moves', of: 'of' }, gh: { open: 'Open on GitHub', move: 'Column on the board', board: 'GitHub board', refresh: 'Refresh from GitHub', none: 'not on the board' }, gestures: 'Two fingers: move · pinch: zoom · tap: details · + − 0 and arrows', addPrompt: '+ prompt', saveNote: 'Save', sendClaude: 'Send to Claude', board: 'Board', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Whole map', view3d: '3D view with flows', review: 'Verdict', rTodo: 'To do', rFix: 'To fix', rTested: 'Tested', rAccepted: 'Accepted', rClear: 'Clear', rSave: 'Save verdict', rNote: 'What to change, what you tested, why…', rStatic: 'Open the live map to give verdicts.', rOrder: 'Order Claude', rOrderAll: 'Order Claude: everything to fix', boardEmpty: 'Nothing here yet: give an element a verdict in its panel.', progress: 'accepted', film: 'film', live: 'live', liveRun: 'Run the live preview', liveFile: 'The live preview runs from the map\'s server, not from a file.', liveOpen: 'Start it with', links2: 'links', flat: 'Back to the flat map',
     qa: { btn: 'Questions', title: 'The map asks', yes: 'Yes', no: 'No', later: 'Later', skip: 'Skip', notePh: 'A word to go with it (optional)', done: 'No more questions now. Thank you!', keys: '1 2 3 answer · → skip · Esc close', of: 'of', static: 'Open the live map to answer.', sec: 'Question', answered: 'Answered' },
     notes: 'Notes and references', notePh: 'Your note', promptPh: 'Prompt (to regenerate)', dropTxt: 'Drop, paste or click: images, GIFs, films', save: 'Save to inbox', saved: 'Saved in', verdict: 'verdict', claude: 'Agent', waiting: 'waiting', doneTxt: 'done', pickDir: 'Pick the repo inbox folder (once)',
     links: 'Links', out: 'out', in: 'in', fields: 'Fields', elements: 'elements', linksN: 'links', added: 'added', changed: 'changed', removed: 'removed', was: 'was' },
@@ -513,9 +559,9 @@ const STR = {
     problems: 'Problemy', search: 'Szukaj', compare: 'Porównaj', current: 'Wróć do teraz', now: 'teraz (pliki)', changes: 'Zmiany',
     hint: 'Kliknij element na mapie i zapytaj o niego albo zleć zmianę. Claude zmienia pliki na osobnej gałęzi; mapa pokaże różnicę, a Ty zatwierdzasz albo odrzucasz.',
     viewOnly: 'Tryb podglądu: mapa, oceny, uwagi do skrzynki i porównanie działają; czat jest wyłączony. Żeby pisać z Claude, uruchom mapę bez --view.', viewBar: 'Czat wyłączony w trybie podglądu · uwagi dalej trafiają do skrzynki („Zapisz”)',
-    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'Esc zamknij · przesunięcie dwoma palcami przewija', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', live: 'na żywo', liveFile: 'Podgląd na żywo działa przez serwer mapy, nie z pliku.', liveOpen: 'Uruchom go:', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
+    allow: 'Pozwól', allowAll: 'Pozwól na wszystko do końca', deny: 'Nie', allowed: 'pozwolone', denied: 'odmówione', sendNow: 'Wyślij do Claude teraz', attach: 'Dołącz pliki (albo przeciągnij na czat, albo wklej)', close: 'Zamknij (Esc)', tabElement: 'Element', tabChat: 'Czat', pickHint: 'Kliknij element na mapie: zobaczysz jego dane, ocenisz go i dodasz uwagi. Claude odpowiada w zakładce Czat.', sec: { data: 'Dane', links: 'Powiązania', notes: 'Uwagi i pliki', problems: 'Problemy', report: 'Zgłoś do Claude: uwagi, prompt, zdjęcia', bugs: 'Powiązane błędy' }, usage: (u) => `Claude pracował nad tym: ${u.prompts} ${u.prompts === 1 ? 'polecenie' : [2, 3, 4].includes(u.prompts % 10) && ![12, 13, 14].includes(u.prompts % 100) ? 'polecenia' : 'poleceń'}, ${tok(u.fresh)} nowych tokenów${u.last ? `, ostatnio ${u.last}` : ''}`, l3d: { title: 'Co widzisz', node: 'Kulka: element (większa = więcej powiązań)', link: 'Linia: powiązanie, strzałka pokazuje kierunek', flow: 'Iskierki płyną po powiązaniach; przy zaznaczonym elemencie jest ich więcej', bad: 'Czerwone: problem albo „Do poprawy” na którymś końcu', verdicts: 'Oceny', mouse: 'Stuknij: szczegóły · przeciągnij: obrót · dwa palce albo kółko: zoom · prawy klik (dwa palce) i przeciągnij: przesuń' }, q: { btn: 'Oceniaj', title: 'Kolejka ocen', accept: 'Zaakceptuj', fix: 'Do poprawy', skip: 'Dalej', back: 'Wstecz', notePh: 'Co poprawić (Enter zapisuje)', siblings: 'Obok niego', empty: 'Nic tu nie czeka na ocenę.', done: 'Wszystko tu ocenione.', keys: 'Esc zamknij · przesunięcie dwoma palcami przewija', of: 'z' }, gh: { open: 'Otwórz na GitHubie', move: 'Kolumna na tablicy', board: 'Tablica GitHub', refresh: 'Odśwież z GitHuba', none: 'poza tablicą' }, gestures: 'Dwa palce: przesuń · szczypanie: zoom · stuknij: szczegóły · + − 0 i strzałki', addPrompt: '+ prompt', saveNote: 'Zapisz', sendClaude: 'Wyślij do Claude', board: 'Tablica', zoomIn: 'Powiększ', zoomOut: 'Pomniejsz', zoomAll: 'Cała mapa', view3d: 'Widok 3D z przepływami', review: 'Ocena', rTodo: 'Do zrobienia', rFix: 'Do poprawy', rTested: 'Przetestowane', rAccepted: 'Zaakceptowane', rClear: 'Wyczyść', rSave: 'Zapisz ocenę', rNote: 'Co zmienić, co przetestowałeś, dlaczego…', rStatic: 'Otwórz mapę na żywo, żeby oceniać.', rOrder: 'Zleć Claude', rOrderAll: 'Zleć Claude: wszystko do poprawy', boardEmpty: 'Na razie pusto: oceń element w jego panelu.', progress: 'zaakceptowane', film: 'film', live: 'na żywo', liveRun: 'Uruchom podgląd na żywo', liveFile: 'Podgląd na żywo działa przez serwer mapy, nie z pliku.', liveOpen: 'Uruchom go:', links2: 'powiązań', flat: 'Wróć do płaskiej mapy',
     qa: { btn: 'Pytania', title: 'Mapa pyta', yes: 'Tak', no: 'Nie', later: 'Później', skip: 'Pomiń', notePh: 'Słowo do tego (nie trzeba)', done: 'Na razie nie ma więcej pytań. Dzięki!', keys: '1 2 3 odpowiedź · → pomiń · Esc zamknij', of: 'z', static: 'Otwórz mapę na żywo, żeby odpowiadać.', sec: 'Pytanie', answered: 'Odpowiedź' },
-    notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo gry (raz)',
+    notes: 'Uwagi i referencje', notePh: 'Moje uwagi: co poprawić, co się podoba…', promptPh: 'Prompt (do przegenerowania)', dropTxt: 'Upuść, wklej (Ctrl+V) albo kliknij: GIF, zdjęcia, filmy', save: 'Zapisz do skrzynki', saved: 'Zapisane w', verdict: 'werdykt', claude: 'Claude', waiting: 'czeka', doneTxt: 'zrobione', pickDir: 'Wskaż folder inbox w repo (raz)',
     links: 'Powiązania', out: 'do', in: 'od', fields: 'Dane', elements: 'elementów', linksN: 'powiązań', added: 'dodane', changed: 'zmienione', removed: 'usunięte', was: 'było' },
 };
 STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Questions', back: '← Map', phone: 'Phone',
@@ -524,8 +570,14 @@ STR.en.m = { map: 'Map', chat: 'Chat', review: 'Swipe', board: 'Tasks', ask: 'Qu
 STR.pl.m = { map: 'Mapa', chat: 'Czat', review: 'Przegląd', board: 'Zadania', ask: 'Pytania', back: '← Mapa', phone: 'Telefon',
   pairTitle: 'Mapa na telefonie', pairText: 'Telefon i ten komputer w tej samej sieci Wi-Fi: zeskanuj kod aparatem telefonu i otwórz link. Zwykłe HTTP w domowej sieci; link paruje telefon (ciasteczko), więc nie wysyłaj go nikomu.',
   pairOff: 'Sieć domowa wyłączona: uruchom mapę z --lan (albo CLEARMAP_LAN=1).', swipeHint: 'w prawo: OK · w lewo: do poprawy · w górę: następny · w dół: wstecz', save: 'Zapisz: do poprawy', ok: 'OK', undo: 'Cofnij' };
-Object.assign(STR.en, { mediaErr: 'the film did not load', retry: 'Retry' });
-Object.assign(STR.pl, { mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz' });
+Object.assign(STR.en, { act: { btn: 'Activity', title: 'Activity', sec: 'Activity', days: (n) => (n === 1 ? 'today' : `${n} days`), sessions: (h) => `Claude Code sessions · last ${h} h`, commits: (n) => `Commits · last ${n === 1 ? 'day' : `${n} days`}`, all: 'Show all activity', live: 'now', edited: (n) => `${n} file${n === 1 ? '' : 's'} edited`, onMap: (n) => (n ? `${n} on the map` : 'not on the map'), none: 'No Claude Code session in this repository in that time.', noCommits: 'No commits in that time.', help: 'Cards with work on them light up: green while a Claude Code session is editing them now, violet for sessions of the last hours, amber for commits. Pick a session or a commit to see only its cards.', ago: (m) => (m < 1 ? 'now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`), off: 'Activity is off for this map (ui.activity: false).' },
+  mediaErr: 'the film did not load', retry: 'Retry', copyLink: 'Copy a link to this element', linkCopied: 'Link copied',
+  welcome: { title: 'How to work from the map', steps: ['**Look**: each card is a part of the project, each line a link between two. Tabs at the top filter, the search finds, the wheel zooms.', '**Pick** a card: its data, pictures and links open here.', '**Judge** it: To fix, Tested, Accepted. The Review button goes through everything waiting, one card at a time (swipe on a phone).', '**Ask or order** in the Chat tab: Claude knows the picked card. It edits on a session branch; you approve or reject what the map shows changed.'], keys: 'Keys: / search · Esc close · + − 0 zoom · arrows move', auto: 'This is the automatic map', autoText: 'No map of this project yet, so ClearMap drew its folders, imports, docs and Claude Code setup. To get a map in the project\'s own words (its screens, services, units, levels…), restart ClearMap with `--init`: the agent reads `.clearmap/INIT_PROMPT.md` and writes the map with you.', autoCmd: 'node server.mjs --repo . --init' },
+  mapErr: { title: 'The map could not be read', old: 'The last good map stays on screen until it is fixed.', retry: 'Try again' } });
+Object.assign(STR.pl, { act: { btn: 'Aktywność', title: 'Aktywność', sec: 'Aktywność', days: (n) => (n === 1 ? 'dziś' : `${n} dni`), sessions: (h) => `Sesje Claude Code · ostatnie ${h} h`, commits: (n) => `Commity · ${n === 1 ? 'ostatni dzień' : `ostatnie ${n} dni`}`, all: 'Pokaż całą aktywność', live: 'teraz', edited: (n) => `${n} ${n === 1 ? 'plik zmieniony' : 'plików zmienionych'}`, onMap: (n) => (n ? `${n} na mapie` : 'poza mapą'), none: 'W tym czasie żadna sesja Claude Code nie pracowała w tym repo.', noCommits: 'W tym czasie nie było commitów.', help: 'Świecą karty, nad którymi trwa praca: zielone, gdy sesja Claude Code zmienia je teraz, fioletowe dla sesji z ostatnich godzin, bursztynowe dla commitów. Wybierz sesję albo commit, żeby zobaczyć tylko jego karty.', ago: (m) => (m < 1 ? 'teraz' : m < 60 ? `${m} min temu` : m < 1440 ? `${Math.round(m / 60)} h temu` : `${Math.round(m / 1440)} d temu`), off: 'Aktywność jest wyłączona dla tej mapy (ui.activity: false).' },
+  mediaErr: 'film się nie wczytał', retry: 'Spróbuj jeszcze raz', copyLink: 'Skopiuj link do tego elementu', linkCopied: 'Link skopiowany',
+  welcome: { title: 'Jak pracować z mapą', steps: ['**Patrz**: każda karta to część projektu, każda linia to powiązanie. Zakładki u góry filtrują, wyszukiwarka znajduje, kółko przybliża.', '**Wybierz** kartę: tu otworzą się jej dane, obrazki i powiązania.', '**Oceń** ją: Do poprawy, Przetestowane, Zaakceptowane. Przycisk Oceniaj przechodzi po kolei przez wszystko, co czeka (na telefonie przesuwasz palcem).', '**Zapytaj albo zleć** w zakładce Czat: Claude wie, którą kartę wybrałeś. Zmienia pliki na osobnej gałęzi, a Ty zatwierdzasz albo odrzucasz to, co mapa pokaże jako zmienione.'], keys: 'Klawisze: / szukaj · Esc zamknij · + − 0 zoom · strzałki przesuwają', auto: 'To jest mapa automatyczna', autoText: 'Ten projekt nie ma jeszcze swojej mapy, więc ClearMap narysował foldery, importy, dokumenty i ustawienia Claude Code. Żeby mapa mówiła słowami projektu (ekrany, usługi, jednostki, poziomy…), uruchom ClearMap ponownie z `--init`: agent przeczyta `.clearmap/INIT_PROMPT.md` i zbuduje mapę razem z Tobą.', autoCmd: 'node server.mjs --repo . --init' },
+  mapErr: { title: 'Nie udało się odczytać mapy', old: 'Ostatnia dobra mapa zostaje na ekranie, dopóki tego nie naprawisz.', retry: 'Spróbuj jeszcze raz' } });
 let T = STR.en;
 
 const api = (path, body) => fetch(path, {
@@ -629,8 +681,10 @@ function layout(entities, relationships) {
     const top = Math.max(0, ...entities.filter((e) => !e.lane).map((e) => layer.get(e.id) + 1));
     entities.forEach((e) => layer.set(e.id, e.lane === 'first' ? 0 : e.lane === 'last' ? top + 1 : layer.get(e.id) + 1));
   }
-  const columns = [];
-  entities.forEach((e) => (columns[layer.get(e.id)] ??= []).push(e.id));
+  const sparse = [];
+  entities.forEach((e) => (sparse[layer.get(e.id)] ??= []).push(e.id));
+  // Lanes can leave a layer empty: no holes in the columns (a reversed copy would turn them into undefined).
+  const columns = sparse.filter(Boolean);
   const row = new Map();
   const place = () => columns.forEach((col) => col.forEach((id, i) => row.set(id, i - (col.length - 1) / 2)));
   place();
@@ -691,6 +745,7 @@ function select(id, redraw = true) {
   else chip.textContent = T.none;
   showDetails();
   showExamples();
+  writeHash(selection?.id ?? null);
   if (id) sideTab('element');
   if (isPhone()) phoneSide(!!id);
   if (redraw) render();
@@ -740,6 +795,24 @@ function showLive(box, src) {
   const [base, hash = ''] = url.split('#');
   liveHolder = el('div', 'liveholder');
   box.append(liveHolder);
+  // A build that is not running yet starts only on a click (loading by itself froze the browser while
+  // someone only looked through the map): its still, and a button. One already running switches at once.
+  if (liveBase !== base) {
+    const holder = liveHolder;
+    if (liveFrame) { liveFrame.src = 'about:blank'; liveBase = null; }
+    const still = fileUrl(`${src.split('#')[0].replace(/index\.html$/, '')}${model}.jpg`);
+    holder.classList.add('livestart');
+    if (still) holder.style.backgroundImage = `url("${still}")`;
+    const go = el('button', 'livego', `▶ ${T.liveRun}`);
+    go.type = 'button';
+    go.onclick = () => { holder.classList.remove('livestart'); holder.style.backgroundImage = ''; go.remove(); runLive(url, model); };
+    holder.append(go);
+    return;
+  }
+  runLive(url, model);
+}
+function runLive(url, model) {
+  const [base, hash = ''] = url.split('#');
   if (!liveFrame) {
     liveFrame = el('iframe', 'livefloat');
     liveFrame.allow = 'fullscreen';
@@ -764,7 +837,7 @@ let liveFrame = null, liveBase = null, liveHolder = null;
 function placeLive() {
   requestAnimationFrame(placeLive);
   if (!liveFrame) return;
-  if (!liveHolder || !liveHolder.isConnected) { liveFrame.style.display = 'none'; return; }
+  if (!liveHolder || !liveHolder.isConnected || liveHolder.classList.contains('livestart')) { liveFrame.style.display = 'none'; return; }
   const r = liveHolder.getBoundingClientRect();
   const panel = liveHolder.closest('#details')?.getBoundingClientRect() ?? r;
   const top = Math.max(0, panel.top - r.top), bottom = Math.max(0, r.bottom - panel.bottom);
@@ -806,11 +879,33 @@ function showMedia(box, src) {
   }
 }
 
+// What the empty panel says before anything is picked: the loop in four steps, and on the automatic map how to get a
+// real one. The steps a page cannot do (chat in view mode or in a static export) are left out.
+function welcome() {
+  const box = el('div', 'welcome');
+  box.append(el('h3', '', T.welcome.title));
+  const ol = el('ol');
+  T.welcome.steps.forEach((text, i) => {
+    if (i === 3 && (STATIC || viewOnly)) return;
+    if (i === 2 && STATIC) return;
+    const li = el('li'); rich(li, text); ol.append(li);
+  });
+  box.append(ol);
+  if (serverState.auto) {
+    const card = el('div', 'autocard');
+    const p = el('p'); rich(p, T.welcome.autoText);
+    card.append(el('b', '', T.welcome.auto), p, el('code', '', T.welcome.autoCmd));
+    box.append(card);
+  }
+  if (!isPhone()) box.append(el('p', 'keys', T.welcome.keys));
+  return box;
+}
+
 function showDetails() {
   const d = $('details');
   d.textContent = '';
   const e = selection;
-  if (!e) { d.append(el('div', 'empty', T.pickHint)); return; }
+  if (!e) { d.append(welcome()); return; }
   const box = el('div', 'det');
   const head = el('div', 'head');
   const chip = el('div', 'kindchip', `${e.kind}${e.status && e.status !== 'unchanged' ? ` · ${T[e.status] ?? e.status}` : ''}`);
@@ -818,7 +913,13 @@ function showDetails() {
   const close = el('button', 'close', '×');
   close.title = T.close;
   close.onclick = () => select(null);
-  head.append(close, chip, el('h2', '', e.label), verdictBar(e));
+  const link = el('button', 'close linkbtn', '🔗');
+  link.type = 'button';
+  link.title = T.copyLink;
+  link.onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); toast(T.linkCopied); } catch { prompt(T.copyLink, location.href); }
+  };
+  head.append(close, ...(STATIC ? [] : [link]), chip, el('h2', '', e.label), verdictBar(e));
   box.append(head);
   if (e.detail) box.append(el('p', '', e.detail));
   if (e.usage?.prompts) box.append(el('div', 'usage', T.usage(e.usage)));
@@ -899,6 +1000,8 @@ function showDetails() {
     }
     box.append(section(`${T.sec.links} (${rels.length})`, true, links));
   }
+  const a = actOn && act?.byEntity?.[e.id];
+  if (a) box.append(section(T.act.sec, true, activityOf(a)));
   d.append(box);
   d.scrollTop = 0;
 }
@@ -1541,13 +1644,13 @@ async function saveServer(payload) {
   if (keep) select(keep);
   return res.folder;
 }
-// Without a server the page writes the entry itself, like the inbox page: the File System Access API (Chrome, Edge).
 // The words of an inbox entry (inbox.lang: "en" by default; "pl" keeps the Polish format some repos' tools read).
 const INBOX_WORDS = {
   en: { file: 'note.txt', kind: 'kind', about: 'about', element: 'element', when: 'when', verdict: 'verdict', files: 'files', prompt: 'Prompt to regenerate:', notes: 'Notes:', note: 'Note from the map (ClearMap)', folder: 'map', locale: 'en-GB', question: 'Question from the map', yes: 'Answer: yes, do it.', answerKind: 'Question from the map: yes, do it (ClearMap)' },
   pl: { file: 'notatka.txt', kind: 'rodzaj', about: 'dotyczy', element: 'element mapy', when: 'kiedy', verdict: 'werdykt', files: 'pliki', prompt: 'Prompt do przegenerowania:', notes: 'Moje uwagi:', note: 'Uwaga z mapy gry (ClearMap)', folder: 'mapa', locale: 'pl-PL', question: 'Pytanie z mapy', yes: 'Odpowiedź: tak, zrobić.', answerKind: 'Pytanie z mapy: tak, zrobić (ClearMap)' },
 };
 const inboxWords = (cfg) => INBOX_WORDS[cfg?.lang] ?? INBOX_WORDS.en;
+// Without a server the page writes the entry itself, like the inbox page: the File System Access API (Chrome, Edge).
 let inboxHandle = null;
 async function saveStatic(e, payload, files) {
   if (!window.showDirectoryPicker) throw new Error('Chrome / Edge');
@@ -1569,7 +1672,7 @@ async function saveStatic(e, payload, files) {
   if (payload.prompt.trim()) lines.push(W.prompt, payload.prompt.trim(), '');
   lines.push(W.notes, payload.note.trim(), '');
   await write(W.file, lines.join('\n'));
-  return `inbox/${name}`;
+  return `${cfg.dir ?? 'inbox'}/${name}`;
 }
 
 let pos = null, renderTicket = 0;
@@ -1640,6 +1743,10 @@ let linkCount = new Map();
 function tagsOf(e) {
   const out = [];
   const r = reviews[e.id];
+  const a = actOn && act?.byEntity?.[e.id];
+  if (a?.live) out.push({ text: `● ${T.act.live}`, color: '#2FAD6B', solid: true });
+  else if (a?.sessions?.length) out.push({ text: `✎ ${a.sessions.length}`, color: '#8F7BFF' });
+  if (a?.commits) out.push({ text: `⎇ ${a.commits}`, color: '#E8C14A' });
   if (r?.status) out.push({ text: rLabel(r.status), color: rColor(r.status), solid: true });
   for (const t of e.tags ?? []) out.push(typeof t === 'string' ? { text: t, color: '#9a968c' } : t);
   if ((e.media ?? []).some((m) => isLive(m))) out.push({ text: `● ${T.live}`, color: '#2FAD6B' });
@@ -1806,11 +1913,14 @@ async function render() {
     edgeLayer.append(g);
   }
   const baseIds = new Set(ents.filter((e) => !filter?.groups || filter.groups.includes(e.group)).map((e) => e.id));
+  const lit = actLit();
   for (const e of ents) {
     const { x, y } = pos.get(e.id);
     const q = query && `${e.label} ${e.detail ?? ''}`.toLowerCase().includes(query.toLowerCase());
     const dim = filter?.groups && !baseIds.has(e.id) && e.status === 'unchanged';
-    const g = svg('g', { class: `node ${e.status ?? ''}${selection?.id === e.id ? ' selected' : ''}${dim ? ' dim' : ''}${q ? ' hit' : ''}`, 'data-id': e.id, transform: `translate(${x} ${y})` });
+    const a = lit && (lit.has(e.id) ? act.byEntity[e.id] ?? {} : null);
+    const actCls = !lit ? '' : a ? ` act${a.live ? ' live' : ''}${!a.sessions?.length && a.commits ? ' commit' : ''}` : ' quiet';
+    const g = svg('g', { class: `node ${e.status ?? ''}${selection?.id === e.id ? ' selected' : ''}${dim ? ' dim' : ''}${q ? ' hit' : ''}${actCls}`, 'data-id': e.id, transform: `translate(${x} ${y})` });
     g.append(svg('rect', { class: 'box', width: W, height: H, rx: 8 }));
     g.append(svg('rect', { x: 0, y: 0, width: 5, height: H, rx: 2, fill: kindColor(e.kind) }));
     let tx = 14;
@@ -1885,8 +1995,28 @@ function frame(zoom) {
   }
 }
 
+function showMapError(error) {
+  const box = $('maperror');
+  box.textContent = '';
+  box.classList.toggle('on', !!error);
+  if (!error) return;
+  const empty = !graph?.entities?.length;
+  box.classList.toggle('center', empty);
+  box.append(el('b', '', T.mapErr.title), el('pre', '', error));
+  if (!empty) box.append(el('p', '', T.mapErr.old));
+  if (!STATIC) {
+    const again = el('button', 'act', T.mapErr.retry);
+    again.type = 'button';
+    again.onclick = async () => { again.disabled = true; again.textContent = '…'; draw(await (await api('/api/refresh', {})).json()); };
+    box.append(again);
+  }
+}
+
+let linked = false;
 function draw(payload) {
-  $('maperror').textContent = payload.error ? `The map command failed, showing the last good map.\n${payload.error}` : '';
+  if (payload.graph) graph = payload.graph;
+  if (payload.graph && !linked) { linked = true; const id = hashId(); if (id) setTimeout(() => goTo(id)); }
+  showMapError(payload.error);
   if (!payload.graph) return;
   graph = payload.graph;
   if (payload.reviews) reviews = payload.reviews;
@@ -1917,12 +2047,7 @@ function drawProblems() {
       const b = el('button', 'prob');
       b.type = 'button';
       b.append(el('span', `sev ${p.severity}`, p.severity.toUpperCase()), p.text);
-      b.onclick = () => {
-        const id = p.ids[0];
-        const e = graph.entities.find((x) => x.id === id);
-        if (e && filter?.groups && !filter.groups.includes(e.group)) setFilter(ui.filters.find((f) => f.groups?.includes(e.group))?.id ?? 'all');
-        select(id);
-      };
+      b.onclick = () => goTo(p.ids[0]);
       box.append(b);
     }
   }
@@ -1938,7 +2063,10 @@ function setFilter(id) {
 
 function setupUi(u) {
   ui = u ?? {};
-  T = STR[ui.lang] ?? STR.en;
+  // ui.text: the map's own words over the built-in ones (one level deep), e.g. {"addPrompt": "+ image prompt"}.
+  const base = STR[ui.lang] ?? STR.en;
+  T = { ...base };
+  for (const [k, v] of Object.entries(ui.text ?? {})) T[k] = v && typeof v === 'object' && typeof base[k] === 'object' ? { ...base[k], ...v } : v;
   setTimeout(() => { phoneBarUpdate(); setupPhoneBtn(); }, 0);
   document.documentElement.lang = ui.lang ?? 'en';
   const filters = [...(ui.filters ?? [{ id: 'all', label: T.all }])];
@@ -1957,6 +2085,8 @@ function setupUi(u) {
   input.placeholder = T.ask;
   $('zIn').title = T.zoomIn; $('zOut').title = T.zoomOut; $('zAll').title = T.zoomAll; $('z3d').title = T.view3d;
   $('boardBtn').textContent = T.board;
+  $('actBtn').textContent = T.act.btn;
+  $('actBtn').hidden = !!STATIC || ui.activity === false;
   const [te, tc] = document.querySelectorAll('#sidetabs button[data-tab]');
   te.textContent = T.tabElement; tc.textContent = T.tabChat;
   document.querySelectorAll('#sidetabs button[data-tab]').forEach((b) => { b.onclick = () => sideTab(b.dataset.tab); });
@@ -2143,13 +2273,161 @@ $('form').onsubmit = (e) => {
 };
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selection && !e.target.closest('input, textarea')) select(null);
+  // "/" finds, as on GitHub and in most docs sites.
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); $('search').focus(); $('search').select(); }
 });
+
+// --- Activity: commits and Claude Code sessions on the map (GET /api/activity) -----------------------------------
+// On: cards with work on them light up (green while a session edits them now), the rest go quiet; the panel lists the
+// sessions and commits, and picking one shows only its cards. Polled every 20 s while on.
+let act = null, actOn = false, actDays = 3, actFocus = null, actTimer = null;
+const minutesAgo = (ts) => (ts ? Math.max(0, Math.round((Date.now() - Date.parse(ts)) / 60e3)) : null);
+function actLit() {
+  if (!actOn || !act) return null;
+  if (!actFocus) return new Set(Object.keys(act.byEntity));
+  const it = act.sessions.find((x) => x.id === actFocus) ?? act.commits.find((c) => c.sha === actFocus);
+  return new Set(it?.ids ?? []);
+}
+async function loadActivity() {
+  clearTimeout(actTimer);
+  if (!actOn) return;
+  try {
+    const res = await (await api(`/api/activity?days=${actDays}`)).json();
+    if (res.error) throw new Error(res.error);
+    act = res;
+  } catch (err) { act = { sessions: [], commits: [], byEntity: {}, error: err.message }; }
+  if (!actOn) return;
+  drawActivity();
+  render();
+  actTimer = setTimeout(loadActivity, 20e3);
+}
+function setActivity(on) {
+  actOn = on;
+  $('activity').classList.toggle('open', on);
+  $('actBtn').classList.toggle('on', on);
+  if (on) { $('problems').classList.remove('open'); $('probBtn').classList.remove('on'); loadActivity(); }
+  else { clearTimeout(actTimer); actFocus = null; render(); }
+  if (selection) showDetails();
+}
+function focusActivity(key, ids) {
+  actFocus = actFocus === key ? null : key;
+  drawActivity();
+  if (actFocus && ids.length) {
+    // Bring the cards into a tab that shows them: the one element itself, or the tab of the first.
+    if (ids.length === 1) { goTo(ids[0]); return revealLit(); }
+    const shown = new Set(visible().map((e) => e.id));
+    if (!ids.some((id) => shown.has(id))) {
+      const e = graph.entities.find((x) => x.id === ids[0]);
+      const f = ui.filters.find((x) => x.groups?.includes(e?.group));
+      if (f) setFilter(f.id);
+    }
+  }
+  revealLit();
+}
+// The lit cards of a picked session or commit are moved into the free part of the map (right of the panel).
+async function revealLit() {
+  await render();
+  if (!actFocus) return;
+  const nodes = [...document.querySelectorAll('#graph .node.act')];
+  if (!nodes.length) return;
+  const boxes = nodes.map((n) => n.getBoundingClientRect());
+  const b = { left: Math.min(...boxes.map((r) => r.left)), right: Math.max(...boxes.map((r) => r.right)), top: Math.min(...boxes.map((r) => r.top)), bottom: Math.max(...boxes.map((r) => r.bottom)) };
+  const m = $('map').getBoundingClientRect();
+  const panel = $('activity').classList.contains('open') ? $('activity').getBoundingClientRect().right : m.left;
+  const free = { left: Math.max(m.left, panel), right: m.right, top: m.top, bottom: m.bottom };
+  if (b.left >= free.left && b.right <= free.right && b.top >= free.top && b.bottom <= free.bottom) return;
+  view.x += (free.left + free.right) / 2 - (b.left + b.right) / 2;
+  view.y += (free.top + free.bottom) / 2 - (b.top + b.bottom) / 2;
+  applyView();
+}
+function drawActivity() {
+  const box = $('activity');
+  box.textContent = '';
+  box.append(el('h2', '', T.act.title));
+  box.append(el('p', 'help', T.act.help));
+  const seg = el('div', 'seg');
+  for (const n of [1, 3, 7]) {
+    const b = el('button', n === actDays ? 'on' : '', T.act.days(n));
+    b.type = 'button';
+    b.onclick = () => { actDays = n; actFocus = null; loadActivity(); };
+    seg.append(b);
+  }
+  box.append(seg);
+  if (!act) return;
+  if (act.error) box.append(el('p', 'help', act.error));
+  if (actFocus) {
+    const all = el('button', 'tool-btn', T.act.all);
+    all.type = 'button'; all.style.marginLeft = '8px';
+    all.onclick = () => { actFocus = null; drawActivity(); render(); };
+    box.append(all);
+  }
+  box.append(el('h4', '', T.act.sessions(act.hours ?? 24)));
+  if (!act.sessions.length) box.append(el('p', 'help', T.act.none));
+  for (const s of act.sessions) {
+    const b = el('button', `arow${actFocus === s.id ? ' on' : ''}`);
+    b.type = 'button';
+    b.append(el('span', `adot${s.live ? ' live' : ''}`), el('span', '', s.title));
+    b.append(el('small', '', [T.act.ago(minutesAgo(s.last)), T.act.edited(s.editCount), T.act.onMap(s.ids.length), s.branch].filter(Boolean).join(' · ')));
+    b.title = (s.edits ?? []).slice(-12).join('\n');
+    b.onclick = () => focusActivity(s.id, s.ids);
+    box.append(b);
+  }
+  box.append(el('h4', '', T.act.commits(act.days ?? actDays)));
+  if (!act.commits.length) box.append(el('p', 'help', T.act.noCommits));
+  for (const c of act.commits.slice(0, 30)) {
+    const b = el('button', `arow${actFocus === c.sha ? ' on' : ''}`);
+    b.type = 'button';
+    const line = el('span');
+    line.append(el('code', '', c.sha), clip(c.subject, 90));
+    b.append(el('span', 'adot commit'), line);
+    b.append(el('small', '', [T.act.ago(minutesAgo(c.at)), c.author, T.act.onMap(c.ids.length)].filter(Boolean).join(' · ')));
+    b.onclick = () => focusActivity(c.sha, c.ids);
+    box.append(b);
+  }
+}
+// The Activity section of an element: the sessions that edited it and the commits that changed it.
+function activityOf(a) {
+  const box = el('div', 'actlist');
+  for (const id of a.sessions ?? []) {
+    const s = act.sessions.find((x) => x.id === id);
+    if (!s) continue;
+    const b = el('button', `arow${actFocus === s.id ? ' on' : ''}`);
+    b.type = 'button';
+    b.append(el('span', `adot${s.live ? ' live' : ''}`), el('span', '', s.title), el('small', '', [T.act.ago(minutesAgo(s.last)), s.branch].filter(Boolean).join(' · ')));
+    b.onclick = () => focusActivity(s.id, s.ids);
+    box.append(b);
+  }
+  for (const c of a.subjects ?? []) {
+    const row = el('div', 'muted');
+    row.append(el('code', '', c.sha), ' ', clip(c.subject, 100), ` · ${T.act.ago(minutesAgo(c.at))}`);
+    box.append(row);
+  }
+  return box;
+}
+$('actBtn').onclick = () => setActivity(!actOn);
+
+// A link to one element: #e=<id> in the address. Picking a card writes it; opening such a link (or going back) picks
+// the element, switching to a tab that shows it.
+function goTo(id) {
+  const e = graph?.entities.find((x) => x.id === id);
+  if (!e) return false;
+  if (filter?.groups && !filter.groups.includes(e.group) && filter.id !== 'all') setFilter(ui.filters.find((f) => f.groups?.includes(e.group))?.id ?? ui.filters.find((f) => f.id === 'all')?.id ?? filter.id);
+  select(id);
+  return true;
+}
+const hashId = () => { const m = /^#e=(.+)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; } };
+function writeHash(id) {
+  const want = id ? `#e=${encodeURIComponent(id)}` : '';
+  if (location.hash === want || (!id && !location.hash)) return;
+  history.replaceState(null, '', `${location.pathname}${location.search}${want}`);
+}
+addEventListener('hashchange', () => { const id = hashId(); if (id && id !== selection?.id) goTo(id); });
 input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); }
 };
 input.oninput = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; };
 $('search').oninput = (e) => { query = e.target.value.trim(); render(); };
-$('probBtn').onclick = () => { $('problems').classList.toggle('open'); $('probBtn').classList.toggle('on'); };
+$('probBtn').onclick = () => { $('problems').classList.toggle('open'); $('probBtn').classList.toggle('on'); if (actOn && $('problems').classList.contains('open')) { $('activity').classList.remove('open'); } };
 $('model').onchange = (e) => api('/api/model', { model: e.target.value });
 
 function setBanner(text, small) {
@@ -2208,10 +2486,11 @@ async function start() {
   const s = await (await api('/api/state')).json();
   viewOnly = s.view;
   serverInbox = s.inbox;
+  serverState = s;
   if (viewOnly) {
     input.disabled = sendButton.disabled = true;
     $('form').hidden = true;
-    const bar = el('div', 'viewbar', T.viewBar);
+    const bar = el('div', 'viewbar', s.inbox ? T.viewBar : T.viewBar.split(' · ')[0]);
     $('form').after(bar);
   }
   serverUi = s.ui;
@@ -2268,7 +2547,7 @@ function zoomAt(k, clientX, clientY) {
 // often fractional pixels, with sideways movement too.
 const isNotch = (e) => e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
 $('map').addEventListener('wheel', (e) => {
-  if (e.target.closest('#problems') || e.target.closest('#legend3d') || $('three').classList.contains('on')) return;
+  if (e.target.closest('#problems, #activity') || e.target.closest('#legend3d') || $('three').classList.contains('on')) return;
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) zoomAt(view.k * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
   else if (isNotch(e)) zoomAt(view.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
@@ -2294,7 +2573,7 @@ $('map').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDef
 $('map').addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 $('map').addEventListener('pointerdown', (e) => {
   // Left or middle button drags the map (middle: no browser autoscroll).
-  if ((e.button !== 0 && e.button !== 1) || e.target.closest('#problems')) return;
+  if ((e.button !== 0 && e.button !== 1) || e.target.closest('#problems, #activity')) return;
   if (e.button === 1) e.preventDefault();
   const start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
   dragged = false;
@@ -2312,7 +2591,7 @@ $('map').addEventListener('pointerdown', (e) => {
   addEventListener('pointerup', up);
 });
 $('map').addEventListener('dblclick', (e) => {
-  if (e.target.closest('.node') || e.target.closest('#problems')) return;
+  if (e.target.closest('.node') || e.target.closest('#problems, #activity')) return;
   Object.assign(view, { k: 1, x: 0, y: 0 });
   applyView();
 });
