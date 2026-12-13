@@ -49,7 +49,22 @@ show sessions and diffs, none shows where on the project the agents are working.
 | F5 | **Every view has an address.** | `#e=<id>` opens the same card in a tab that shows it; 🔗 copies it. |
 
 
+## Calm colour (13.12.2026)
+
+The project owner: colours clash, some too loud. Checked against dark-theme guidance:
+
+| # | Principle | What ClearMap does |
+|---|---|---|
+| K1 | **Desaturated accents on dark surfaces**: saturated colours vibrate against dark grey and tire the eyes; take a lighter, less saturated shade instead (Material dark theme, Toptal, UX Planet). | One palette of softened hues for green, amber, orange, red, blue and violet; a map's own kind colours are mixed a quarter toward grey. |
+| K2 | **Few accents, most of the screen stays dark** (Material). | Header buttons are neutral; only Problems (warning) and live Activity (green) keep a colour. |
+| K3 | **One way to say "picked"**. | Tabs and the view switch use the same tint of the accent instead of two different solid fills. |
+| K4 | **Colour only where it means something.** | Chips are tints with coloured text, never solid blocks; a card's side edge shows state only (live, To fix, waiting, verdict), its kind is the coloured word on top. |
+| K5 | **Contrast stays at WCAG AA** (4.5:1 for text). | The accent behind white button text is #6F62E8 (about 4.7:1). |
+
 ## Sources
+- Material Design, Dark theme: https://m2.material.io/design/color/dark-theme
+- Toptal, Dark UI design principles: https://www.toptal.com/designers/ui/dark-ui-design
+- UX Planet, 8 tips for dark theme design: https://uxplanet.org/8-tips-for-dark-theme-design-8dfc2f8f7ab6
 
 - Baymard Institute, "Avoid inline scroll areas": https://baymard.com/blog/inline-scroll-areas
 - Sheri Byrne-Haber, "Nested scroll bars are one of the biggest accessibility evils": https://buttondown.com/access-ability/archive/nested-scroll-bars-are-the-one-of-the-biggest

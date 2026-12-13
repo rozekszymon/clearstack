@@ -21,6 +21,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- ClearMap colours made calm by the dark-theme rules (Material, WCAG AA): one softened palette for every status colour, a
+  map's kind colours mixed a quarter toward grey, neutral header buttons (only Problems and live Activity keep a colour),
+  one quiet tint for a picked tab or view, chips as tints instead of solid blocks, a card's side edge for its state only.
+  The README GIFs were recorded again with project names masked and pictures blurred.
 - ClearMap made project-neutral again: inbox entries are written in English by default (`note.txt`, `kind:`, `about:`,
   ...), `inbox.lang: "pl"` keeps the Polish format some repos' tools read; the review queue takes every element with a
   film or picture unless `ui.queueKinds` names the kinds (and their order); films come first in every panel unless
