@@ -49,6 +49,31 @@ show sessions and diffs, none shows where on the project the agents are working.
 | F5 | **Every view has an address.** | `#e=<id>` opens the same card in a tab that shows it; 🔗 copies it. |
 
 
+## Cards: a calm view of a lot of AI output (13.12.2026)
+
+The project owner on the crowded graph: plain cards, because with many links and the amount AI produces, the easiest and
+most approachable way to work wins.
+
+| # | Principle | What ClearMap does |
+|---|---|---|
+| C1 | **Many views of one thing, one switch** (a segmented control for a short exclusive choice, Apple HIG). | Graph, Cards and 3D share the tabs, search, selection, panel and `#e=` links; none replaces another; `V` steps through them, the browser remembers. |
+| C2 | **What needs a person first** (triage lists of Linear and GitHub notifications). | One „Waiting for you” section on top (live work, To fix, errors, changes, attention tags), lighter cards with an amber or red edge; below, inside each kind, waiting for a verdict comes first and accepted cards sink. |
+| C3 | **Recognition over recall: show the picture** (NN/g). | A picture or a film's first frame on every card of a kind that has pictures; a letter keeps the grid even where one is missing. |
+| C4 | **Do not show everything at once** (progressive disclosure). | 12 cards per kind, then „Show all”; films load only when they scroll into view. |
+| C5 | **Phone: one column, thumb-sized rows.** | Rows with the picture on the left, 84 px high, the panel opens over the whole screen with Back. |
+
+## Live work and the chat (13.12.2026)
+
+The project owner: the phone QR at once, live cards in green everywhere, and in the chat what runs now and whether a
+new question or order would get in its way.
+
+| # | Principle | What ClearMap does |
+|---|---|---|
+| L1 | **The next step where you already look** (F3). | With `--lan` the pairing QR sits in the first-run panel on the computer; a click shows it big. |
+| L2 | **One meaning, one colour, in every view.** | Green is live work on the graph, the cards, the Activity list and the chat strip, whether Activity is open or not. |
+| L3 | **Show system status** (NN/g heuristic 1). | The Chat tab starts with „Now running”: live sessions, their branch and the cards they touch. |
+| L4 | **Prevent errors before they happen, and keep the user in control** (NN/g heuristics 5 and 3). | An order that hits what a live session is editing waits for one choice, Wait or Send anyway; Wait keeps the text. Questions only read and pass. |
+
 ## Calm colour (13.12.2026)
 
 The project owner: colours clash, some too loud. Checked against dark-theme guidance:
