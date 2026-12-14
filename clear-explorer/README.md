@@ -30,6 +30,24 @@ ids only), together with the last subscription you used.
 
 The full list of roles, scopes and why each one is needed is in [docs/rbac.md](docs/rbac.md).
 
+## From a pipeline run to Azure logs
+
+In **DevOps**, open a project's pipelines and choose a run. Filter by result or branch, or search for a commit, author or run number.
+Stage icons show the latest run. Selecting a stage opens its last successful run in the displayed history.
+
+Choose **Log Analytics** on a run, select a workspace in the active Azure subscription and use **Link pipeline** to remember it.
+The link is local to this profile, subscription, organization, project and pipeline. **Unlink** removes it.
+To query without a pipeline, open **DevOps → Log Analytics** directly.
+
+**Run query** reads up to 200 events from AzureActivity, AppExceptions, AppRequests or AppTraces.
+Application queries omit message text and request names by default. Choose **Include app messages** before querying
+to retrieve up to 2,048 characters per event. Use **Clear results** before screen sharing. Switching tabs clears
+the results and resets that choice. Resource names and other metadata can still be sensitive.
+The run window adds five minutes on each side, capped at the current time. Other workloads may appear in that window.
+ClearExplorer uses your Azure identity to [list workspaces](https://learn.microsoft.com/azure/azure-monitor/logs/manage-access)
+and [query Azure Monitor](https://learn.microsoft.com/azure/azure-monitor/logs/api/request-format).
+Your workspace must already receive the selected telemetry. Linking does not configure ingestion or grant access.
+
 ## When access is missing
 
 A 403 from Azure does not end in a toast. The view shows **No access** with the reason Azure gave, and under it

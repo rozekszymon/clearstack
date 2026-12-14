@@ -4,6 +4,7 @@ using ClearExplorer.Configuration;
 using ClearExplorer.Features.Access;
 using ClearExplorer.Features.AppSettings;
 using ClearExplorer.Features.Blobs;
+using ClearExplorer.Features.DevOps;
 using ClearExplorer.Features.Discovery;
 using ClearExplorer.Features.Preferences;
 using ClearExplorer.Features.Queues;
@@ -54,6 +55,13 @@ internal static class ServiceRegistration
         services.AddSingleton<ServiceBusMessages>();
         services.AddSingleton<AppSettingsReader>();
         services.AddSingleton<ReadOnlyFilter>();
+        services.AddHttpClient(nameof(DevOpsAccounts)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddSingleton(sp => new DevOpsAccounts(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(DevOpsAccounts)), DevOpsAccounts.DefaultFolder));
+        services.AddHttpClient<DevOpsClient>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<ActivityLogReader>();
+        services.AddHttpClient<Features.LogAnalytics.WorkspaceReader>()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddSingleton<DevOpsReader>();
         return services;
     }
 }

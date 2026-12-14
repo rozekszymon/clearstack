@@ -5,8 +5,13 @@ internal sealed class SessionTokenMiddleware(RequestDelegate next, SessionToken 
 {
     public Task InvokeAsync(HttpContext context)
     {
-        if (!context.Request.Path.StartsWithSegments("/api", StringComparison.Ordinal)
-            || token.Matches(context.Request.Headers[SessionToken.HeaderName]))
+        if (!context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            return next(context);
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        if (token.Matches(context.Request.Headers[SessionToken.HeaderName]))
         {
             return next(context);
         }

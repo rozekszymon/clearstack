@@ -7,6 +7,7 @@ public sealed class ExternalLinksTests
     [Theory]
     [InlineData("https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ActivationMenuBlade/~/azurerbac", true)]
     [InlineData("https://learn.microsoft.com/azure/role-based-access-control/troubleshooting", true)]
+    [InlineData("https://dev.azure.com/demo-org/Shop/_build/results?buildId=12", true)]
     [InlineData("http://portal.azure.com/", false)]
     [InlineData("https://portal.azure.com.evil.example/", false)]
     [InlineData("https://user@portal.azure.com/", false)]

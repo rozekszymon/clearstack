@@ -46,6 +46,16 @@ public sealed class PreferencesStoreTests : IDisposable
     }
 
     [Fact]
+    public void AddOrganization_SameNameAnyCase_KeepsOneAndMovesLast()
+    {
+        var start = UserPreferences.Empty with { DevOpsOrganizations = ["demo-org", "other"] };
+
+        var updated = PreferencesEndpoints.AddOrganization(start, "Demo-Org");
+
+        Assert.Equal(["other", "Demo-Org"], updated.DevOpsOrganizations!);
+    }
+
+    [Fact]
     public void AddFavorite_SameKey_ReplacesAndMovesLast()
     {
         var start = new UserPreferences([Favorite("a"), Favorite("b")], null);

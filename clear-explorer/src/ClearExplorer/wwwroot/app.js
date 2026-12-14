@@ -220,7 +220,13 @@ async function cached(key, load) {
 }
 
 function treeNode({ label, meta, caret, cls, onclick, title, fav }) {
-  return h("div", { class: `node ${cls ?? ""}`, role: "treeitem", title: title ?? label, onclick },
+  return h("div", { class: `node ${cls ?? ""}`, role: "treeitem", title: title ?? label, onclick,
+    tabindex: onclick || caret ? 0 : null, "aria-expanded": caret ? "false" : null,
+    onkeydown: e => {
+      if (e.target !== e.currentTarget || !["Enter", " "].includes(e.key)) return;
+      e.preventDefault();
+      e.currentTarget.click();
+    } },
     h("span", { class: "caret", text: caret ?? "" }), h("span", { class: "label", text: label }),
     meta ? h("span", { class: "meta" }, meta) : null, fav ? starButton(fav) : null);
 }
@@ -233,6 +239,7 @@ function expandable(node, loadChildren, access) {
   const wrap = h("div", { class: "branch" }, node);
   let children = null;
   node.addEventListener("click", async () => {
+    node.setAttribute("aria-expanded", String(!children));
     if (children) { children.remove(); children = null; node.querySelector(".caret").textContent = "▸"; return; }
     node.querySelector(".caret").textContent = "▾";
     children = h("div", { class: "children" }, h("div", { class: "loading", text: "Loading…" }));
@@ -268,6 +275,7 @@ async function renderTree(refresh = false) {
   const tree = $("tree");
   renderStarred();
   tree.replaceChildren(h("div", { class: "loading", text: "Loading…" }));
+  if (state.section === "devops") { renderDevOps(tree); return; }
   if (!state.subscription) return;
   const sub = state.subscription, section = state.section;
   const items = await attempt(() => sectionLists(section, sub, refresh));
@@ -390,15 +398,18 @@ function openTab(key, title, build) {
 }
 
 function activate(tab) {
+  if (state.active && state.active !== tab) state.active.el.dispatchEvent(new Event("deactivate"));
   state.active = tab;
   $("view").replaceChildren(tab ? tab.el : h("div", { class: "empty" }, h("h1", { text: "PICK A RESOURCE" }), h("p", { class: "accent", text: "ENTRA ID. RBAC ONLY. NO KEYS." })));
   renderTabs();
 }
 
 function renderTabs() {
-  $("tabs").replaceChildren(...state.tabs.map((t) => h("div", { class: `tab${t === state.active ? " active" : ""}`, role: "tab", title: t.key, onclick: () => activate(t) },
-    h("span", { class: "title", text: t.title }),
-    h("button", { class: "close", "aria-label": "Close", text: "×", onclick: (e) => { e.stopPropagation(); closeTab(t); } }))));
+  const restore = $("tabs").contains(document.activeElement);
+  $("tabs").replaceChildren(...state.tabs.map((t) => h("div", { class: `tab${t === state.active ? " active" : ""}`, title: t.title, onclick: () => activate(t) },
+    h("button", { class: "title", role: "tab", text: t.title, "aria-selected": String(t === state.active), "aria-controls": "view" }),
+    h("button", { class: "close", "aria-label": "Close " + t.title, text: "×", onclick: (e) => { e.stopPropagation(); closeTab(t); } }))));
+  if (restore) $("tabs").querySelector(".active .title")?.focus();
 }
 
 // Builds the view again: after new roles or a new token, every request of the view runs again.
@@ -512,6 +523,7 @@ function virtualGrid(scroller, { onSelect, rowClass } = {}) {
 function shell(title, crumbs, fav, access) {
   const head = h("div", { class: "pane-head" }, fav ? starButton(fav) : null, h("h2", { text: title }), crumbs ? h("span", { class: "crumbs", text: crumbs }) : null,
     access?.resourceId ? h("span", { class: "spacer" }) : null,
+    access?.resourceId ? h("button", { class: "ghost small", text: "Deployed by", title: "Which pipeline runs changed this resource", onclick: () => openTab(`deploy:${access.resourceId}`, `Deployed · ${access.name}`, () => deploymentsView(access)) }) : null,
     access?.resourceId ? h("button", { class: "ghost small", text: "My access", title: "Your roles on this resource and what they allow", onclick: () => openAccessTab(access) }) : null);
   const toolbar = h("div", { class: "toolbar" });
   const grid = h("div", { class: "grid-wrap" });
@@ -1057,6 +1069,174 @@ function commandBox(command) {
     h("button", { class: "link-btn", text: "Copy", onclick: async (e) => { e.stopPropagation(); await navigator.clipboard.writeText(command); toast("Command copied"); } }));
 }
 
+// ---------- Azure DevOps ----------
+// Organizations, projects, pipelines and environments, read with the same Entra ID sign-in (no PAT).
+const RESULT_CLASS = { succeeded: "ok", succeededWithIssues: "warn", partiallySucceeded: "warn", failed: "bad", canceled: "muted", skipped: "muted" };
+const RESULT_LABEL = { succeededWithIssues: "with issues", partiallySucceeded: "partial", inProgress: "running", notStarted: "queued" };
+const devopsUrl = (org, path) => `/api/devops/${encodeURIComponent(org)}/${path}`;
+const shortSha = (sha) => (sha ? sha.slice(0, 7) : "");
+const since = (iso) => {
+  if (!iso) return "";
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  return min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} d ago`;
+};
+const outcome = (run) => run.result ?? run.status;
+function resultChip(value) {
+  return h("span", { class: `result ${RESULT_CLASS[value] ?? "run"}`, text: RESULT_LABEL[value] ?? value ?? "never", title: value ?? "" });
+}
+const webLink = (url, text) => (url ? h("a", { href: url, target: "_blank", rel: "noopener", text }) : h("span", { text }));
+
+function renderDevOps(tree) {
+  const orgs = state.devops ?? [];
+  const input = h("input", { class: "tree-filter", placeholder: "Organization, e.g. contoso", autocomplete: "off" });
+  const add = async () => {
+    const org = input.value.trim().replace(/^https:\/\/dev\.azure\.com\//i, "").replace(/\/.*$/, "");
+    if (!org) return;
+    const prefs = await attempt(() => api(`/api/preferences/devops?organization=${encodeURIComponent(org)}`, { method: "PUT" }));
+    if (prefs) { state.devops = prefs.devOpsOrganizations ?? []; renderTree(); }
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  const form = h("div", { class: "tree-tools add-org" }, input, h("button", { class: "icon-btn", title: "Add organization", "aria-label": "Add organization", text: "+", onclick: add }));
+  const nodes = orgs.map((org) => { const el = orgNode(org); el.dataset.filter = org.toLowerCase(); return el; });
+  const logs = treeNode({ label: "Log Analytics", meta: h("span", { class: "kind", text: "workspaces" }), onclick: () => openRunLogs() });
+  tree.replaceChildren(logs, form, ...(nodes.length ? nodes : [h("div", { class: "loading", text: "Add an Azure DevOps organization to see its pipelines." })]));
+  applyFilter();
+}
+
+function orgNode(org) {
+  const remove = h("button", { class: "star", title: "Forget this organization", text: "×", onclick: async (e) => {
+    e.stopPropagation();
+    const prefs = await attempt(() => api(`/api/preferences/devops?organization=${encodeURIComponent(org)}`, { method: "DELETE" }));
+    if (prefs) { state.devops = prefs.devOpsOrganizations ?? []; renderTree(); }
+  } });
+  const node = treeNode({ label: org, caret: "▸", meta: h("span", { class: "kind", text: "devops" }) });
+  node.append(remove);
+  attempt(() => api(devopsUrl(org, "account"))).then((r) => { if (r?.account) node.querySelector(".kind").textContent = r.account; });
+  return expandable(node, async () => {
+    let projects;
+    try { projects = await cached(`devops:${org}`, () => api(fresh(devopsUrl(org, "projects"), `devops:${org}`))); } catch (e) {
+      if (e.status !== 401 && e.status !== 403) throw e;
+      return [orgSignIn(org, e.message)];
+    }
+    const own = node.querySelector(".kind").textContent !== "devops";
+    return [...(projects.length ? projects.map((p) => projectNode(org, p)) : [h("div", { class: "loading", text: "No projects you can see." })]),
+      own ? h("div", { class: "loading" }, h("button", { class: "link-btn", text: "Use the app's account for this organization", onclick: async (e) => {
+        e.stopPropagation();
+        await attempt(() => api(devopsUrl(org, "signout"), { method: "POST" }));
+        state.cache.delete(`devops:${org}`); renderTree();
+      } })) : null].filter(Boolean);
+  });
+}
+
+// An organization in another tenant than the app's account signs in on its own, through the browser.
+function orgSignIn(org, message) {
+  const note = h("span", { class: "hint", text: `${message} ` });
+  const button = h("button", { class: "primary small", text: "Sign in for this organization", onclick: async (e) => {
+    e.stopPropagation();
+    button.disabled = true;
+    note.textContent = "Finish the sign-in in your browser… ";
+    const r = await attempt(() => api(devopsUrl(org, "signin"), { method: "POST" }));
+    if (r) { state.cache.delete(`devops:${org}`); renderTree(); return; }
+    button.disabled = false;
+    note.textContent = "Not signed in. ";
+  } });
+  return h("div", { class: "loading org-signin" }, note, button);
+}
+
+function projectNode(org, project) {
+  const base = `${project.id}`;
+  return expandable(treeNode({ label: project.name, caret: "▸", meta: h("span", { class: "kind", text: "project" }) }), async () => [
+    treeNode({ label: "Environments", meta: h("span", { class: "kind", text: "what runs where" }), onclick: () => openTab(`env:${org}/${project.id}`, `Environments · ${project.name}`, () => environmentsView(org, project)) }),
+    expandable(treeNode({ label: "Pipelines", caret: "▸" }), async () => {
+      const pipelines = await cached(`pipes:${org}/${base}`, () => api(fresh(devopsUrl(org, `${base}/pipelines`), `pipes:${org}/${base}`)));
+      if (!pipelines.length) return [h("div", { class: "loading", text: "No pipelines." })];
+      return pipelines.map((p) => treeNode({ label: p.name, title: `${p.folder} · ${p.name}`,
+        meta: p.latest ? resultChip(outcome(p.latest)) : h("span", { class: "kind", text: "no runs" }),
+        onclick: () => openTab(`pipe:${org}/${project.id}/${p.id}`, p.name, () => pipelineView(org, project, p)) }));
+    }),
+    expandable(treeNode({ label: "Repositories", caret: "▸" }), async () => {
+      const repos = await cached(`repos:${org}/${base}`, () => api(fresh(devopsUrl(org, `${base}/repositories`), `repos:${org}/${base}`)));
+      if (!repos.length) return [h("div", { class: "loading", text: "No repositories." })];
+      return repos.map((r) => h("div", { class: "node", role: "treeitem", title: r.defaultBranch ?? "" }, h("span", { class: "caret" }),
+        h("span", { class: "label" }, webLink(r.web, r.name)), h("span", { class: "meta" }, h("span", { class: "kind", text: r.disabled ? "disabled" : r.defaultBranch ?? "" }))));
+    }),
+  ]);
+}
+
+function renderChanges(box, changes) {
+  if (!changes) { box.lastChild.textContent = "Could not read the activity log."; return; }
+  if (!changes.length) { box.lastChild.textContent = "Nothing changed in Azure by this run's service connections."; return; }
+  const groups = Map.groupBy(changes, (c) => c.resourceGroup);
+  box.lastChild.replaceWith(...[...groups].map(([rg, list]) => h("div", { class: "change-group" }, h("div", { class: "kind", text: rg }),
+    ...list.map((c) => h("div", { class: "change", title: `${c.type} · ${c.connection} · ${fmtDate(c.time)}` },
+      h("span", { class: `result ${c.operation === "delete" ? "bad" : "ok"}`, text: c.operation === "delete" ? "deleted" : "written" }),
+      webLink(`https://portal.azure.com/#resource${c.resourceId}`, ` ${shortIds(c.name)}`), h("span", { class: "muted", text: ` ${c.type.split("/").pop()}` }))))),
+    h("p", { class: "hint", text: `${changes.length} resources · from the activity log, by the identities of this project's service connections` }));
+}
+
+// Which pipeline runs changed a resource: activity log changes by app identities, matched to service connections.
+function deploymentsView(access) {
+  const v = shell(`Deployed by`, `${access.name} · last 30 days`);
+  const request = latest();
+  v.toolbar.append(h("button", { class: "ghost", text: "Refresh", onclick: load }));
+  v.detail.remove();
+
+  async function load() {
+    v.grid.replaceChildren(h("div", { class: "loading", text: "Reading the activity log and matching pipeline runs…" }));
+    const list = await guarded(v.grid, access, () => api(`/api/deployments?resourceId=${encodeURIComponent(access.resourceId)}`, { signal: request.next() }));
+    if (!list) return;
+    if (!list.length) {
+      v.grid.replaceChildren(h("div", { class: "loading", text: "No changes by pipelines or other app identities in the last 30 days." }));
+      return;
+    }
+    const days = Map.groupBy(list, (d) => new Date(d.time).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }));
+    v.grid.replaceChildren(h("div", { class: "timeline" }, ...[...days].map(([day, items]) => h("section", {},
+      h("h4", { class: "timeline-day", text: day }),
+      ...items.map((d) => h("div", { class: `timeline-item ${d.pipeline ? "pipeline" : "other"}` },
+        h("span", { class: "timeline-time", title: fmtDate(d.time), text: new Date(d.time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) }),
+        h("div", { class: "timeline-card" },
+          d.pipeline
+            ? h("div", { class: "timeline-title" }, h("b", { text: d.pipeline }), webLink(d.web, `run ${d.runNumber}`))
+            : h("div", { class: "timeline-title" }, h("b", { text: d.connection ? `${d.connection}` : "Another app" }), h("span", { class: "muted", text: d.connection ? "no matching run found" : "not a pipeline of your organizations" })),
+          d.commit ? h("div", { class: "flow-commit" }, h("span", { class: "sha", text: shortSha(d.commit) }), h("span", { class: "branch", text: d.branch ?? "" }), d.project ? h("span", { class: "muted", text: `${d.organization} · ${d.project}` }) : null) : null,
+          h("div", { class: "timeline-op mono", text: d.operation }))))))));
+    v.footer.replaceChildren(h("span", { text: "From the activity log; runs are matched through the service connections of the organizations in the DevOps tab." }));
+  }
+
+  load();
+  return { root: v.root, dispose: () => request.stop() };
+}
+
+// One card per environment: the run, commit and stage that deployed there last.
+function environmentsView(org, project) {
+  const v = shell(`Environments`, `${org} · ${project.name} · what runs where`);
+  const request = latest();
+  v.toolbar.append(h("button", { class: "ghost", text: "Refresh", onclick: load }));
+  v.detail.remove();
+
+  async function load() {
+    v.grid.replaceChildren(h("div", { class: "loading", text: "Reading environments and their last deployments…" }));
+    const envs = await attempt(() => api(devopsUrl(org, `${project.id}/environments`), { signal: request.next() }));
+    if (!envs) { v.grid.replaceChildren(h("div", { class: "loading", text: "Could not read the environments." })); return; }
+    if (!envs.length) { v.grid.replaceChildren(h("div", { class: "loading", text: "No environments in this project. Deployment jobs create them (environment: dev)." })); return; }
+    const commits = new Set(envs.map((e) => e.last?.commit).filter(Boolean));
+    v.grid.replaceChildren(h("div", { class: "env-grid" }, ...envs.map((e) => {
+      const d = e.last;
+      return h("div", { class: `env-card ${d ? RESULT_CLASS[d.result] ?? "run" : "muted"}` },
+        h("h3", { text: e.name }),
+        d ? [resultChip(d.result),
+          h("p", {}, webLink(d.web, `${d.pipeline} · run ${d.runId}`)),
+          h("p", { class: "mono", title: d.commit ?? "", text: `${d.branch ?? ""} @ ${shortSha(d.commit)}` }),
+          h("p", { class: "muted", title: fmtDate(d.finished), text: `${d.stage ?? ""} · ${since(d.finished)}` })]
+          : h("p", { class: "muted", text: "Nothing deployed yet." }));
+    })));
+    v.footer.replaceChildren(h("span", { text: `${envs.length} environments · ${commits.size === 1 ? "all on the same commit" : `${commits.size} different commits`}` }));
+  }
+
+  load();
+  return { root: v.root, dispose: () => request.stop() };
+}
+
 // ---------- start ----------
 // Warm the other sections' lists in the background, so switching sections is instant.
 function prefetch(sub) {
@@ -1096,7 +1276,7 @@ async function start() {
     $("access-btn").addEventListener("click", () => { const open = document.querySelector(".popover"); if (open) open.remove(); else document.body.append(tokenPanel()); });
     $("mode").textContent = session.readOnly ? "Read-only" : "Writes need typed confirmation";
   }
-  if (prefs) setFavorites(prefs.favorites);
+  if (prefs) { state.pipelineWorkspaces = prefs.pipelineWorkspaces ?? {}; setFavorites(prefs.favorites); state.devops = prefs.devOpsOrganizations ?? []; }
   if (!subs) return;
   const select = $("subscription");
   select.replaceChildren(...subs.map((s) => h("option", { value: s.id, text: s.name })));
@@ -1104,6 +1284,7 @@ async function start() {
   state.subscription = subs.some((s) => s.id === remembered) ? remembered : subs[0]?.id ?? null;
   select.value = state.subscription ?? "";
   select.addEventListener("change", () => {
+    for (const tab of [...state.tabs]) if (tab.key.startsWith("logs:")) closeTab(tab);
     state.subscription = select.value;
     attempt(() => api(`/api/preferences/subscription?id=${encodeURIComponent(select.value)}`, { method: "PUT" }));
     renderTree();

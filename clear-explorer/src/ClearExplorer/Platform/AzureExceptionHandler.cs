@@ -1,6 +1,7 @@
 using Azure;
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
+using ClearExplorer.Features.DevOps;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace ClearExplorer.Platform;
@@ -31,6 +32,10 @@ internal sealed partial class AzureExceptionHandler(IProblemDetailsService probl
     {
         AuthenticationFailedException or CredentialUnavailableException =>
             (StatusCodes.Status401Unauthorized, "Not signed in to Azure. Run 'az login' (or sign in with Visual Studio) and retry."),
+        RequestFailedException { ErrorCode: DevOpsClient.EntraNotAccepted } =>
+            (StatusCodes.Status401Unauthorized, "This Azure DevOps organization does not accept the account you are signed in with. Sign in for this organization, or connect it to Microsoft Entra ID."),
+        RequestFailedException { ErrorCode: DevOpsClient.NoAccess } =>
+            (StatusCodes.Status403Forbidden, "Azure DevOps denied access. Your account is not a member of this organization or project."),
         RequestFailedException { Status: StatusCodes.Status403Forbidden } ex =>
             (StatusCodes.Status403Forbidden, $"Azure denied access ({ex.ErrorCode ?? "403"}). Your account lacks the RBAC role for this action."),
         RequestFailedException { Status: StatusCodes.Status404NotFound } ex =>

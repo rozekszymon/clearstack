@@ -12,7 +12,7 @@ internal sealed class PreferencesStore(string path) : IDisposable
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".clear-explorer", "preferences.json");
+        Path.Combine(ClearExplorer.Platform.AppFolder.Path, "preferences.json");
 
     public async Task<UserPreferences> ReadAsync(CancellationToken cancellationToken)
     {

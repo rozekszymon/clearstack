@@ -2,6 +2,8 @@ using ClearExplorer.Configuration;
 using ClearExplorer.Features.Access;
 using ClearExplorer.Features.AppSettings;
 using ClearExplorer.Features.Blobs;
+using ClearExplorer.Features.DevOps;
+using ClearExplorer.Features.LogAnalytics;
 using ClearExplorer.Features.Discovery;
 using ClearExplorer.Features.Preferences;
 using ClearExplorer.Features.Queues;
@@ -56,7 +58,9 @@ internal static class AppHost
             .MapServiceBus()
             .MapAppSettings()
             .MapPreferences()
-            .MapAccess();
+            .MapAccess()
+            .MapDevOps()
+            .MapLogAnalytics();
         return app;
     }
 
@@ -69,7 +73,9 @@ internal static class AppHost
     private static Task SecurityHeaders(HttpContext context, RequestDelegate next)
     {
         var headers = context.Response.Headers;
+#pragma warning disable S7039 // 'unsafe-inline' covers style attributes only; scripts stay 'self'.
         headers.ContentSecurityPolicy = ContentSecurityPolicy;
+#pragma warning restore S7039
         headers.XContentTypeOptions = "nosniff";
         headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "no-referrer";

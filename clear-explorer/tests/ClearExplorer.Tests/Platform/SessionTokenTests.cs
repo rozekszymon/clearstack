@@ -1,9 +1,29 @@
 using ClearExplorer.Platform;
+using Microsoft.AspNetCore.Http;
 
 namespace ClearExplorer.Tests.Platform;
 
 public sealed class SessionTokenTests
 {
+    [Theory]
+    [InlineData("/api/log-analytics", true, 200)]
+    [InlineData("/API/log-analytics", false, 401)]
+    public async Task ApiResponsesAreNotCached(string path, bool authenticated, int expected)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        var token = new SessionToken();
+        if (authenticated)
+        {
+            context.Request.Headers[SessionToken.HeaderName] = token.Value;
+        }
+
+        var middleware = new SessionTokenMiddleware(_ => Task.CompletedTask, token);
+        await middleware.InvokeAsync(context);
+        Assert.Equal(expected, context.Response.StatusCode);
+        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
+    }
+
     [Fact]
     public void Matches_SameValue_ReturnsTrue() => Assert.True(new SessionToken("abc123").Matches("abc123"));
 

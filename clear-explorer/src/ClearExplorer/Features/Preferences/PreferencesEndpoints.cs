@@ -11,6 +11,8 @@ internal static class PreferencesEndpoints
         group.MapPut("/favorites", SetFavoriteAsync);
         group.MapDelete("/favorites", RemoveFavoriteAsync);
         group.MapPut("/subscription", SetSubscriptionAsync);
+        group.MapPut("/devops", AddOrganizationAsync);
+        group.MapDelete("/devops", RemoveOrganizationAsync);
         return app;
     }
 
@@ -30,6 +32,22 @@ internal static class PreferencesEndpoints
 
     private static async Task<IResult> SetSubscriptionAsync(Guid id, PreferencesStore store, CancellationToken cancellationToken) =>
         Results.Ok(await store.UpdateAsync(p => p with { LastSubscriptionId = id.ToString() }, cancellationToken));
+
+    private static async Task<IResult> AddOrganizationAsync(string organization, PreferencesStore store, CancellationToken cancellationToken) =>
+        DevOps.DevOpsNames.IsOrganization(organization)
+            ? Results.Ok(await store.UpdateAsync(p => AddOrganization(p, organization), cancellationToken))
+            : Results.Problem("Not a valid Azure DevOps organization name.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> RemoveOrganizationAsync(string organization, PreferencesStore store, CancellationToken cancellationToken) =>
+        Results.Ok(await store.UpdateAsync(
+            p => p with { DevOpsOrganizations = [.. (p.DevOpsOrganizations ?? []).Where(o => !string.Equals(o, organization, StringComparison.OrdinalIgnoreCase))] },
+            cancellationToken));
+
+    internal static UserPreferences AddOrganization(UserPreferences preferences, string organization)
+    {
+        var others = (preferences.DevOpsOrganizations ?? []).Where(o => !string.Equals(o, organization, StringComparison.OrdinalIgnoreCase));
+        return preferences with { DevOpsOrganizations = [.. others.Append(organization).TakeLast(UserPreferences.MaxOrganizations)] };
+    }
 
     /// <summary>Adds or replaces a favourite by key; the newest goes last, the list stays within its limit.</summary>
     internal static UserPreferences AddFavorite(UserPreferences preferences, Favorite favorite)
