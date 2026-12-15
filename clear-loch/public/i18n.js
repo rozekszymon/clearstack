@@ -26,8 +26,7 @@
       'Codex can write to the project. You will review additional requests.',
     'Tylko ten Codex, do końca sesji. Sprawdź wynik w terminalu. Polityka organizacji może ograniczyć wybór.':
       'Only this Codex, for this session. Check the terminal for confirmation. Organization policies may limit this choice.',
-    'Szacunek z ostatniego wywołania. Pasek pokazuje zajęte miejsce.':
-      'Estimated from the latest call. The bar shows context used.',
+    'Pozostały kontekst według ostatniego odczytu.': 'Context left at the last reading.',
     'Wiadomość do': 'Message to',
     'Dodaj screen': 'Attach image',
     'Wklej, przeciągnij lub wybierz obraz. PNG, JPG, WebP · do 8 obrazów.':
@@ -69,7 +68,7 @@
       'Readings from local CLIs and logs. Totals may include cached tokens.',
     'Ostatnie wejście': 'Last input',
     'tok. zajęte': 'tokens used',
-    'Zajęty kontekst': 'Context used',
+    'Pozostały kontekst': 'Context remaining',
     'Model przy starcie': 'Initial model',
     'Wyślij polecenie': 'Send command',
     'Otwórz wybór w terminalu': 'Open the terminal picker',

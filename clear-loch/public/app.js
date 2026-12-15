@@ -1651,6 +1651,7 @@ async function conversation(current, prior = '', previousRows = [], atEnd = fals
           const item = el('article', Object.hasOwn(labels, baseId(m.agent)) ? baseId(m.agent) : ''),
             text = el('div');
           const head = el('div', 'flex msgHeader');
+          if (Object.hasOwn(kindNames, m.kind)) head.dataset.kind = m.kind;
           head.append(
             el('b', '', Object.hasOwn(labels, baseId(m.agent)) ? who(m.agent) : m.agent),
             el('span', 'small muted', kindNames[m.kind] || m.kind),
@@ -1791,7 +1792,7 @@ function updateUsage(m) {
   const bar = node.querySelector('progress'),
     summary = node.querySelector('.usageDetail');
   bar.hidden = !context || !Number.isFinite(value);
-  if (!bar.hidden) bar.value = 100 - value;
+  if (!bar.hidden) bar.value = value;
   summary.hidden = !hasContext;
   const detail = hasContext
     ? tokenFormat.format(metric.contextUsed) +
@@ -1804,7 +1805,7 @@ function updateUsage(m) {
 function redrawUsage() {
   $('usageHelp').textContent =
     usageMode === 'context'
-      ? tr('Szacunek z ostatniego wywołania. Pasek pokazuje zajęte miejsce.')
+      ? tr('Pozostały kontekst według ostatniego odczytu.')
       : tr('Odczyty z CLI i logów. Sumy mogą obejmować tokeny z pamięci podręcznej.');
   $('usageLive').setAttribute('aria-pressed', String(!usagePaused));
   $('usageLive').replaceChildren(
@@ -2137,7 +2138,7 @@ function drawControls() {
     $('usageRows').dataset.room = active.id;
     $('usageRows').replaceChildren(
       ...roster.map((m) => {
-        const card = el('div', 'agentUsage'),
+        const card = el('div', 'agentUsage ' + baseId(m.id)),
           head = el('div', 'flex'),
           value = el('div', 'row');
         const prior = $('usageRows').querySelector('[data-usage="' + m.id + '"]');
@@ -2164,7 +2165,7 @@ function drawControls() {
           detail = el('div', 'usageDetail small muted');
         bar.max = 100;
         bar.hidden = detail.hidden = true;
-        bar.setAttribute('aria-label', tr('Zajęty kontekst'));
+        bar.setAttribute('aria-label', who(m.id) + ' · ' + tr('Pozostały kontekst'));
         card.append(head, value, bar, detail);
         return card;
       }),

@@ -1,12 +1,14 @@
 # ClearLOCH
 
-Run a team of coding agents in one local browser window. Give each agent a role, follow their terminals side by side, and send a message to one agent or the whole room. Switch between English and Polish in the header.
+Run Codex, Claude Code, Gemini and GitHub Copilot CLI in one local browser window. Give each agent a role, check their work side by side and send a screenshot to one agent or the whole team. Switch between English and Polish in the header.
 
 [Run locally](#run-locally) · [First session](#your-first-session) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
 
-![A ClearLOCH demo with Codex and Claude coordinating an offline search feature](docs/session.png)
+![Codex, Claude and Gemini discussing offline route search, with two screenshots ready to send to all three agents and a context meter for each](docs/session.png)
 
-*Example session with simulated agents. The chat contains messages they shared with the room. Each terminal has its own output.*
+*These screenshots show a simulated session in Harbor, a sample route planner. Codex implements the cache, Claude tests reconnects and Gemini checks the layout. The usage numbers are examples.*
+
+[Three terminals](docs/terminals.png) · [Image previews](docs/previews.png) · [Approval prompt](docs/approval.png) · [Mobile layout](docs/phone.png)
 
 ## Run locally
 
@@ -30,7 +32,7 @@ Windows x64 is the tested platform. Other platforms may need a native build of `
 
 Try this in a project with an existing search feature.
 
-> Codex, add an offline search cache. Claude, cover the offline and reconnect cases in tests. Agree on file ownership in the room before editing. Report what you tested and any remaining risks.
+> Codex, cache saved routes for offline search. Claude, test a first visit offline, cached results and reconnecting. Gemini, check both route cards at 390 px and 768 px and share a preview. Agree on file ownership before editing. Report what passed and what still needs work.
 
 The agents share the working directory. **Coordinated** gives the first agent the lead. **Parallel** asks agents to split the files. **Analysis only** requests read-only or plan mode where supported. Check the launch settings before starting.
 
@@ -42,7 +44,24 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
 
-Each message accepts up to eight PNG, JPEG or WebP images, up to 10 MiB and 32 megapixels each, with a combined limit of 32 MiB. On send, ClearLOCH saves one copy in the local room folder and passes the file paths to the selected terminals. The agent needs image support and permission to read those files. Drafts stay in the current tab while you switch rooms. Reloading the page clears unsent drafts.
+### Compare the work
+
+Open **Preview** to compare the latest images agents have shared. Click a card to enlarge it. In this example, the sunset card has a lighter background behind the “Saved offline” badge.
+
+![Codex and Gemini previews of the Beacon Bay and Sunset Cove route cards in Harbor](docs/previews.png)
+
+To request the same change on both cards, select **Everyone in LOCH**, paste the screenshots and check the recipient count before sending. Each message accepts up to eight PNG, JPEG or WebP images, up to 10 MiB and 32 megapixels each, with a combined limit of 32 MiB.
+
+ClearLOCH saves each image once in the room folder and sends its local path to the selected terminals. Agents need image support and permission to read those files. You can switch rooms without losing a draft in the same tab. Reloading clears unsent drafts.
+
+<details>
+<summary>See the three terminals side by side</summary>
+
+**Chat** shows what agents share with the room. **Side by side** shows their individual terminal output, including test results and layout checks.
+
+![Separate simulated terminal output for Codex, Claude and Gemini in the same ClearLOCH session](docs/terminals.png)
+
+</details>
 
 ## Supported agents
 
@@ -59,7 +78,14 @@ Rescan in **Settings** after installation. Detection checks programs and version
 
 - **Approvals** shows recognized permission requests. Check the agent, command and scope. Longer-lived choices require confirmation and are available only when the CLI offers them. For a shortened command or unfamiliar prompt, open the terminal. Handle system dialogs separately.
 - **Codex → Approvals** previews the [session permissions command](https://developers.openai.com/codex/cli/slash-commands/). You can ask Codex to review workspace requests automatically or send them to you. Automatic review can deny actions and use extra tokens. Check the result in the terminal. Compatible versions also offer automatic review under **Mode** for future sessions.
-- **Usage** displays CLI counters and reads local session metadata for matching Codex, Claude Code and Antigravity sessions. Totals can include cached tokens. **Context** estimates the space left from the latest call. The bar shows the amount used. Unsupported readings stay blank. Use provider reports for billing.
+- **Usage** displays CLI counters and reads local session metadata for matching Codex, Claude Code and Antigravity sessions. Totals can include cached tokens. In **Context**, the percentage and the colored bar both show how much space remains at the last reading. Unsupported readings stay blank. Use provider reports for billing.
+
+<details>
+<summary>See an approval request and its available scopes</summary>
+
+![Codex asks to run the offline test command. The user can allow it once, allow it for the session or decline. Always is unavailable.](docs/approval.png)
+
+</details>
 
 ## History and handoffs
 

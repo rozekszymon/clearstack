@@ -12,9 +12,11 @@ Three tools for working with code, AI agents and Azure from your own machine.
 
 ## ClearLOCH
 
-Give one agent the implementation and another the tests. Follow their shared chat, send a correction to the whole team or open a single terminal to review a command. [Set up a team →](clear-loch/#your-first-session)
+In this demo, Codex caches saved routes, Claude tests reconnects and Gemini spots a hard-to-read badge. Attach both screenshots to one message and send it to the whole team. [Set up a team →](clear-loch/#your-first-session)
 
-[![ClearLOCH example session with a shared chat, a draft for both agents and their remaining context](clear-loch/docs/session.png)](clear-loch/)
+[![Simulated ClearLOCH session with Codex, Claude and Gemini, a draft with two screenshots and each agent’s remaining context](clear-loch/docs/session.png)](clear-loch/)
+
+[Compare previews](clear-loch/docs/previews.png) · [See the three terminals](clear-loch/docs/terminals.png) · [Review a request](clear-loch/docs/approval.png) · [Mobile layout](clear-loch/docs/phone.png)
 
 ## ClearMap
 
