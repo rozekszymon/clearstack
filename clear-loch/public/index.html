@@ -250,6 +250,24 @@
                     placeholder="Dopisz wskazówkę lub zmień kierunek pracy…"
                     aria-label="Twoja wiadomość"
                   ></textarea>
+                  <div id="noteMedia">
+                    <input
+                      type="file"
+                      id="noteFiles"
+                      multiple
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                    />
+                    <button
+                      id="noteAttach"
+                      type="button"
+                      title="Wklej, przeciągnij lub wybierz obraz. PNG, JPG, WebP · do 8 obrazów."
+                    >
+                      <i data-i="paperclip"></i><span>Dodaj screen</span>
+                      <kbd>Ctrl + V</kbd>
+                    </button>
+                    <div id="noteGallery" aria-live="polite"></div>
+                  </div>
                   <button id="noteSend" class="primary" aria-label="Wyślij" disabled>
                     <i data-i="send"></i><span>Wyślij</span>
                   </button>

@@ -189,6 +189,29 @@ test('only same-origin, authenticated POSTs can mutate state', async (t) => {
   assert.deepEqual(spawned, []);
 });
 
+test('live attachments belong to the selected active room and never start or answer an agent', async (t) => {
+  const { projectA, send, home, spawned, start } = await fixture(t);
+  const project = await send('import', { path: projectA });
+  const { id: room } = await send('launch', submission(project.id));
+  assert.equal((await send('init')).noteImages, true);
+  const input = { room, images: [png, png], directory: projectA };
+  await send('note-images', input, 403, { 'X-Loch-Token': 'bad' });
+  await send('note-images', input, 403, { Origin: 'https://example.com' });
+  await send('note-images', { ...input, room: '../rooms' }, 400);
+  await send('note-images', { ...input, images: ['bogus'] }, 400);
+  const { paths } = await send('note-images', input);
+  assert.equal(new Set(paths).size, 2);
+  for (const name of paths) {
+    assert.equal(path.dirname(name), path.join(home, 'rooms', room));
+    assert.equal(fs.readFileSync(name, 'base64'), png);
+  }
+  assert.equal(spawned.length, team.length);
+  assert(spawned.every((s) => !s.calls.length));
+  assert.deepEqual((await send('room', { room })).files, ['screen-01.png']);
+  const second = await start();
+  await second.send('note-images', input, 400);
+});
+
 test('independent projects, settings, simultaneous launches, shared screenshots and restart', async (t) => {
   const { projectA, projectB, send, home, spawned, start, token } = await fixture(t);
   const a = await send('import', { path: projectA, name: 'Gra' });

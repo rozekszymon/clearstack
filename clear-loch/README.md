@@ -38,8 +38,11 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | --- | --- |
 | Follow the work | **Side by side** shows live terminals. **Chat** shows shared messages. **Preview** refreshes when an agent publishes an image. |
 | Change direction | Choose an agent or **Everyone in LOCH** under **Message to**. Send with Ctrl+Enter. Answer pending prompts first. Slash commands go to one agent at a time. |
+| Share screenshots | Paste an image into the message field, drag it onto the panel or choose **Attach image**. Click a thumbnail to enlarge it or **×** to remove it. You can send images without text. |
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
+
+Each message accepts up to eight PNG, JPEG or WebP images, up to 10 MiB and 32 megapixels each, with a combined limit of 32 MiB. On send, ClearLOCH saves one copy in the local room folder and passes the file paths to the selected terminals. The agent needs image support and permission to read those files. Drafts stay in the current tab while you switch rooms. Reloading the page clears unsent drafts.
 
 ## Supported agents
 

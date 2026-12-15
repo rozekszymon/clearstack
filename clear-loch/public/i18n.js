@@ -29,6 +29,21 @@
     'Szacunek z ostatniego wywołania. Pasek pokazuje zajęte miejsce.':
       'Estimated from the latest call. The bar shows context used.',
     'Wiadomość do': 'Message to',
+    'Dodaj screen': 'Attach image',
+    'Wklej, przeciągnij lub wybierz obraz. PNG, JPG, WebP · do 8 obrazów.':
+      'Paste, drop or select up to 8 PNG, JPEG or WebP images.',
+    'Otwórz załączniki w nowym panelu': 'Open attachments in the updated dashboard',
+    'Obrazy wyślij w zwykłej wiadomości.': 'Send images in a regular message.',
+    'Wysyłanie…': 'Sending…',
+    'Dodaj co najmniej jeden obraz.': 'Attach at least one image.',
+    'Nie można zapisać obrazów w tej sesji.': 'Could not save images in this session.',
+    'Brak aktywnych agentów w tej sesji.': 'There are no active agents in this session.',
+    'Nie udało się dodać obrazów. Spróbuj ponownie.': 'Could not attach the images. Please try again.',
+    'Skróć wiadomość, żeby zmieścić ścieżki obrazów.': 'Shorten the message to fit the image paths.',
+    'Obejrzyj załączone obrazy z plików lokalnych.':
+      'Inspect the attached images using these local file paths.',
+    'Wklej obraz w nowym panelu.': 'Paste the image in the updated dashboard.',
+    'Ten serwer wymaga aktualizacji, żeby przyjmować obrazy.': 'Update the server to attach images.',
     'Wszyscy w LOCH': 'Everyone in LOCH',
     Odbiorcy: 'Recipients',
     'Sprawdź dostarczenie': 'Check delivery',

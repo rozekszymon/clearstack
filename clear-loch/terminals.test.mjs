@@ -158,6 +158,22 @@ test('a changed command invalidates the first click even with the same question 
   assert.deepEqual(writes, []);
 });
 
+test('a queued redraw blocks attachments and only an unchanged prompt accepts the selected answer', async (t) => {
+  const terminal = fake(t);
+  const { proc, session, writes } = terminal;
+  const menu = codexMenu('Get-Content first.txt');
+  const { id } = await show(terminal, menu);
+  proc.emit(menu);
+  assert.throws(() => session.message('See the screenshot\n/room/note.png'), RangeError);
+  assert.deepEqual(writes, []);
+  assert.equal(await session.answer(id, 1), true);
+  assert.deepEqual(writes, ['\x1b']);
+  const next = await show(terminal, codexMenu('Get-Content second.txt'));
+  proc.emit(codexMenu('Get-Content third.txt'));
+  await assert.rejects(session.answer(next.id, 0), RangeError);
+  assert.deepEqual(writes, ['\x1b']);
+});
+
 test('menu selection waits for a redraw confirming focus before sending Enter', async (t) => {
   const terminal = fake(t);
   const { proc, session, writes } = terminal;

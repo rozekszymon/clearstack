@@ -1842,6 +1842,59 @@ main:has(#room:not([hidden])) {
   background: #202023;
   border-color: #424149;
 }
+#notePanel.over {
+  border-color: var(--lilac);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#noteMedia {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#noteAttach {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 7px;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbc3ff;
+  border: 1px dashed #514b6c;
+  background: #282632;
+  border-radius: 8px;
+}
+#noteAttach i {
+  width: 15px;
+  height: 15px;
+}
+#noteAttach kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
+  color: #c1bdcf;
+}
+#noteAttach:hover,
+#notePanel.over #noteAttach {
+  border-color: var(--lilac);
+  background: #383151;
+}
+#noteGallery:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+#noteGallery .thumb {
+  width: 100%;
+  min-width: 0;
+}
+#noteGallery .thumb img {
+  object-fit: contain;
+}
+#noteGallery .remove {
+  right: 3px;
+  top: 3px;
+}
 #noteText {
   height: 64px;
   margin: 0;
@@ -1893,6 +1946,7 @@ main:has(#room:not([hidden])) {
 @media (min-width: 1101px) {
   #notePanel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 9px;
   }
   .noteTop,
@@ -1914,14 +1968,17 @@ main:has(#room:not([hidden])) {
     grid-column: 1/3;
     height: 82px;
   }
-  #noteHint {
+  #noteMedia {
     grid-row: 4;
+  }
+  #noteHint {
+    grid-row: 5;
     grid-column: 1;
     align-self: center;
     margin-left: 0;
   }
   #noteSend {
-    grid-row: 4;
+    grid-row: 5;
     grid-column: 2;
     min-height: 34px;
     padding: 7px 10px;
@@ -1929,6 +1986,22 @@ main:has(#room:not([hidden])) {
   }
 }
 @media (max-width: 1100px) {
+  .noteLine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  #noteMedia {
+    grid-row: 2;
+  }
+  #noteSend {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #noteAttach {
+    width: fit-content;
+    min-width: min(100%, 205px);
+  }
   .sessionGrid:has(#usagePanel:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -1984,6 +2057,13 @@ main:has(#room:not([hidden])) {
     padding: 10px;
   }
   #noteHint {
+    margin-left: 0;
+  }
+  #noteAttach {
+    width: 100%;
+    min-height: 38px;
+  }
+  #noteAttach kbd {
     display: none;
   }
   .noteTop {

@@ -14,6 +14,7 @@ import { Projects, uid, check, localFolder, images, settings, isVFX, fromAgent }
 import { previewInfo, previewImage, previewList } from './preview.mjs';
 import { browseFolders } from './folders.mjs';
 import { readCounters } from './live-counters.mjs';
+import { saveNoteImages } from './note-images.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const vendor = path.join(root, 'node_modules');
@@ -46,6 +47,16 @@ const types = {
   '.svg': 'image/svg+xml',
 };
 const host = '127.0.0.1';
+// The room comes from the authenticated local server. Never use a path or filename supplied by the UI.
+export async function uploadNote(room, encoded, home = dataRoot) {
+  check(
+    !room.external &&
+      /^[a-f0-9]{8}$/.test(room.id) &&
+      room.members.some((m) => m.state === 'running' || m.state === 'waiting'),
+    'Brak aktywnych agentów w tej sesji.',
+  );
+  return { paths: await saveNoteImages(path.join(home, 'rooms', room.id), encoded) };
+}
 function authorise(actual, expected) {
   const value = Buffer.from(actual || '');
   return value.length === expected.length && timingSafeEqual(value, expected);
@@ -190,6 +201,7 @@ export async function makeApp({
     decisionVersion: 1,
     restartVersion: 1,
     messageVersion: 1,
+    noteImages: true,
     providers: providers.map(({ args, command, ...info }) => info),
     picker: process.platform === 'win32',
     folderBrowser: true,
@@ -452,6 +464,7 @@ export async function makeApp({
       return testing ? list : readCounters(list, starts, db.data.projects);
     }
     const r = db.room(b.room);
+    if (name === 'note-images') return uploadNote(summary(r), b.images, db.home);
     if (name === 'messages') return messages(r, { before: b.before });
     if (name === 'room') {
       return {
@@ -566,12 +579,13 @@ export function dashboard(action, testing = false, token = Buffer.from(randomByt
       }
       if (
         req.method !== 'POST' ||
-        !/^\/api\/[a-z]+$/.test(url) ||
+        !/^\/api\/(?:[a-z]+|note-images)$/.test(url) ||
         req.headers.origin !== origin ||
         !authorise(req.headers['x-loch-token'], token)
       )
         return send(403, { error: 'Odśwież okno LOCH.' });
-      const b = await body(req, url === '/api/launch' ? 43 * 1024 * 1024 : 2 * 1024 * 1024);
+      const withImages = url === '/api/launch' || url === '/api/note-images';
+      const b = await body(req, (withImages ? 43 : 2) * 1024 * 1024);
       send(200, await action(url.slice(5), b));
     } catch (e) {
       send(e instanceof RangeError ? 400 : 500, {

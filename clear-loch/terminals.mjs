@@ -170,8 +170,22 @@ export class TerminalSession {
       this.#exitCode === null && !this.#stopping && this.#inputEpoch === epoch && this.#applied === this.#seq
         ? readDecision(this.#screen)
         : null;
+    // A redraw can arrive just as the decision is polled. Wait for the queued
+    // screen update, then revalidate the prompt and focus before every key.
+    const readScreen = async () => {
+      if (this.#exitCode === null && !this.#stopping && this.#applied !== this.#seq) {
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 120);
+          this.#screen.write('', () => {
+            clearTimeout(timeout);
+            resolve();
+          });
+        });
+      }
+      return screen();
+    };
     try {
-      await answerDecision(prompt, index, screen, (data, snapshot) => {
+      await answerDecision(prompt, index, readScreen, (data, snapshot) => {
         const now = screen();
         if (!samePrompt(snapshot, now) || now.focus !== snapshot.focus) return false;
         this.#process.write(data);

@@ -668,7 +668,7 @@ $('detach').onclick = () => {
   requestId = '';
   update();
 };
-function thumb(item, index, editable) {
+function thumb(item, index, editable, onRemove) {
   const wrap = el('div', 'thumb'),
     open = button(
       '',
@@ -690,6 +690,7 @@ function thumb(item, index, editable) {
     const remove = button(
       'remove',
       () => {
+        if (onRemove) return onRemove(item);
         if (busy) return;
         URL.revokeObjectURL(item.url);
         files.splice(index, 1);
@@ -710,8 +711,14 @@ function gallery() {
 }
 function attach(items) {
   if (busy || page !== 'create' || document.querySelector('dialog[open]')) return;
+  const before = files.length;
+  addScreens(files, items);
+  if (files.length !== before) requestId = '';
+  gallery();
+}
+function addScreens(list, items) {
   for (const file of items) {
-    if (files.length === 8) {
+    if (list.length >= 8) {
       toast(tr('Maksymalnie 8 screenów.'));
       break;
     }
@@ -719,14 +726,12 @@ function attach(items) {
       toast(tr('Wybierz PNG, JPG lub WebP.'));
       continue;
     }
-    if (file.size > 10 * 1024 ** 2 || files.reduce((n, f) => n + f.file.size, file.size) > 32 * 1024 ** 2) {
+    if (file.size > 10 * 1024 ** 2 || list.reduce((n, f) => n + f.file.size, file.size) > 32 * 1024 ** 2) {
       toast(tr('Limit to 10 MB na plik i 32 MB łącznie.'));
       continue;
     }
-    files.push({ file, url: URL.createObjectURL(file) });
-    requestId = '';
+    list.push({ file, url: URL.createObjectURL(file) });
   }
-  gallery();
 }
 $('drop').onclick = () => $('files').click();
 $('files').onchange = (e) => {
@@ -742,7 +747,7 @@ document.onpaste = (e) => {
 document.ondragover = (e) => {
   if (e.dataTransfer.types.includes('Files')) {
     e.preventDefault();
-    $('drop').classList.add('over');
+    if (page === 'create') $('drop').classList.add('over');
   }
 };
 document.ondragleave = (e) => {
@@ -1735,6 +1740,8 @@ async function pollImages(ticket, last = '') {
 const noteDrafts = new Map(),
   readings = new Map();
 let controlsKey = '',
+  noteImages = [],
+  pickerRoom = '',
   usagePaused = false,
   usageMode = 'tokens',
   sendingNote = false;
@@ -1840,22 +1847,103 @@ function recipients() {
   const id = $('noteTarget').value;
   return active?.members.filter((m) => running(m) && (id === 'all' || id === m.id)) || [];
 }
+function noteGallery() {
+  function remove(item) {
+    const index = noteImages.indexOf(item);
+    if (sendingNote || index < 0) return;
+    URL.revokeObjectURL(item.url);
+    noteImages.splice(index, 1);
+    noteGallery();
+    $('noteText').oninput();
+  }
+  $('noteGallery').replaceChildren(...noteImages.map((item, i) => thumb(item, i, true, remove)));
+}
+function hasUpgradePanel() {
+  return !meta.noteImages && location.origin === 'http://127.0.0.1:4801';
+}
+function attachNote(items) {
+  if (
+    !items.length ||
+    sendingNote ||
+    !active ||
+    page !== 'room' ||
+    $('notePanel').hidden ||
+    document.querySelector('dialog[open]')
+  )
+    return;
+  if (!meta.noteImages)
+    return toast(
+      hasUpgradePanel()
+        ? tr('Wklej obraz w nowym panelu.')
+        : tr('Ten serwer wymaga aktualizacji, żeby przyjmować obrazy.'),
+    );
+  const before = noteImages.length;
+  addScreens(noteImages, items);
+  if (noteImages.length === before) return;
+  noteGallery();
+  $('noteText').oninput();
+  $('noteText').focus({ preventScroll: true });
+}
+$('noteAttach').onclick = () => {
+  if (hasUpgradePanel()) {
+    window.open('http://127.0.0.1:4802/#session/' + active.id, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  if (!meta.noteImages) return toast(tr('Ten serwer wymaga aktualizacji, żeby przyjmować obrazy.'));
+  pickerRoom = active.id;
+  $('noteFiles').click();
+};
+$('noteFiles').onchange = (e) => {
+  if (!pickerRoom || pickerRoom === active?.id) attachNote(e.target.files);
+  pickerRoom = e.target.value = '';
+};
+$('notePanel').onpaste = (e) => {
+  if (!e.clipboardData?.files.length) return;
+  e.preventDefault();
+  attachNote(e.clipboardData.files);
+};
+$('notePanel').ondragover = (e) => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  $('notePanel').classList.add('over');
+};
+$('notePanel').ondragleave = (e) => {
+  if (!$('notePanel').contains(e.relatedTarget)) $('notePanel').classList.remove('over');
+};
+$('notePanel').ondrop = (e) => {
+  $('notePanel').classList.remove('over');
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  e.stopPropagation();
+  attachNote(e.dataTransfer.files);
+};
 function noteReady() {
   const targets = recipients();
   const blocked = targets.some((m) => m.state === 'waiting');
-  const command = $('noteTarget').value === 'all' && $('noteText').value.trim().startsWith('/');
-  $('noteSend').disabled =
-    sendingNote || !targets.length || blocked || command || !$('noteText').value.trim();
-  $('noteHint').textContent = blocked
-    ? tr('Najpierw odpowiedz na pytanie agenta.')
-    : command
-      ? tr('Polecenie wyślij do jednego agenta.')
-      : $('noteTarget').value === 'all'
-        ? tr('Odbiorcy') + ' · ' + targets.length
-        : 'Ctrl + Enter';
+  const hasImages = noteImages.length > 0;
+  const text = $('noteText').value.trim();
+  const command = (hasImages || $('noteTarget').value === 'all') && text.startsWith('/');
+  $('noteAttach').disabled =
+    $('noteTarget').disabled =
+    $('noteGallery').inert =
+    $('noteText').readOnly =
+      sendingNote;
+  $('noteSend').disabled = sendingNote || !targets.length || blocked || command || (!text && !hasImages);
+  $('noteHint').textContent = sendingNote
+    ? tr('Wysyłanie…')
+    : blocked
+      ? tr('Najpierw odpowiedz na pytanie agenta.')
+      : command
+        ? hasImages
+          ? tr('Obrazy wyślij w zwykłej wiadomości.')
+          : tr('Polecenie wyślij do jednego agenta.')
+        : $('noteTarget').value === 'all'
+          ? tr('Odbiorcy') + ' · ' + targets.length
+          : 'Ctrl + Enter';
 }
 $('noteText').oninput = () => {
-  noteDrafts.set(active.id, { id: $('noteTarget').value, text: $('noteText').value });
+  noteDrafts.set(active.id, { id: $('noteTarget').value, text: $('noteText').value, images: noteImages });
   noteReady();
 };
 $('noteTarget').onchange = $('noteText').oninput;
@@ -1865,27 +1953,66 @@ $('noteText').onkeydown = (e) => {
     $('noteSend').click();
   }
 };
+async function noteMessage(room, text, pictures) {
+  if (!pictures.length) return text.trim();
+  // One upload for the whole team. A terminal may start waiting between upload and dispatch.
+  const pending = pictures.filter((item) => !item.path);
+  if (pending.length) {
+    const images = await Promise.all(pending.map(encode));
+    const { paths } = await api('note-images', { room: room.id, images });
+    if (
+      !Array.isArray(paths) ||
+      paths.length !== pending.length ||
+      paths.some((path) => typeof path !== 'string' || !path || /[\x00-\x1f\x7f-\x9f]/.test(path))
+    )
+      throw Error(tr('Nie udało się dodać obrazów. Spróbuj ponownie.'));
+    pending.forEach((item, i) => {
+      item.path = paths[i];
+    });
+  }
+  const message = [
+    text.trim(),
+    tr('Obejrzyj załączone obrazy z plików lokalnych.'),
+    ...pictures.map((item) => item.path),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  if (message.length > 4000) throw Error(tr('Skróć wiadomość, żeby zmieścić ścieżki obrazów.'));
+  return message;
+}
 $('noteSend').onclick = async () => {
   if (sendingNote || $('noteSend').disabled) return;
   const r = active,
-    targets = recipients();
+    targets = recipients(),
+    pictures = noteImages,
+    draft = noteDrafts.get(r.id);
   const text = $('noteText').value;
   sendingNote = true;
   noteReady();
   try {
-    const results = await Promise.allSettled(targets.map((m) => deliver(r, m, text.trim())));
+    const message = await noteMessage(r, text, pictures);
+    const results = await Promise.allSettled(targets.map((m) => deliver(r, m, message)));
     const failed = targets.filter((m, i) => results[i].status === 'rejected');
     if (failed.length) {
-      if (failed.length !== targets.length && active === r && $('noteText').value === text) {
-        $('noteTarget').value = failed[0].id;
-        $('noteText').oninput();
+      if (failed.length !== targets.length && draft && noteDrafts.get(r.id) === draft) {
+        draft.id = failed[0].id;
+        if (active === r) $('noteTarget').value = draft.id;
       }
       toast(tr('Sprawdź dostarczenie') + ' · ' + failed.map((m) => who(m.id)).join(', '));
       return;
     }
-    if (noteDrafts.get(r.id)?.text === text) noteDrafts.delete(r.id);
-    if (active === r && $('noteText').value === text) $('noteText').value = '';
+    if (noteDrafts.get(r.id) === draft) {
+      noteDrafts.delete(r.id);
+      for (const item of pictures) URL.revokeObjectURL(item.url);
+      if (noteImages === pictures) {
+        $('noteText').value = '';
+        noteImages = [];
+        noteGallery();
+      }
+    }
     toast(tr('Wysłano do terminala') + ' · ' + targets.map((m) => who(m.id)).join(', '));
+  } catch (e) {
+    toast(e.message || tr('Nie udało się dodać obrazów. Spróbuj ponownie.'));
   } finally {
     sendingNote = false;
     noteReady();
@@ -1988,6 +2115,13 @@ function drawControls() {
       readings.clear();
       usagePaused = false;
       $('noteText').value = draft?.text || '';
+      noteImages = draft?.images || [];
+      noteGallery();
+      $('notePanel').classList.remove('over');
+      if (hasUpgradePanel()) {
+        $('noteAttach').querySelector('span').textContent = tr('Otwórz załączniki w nowym panelu');
+        $('noteAttach').querySelector('kbd').hidden = true;
+      }
     }
     controlsKey = key;
     const previous = draft?.id || (sameRoom ? $('noteTarget').value : '');
@@ -1996,7 +2130,7 @@ function drawControls() {
     if (agents.length > 1) target.add(new Option(tr('Wszyscy w LOCH'), 'all'), 0);
     if (agents.some((m) => m.id === previous) || (previous === 'all' && agents.length > 1))
       target.value = previous;
-    else if (draft?.text) {
+    else if (draft?.text || draft?.images?.length) {
       target.add(new Option(tr('Wybierz agenta'), ''), 0);
       target.value = '';
     } else if (agents.length) target.value = agents[0].id;
@@ -2038,7 +2172,7 @@ function drawControls() {
     redrawUsage();
     for (const m of roster) if (!readings.has(m.id)) updateUsage(m);
   }
-  if (!draft?.text && draft?.id !== 'all' && agents.some((a) => a.id === member))
+  if (!draft?.text && !draft?.images?.length && draft?.id !== 'all' && agents.some((a) => a.id === member))
     $('noteTarget').value = member;
   noteReady();
 }
@@ -2351,6 +2485,7 @@ $('lang').onchange = () => {
     (source ||
       files.length ||
       $('task').value ||
+      Array.from(noteDrafts.values()).some((d) => d.images?.length || d.text) ||
       Array.from(drafts.values()).some((d) => d.files.length || d.text || d.source)) &&
     !confirm(
       english
