@@ -1,0 +1,24 @@
+{
+  "name": "clear-loch",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Run local coding agent teams, review permissions and share references by project.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "5.3.1",
+    "@fontsource/anton": "5.3.1",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/headless": "6.0.0",
+    "@xterm/xterm": "6.0.0",
+    "lucide-static": "1.92.0",
+    "node-pty": "1.1.0"
+  }
+}

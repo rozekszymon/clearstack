@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- [ClearLOCH](clear-loch/) brings multiple coding agents into one local dashboard. It supports shared screenshots and chat, interactive terminals, approval prompts, context estimates and session handoffs in English and Polish.
+
 - A team on one map: `ui.team` names the people; each device picks its name once; verdicts, answers and 👍 votes
   are kept per person (`by` in reviews and answers, a new votes file), a „Disagree” chip, section and queue run, cards
   and questions sorted by votes.

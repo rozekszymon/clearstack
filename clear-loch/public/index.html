@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="session" content="__TOKEN__" />
+    <title>ClearLOCH</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237669ee'/%3E%3Cpath fill='white' d='M4 10 16 3 28 10 16 17ZM4 14 16 21 28 14V19L16 26 4 19Z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/term.css" />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/models.css" />
+    <script src="/term.js" defer></script>
+    <script src="/fit.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/models.js" defer></script>
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <aside id="rail">
+      <div class="brand">
+        <svg width="29" height="32" viewBox="0 0 32 32" fill="#9285ff">
+          <path d="M1 9 16 1l15 8-15 8zm7 0 8 4 8-4-8-4Z" fill-rule="evenodd" />
+          <path d="m1 12 15 8 15-8v4l-15 8-15-8Z" opacity=".8" />
+          <path d="m1 19 15 8 15-8v4l-15 8-15-8Z" opacity=".53" /></svg
+        ><span>CLEAR<b>LOCH</b></span>
+      </div>
+      <nav>
+        <button id="new" class="nav"><i data-i="square-pen"></i>Nowe zadanie</button>
+        <button id="sessions" class="nav">
+          <i data-i="panels-top-left"></i>Sesje<span class="count"></span>
+        </button>
+        <button id="decisions" class="nav">
+          <i data-i="bell"></i>Do decyzji<span class="count">0</span>
+        </button>
+      </nav>
+      <div class="sep"></div>
+      <div class="row eyebrow">
+        Projekty<button id="addProject" title="Importuj projekt" aria-label="Importuj projekt">
+          <i data-i="plus"></i>
+        </button>
+      </div>
+      <div id="projects"></div>
+      <button class="nav muted" id="import"><i data-i="folder-input"></i>Importuj projekt</button>
+      <div id="recentBox">
+        <div class="sep"></div>
+        <div class="eyebrow">Ostatnie sesje</div>
+        <div id="recent"></div>
+      </div>
+      <div class="bottom">
+        <button id="preferences" class="nav"><i data-i="sliders-horizontal"></i>Ustawienia</button>
+        <div id="health" class="flex"><span class="dot"></span><span>Łączenie…</span></div>
+      </div>
+    </aside>
+    <button id="scrim" aria-label="Zamknij menu" hidden></button>
+    <div class="main">
+      <header class="row">
+        <div class="flex trail">
+          <button id="menu" aria-label="Otwórz menu"><i data-i="menu"></i></button>
+          <i data-i="folder-open"></i><button id="projectInfo"></button><span class="slash">/</span
+          ><span id="pageName">Nowe zadanie</span>
+        </div>
+        <div class="flex">
+          <a
+            class="flex quiet"
+            id="studio"
+            target="_blank"
+            rel="noopener"
+            href="http://127.0.0.1:4799/"
+            hidden
+            >Studio VFX<i data-i="arrow-up-right"></i
+          ></a>
+          <select id="lang" aria-label="Język">
+            <option value="pl">PL</option>
+            <option value="en">EN</option>
+          </select>
+          <button id="badge" class="flex"><i data-i="activity"></i><span>Na żywo</span></button>
+        </div>
+      </header>
+      <main>
+        <div id="warn" role="status" hidden></div>
+        <section id="create" hidden>
+          <div class="row pageTitle">
+            <h1>Nowe zadanie</h1>
+            <span class="flex branch" id="branch"></span>
+          </div>
+          <div class="workspace">
+            <div class="left">
+              <div id="handoff" class="card" hidden>
+                <div class="row">
+                  <span class="flex"><i data-i="history"></i><strong id="fromRoom"></strong></span>
+                  <button type="button" id="detach" aria-label="Odłącz kontekst" title="Odłącz kontekst">
+                    <i data-i="x"></i>
+                  </button>
+                </div>
+                <p id="contextHint" class="muted small"></p>
+                <details>
+                  <summary>Przejrzyj i edytuj kontekst</summary>
+                  <textarea
+                    id="contextText"
+                    maxlength="24000"
+                    aria-label="Kontekst poprzedniej sesji"
+                  ></textarea>
+                </details>
+              </div>
+              <div class="card compose">
+                <div class="row">
+                  <label for="task" id="taskLabel">Zadanie</label
+                  ><span id="length" class="muted small"></span>
+                </div>
+                <textarea
+                  id="task"
+                  maxlength="5000"
+                  placeholder="Nad czym pracujemy? Opisz cel, dodaj linki lub wklej screeny…"
+                ></textarea>
+                <input type="file" id="files" multiple accept="image/png,image/jpeg,image/webp" hidden />
+                <div id="gallery"></div>
+                <button id="drop" type="button">
+                  <i data-i="image-plus"></i><span>Przeciągnij screeny lub <b>wybierz pliki</b></span
+                  ><kbd>Ctrl + V</kbd>
+                </button>
+                <div class="row muted small rules">
+                  <span>PNG, JPG, WebP · do 10 MB na plik</span><span id="count"></span>
+                </div>
+              </div>
+              <div class="card flowCard">
+                <div class="row">
+                  <h2>Współpraca</h2>
+                  <select id="strategy" aria-label="Tryb współpracy">
+                    <option value="team">Koordynacja</option>
+                    <option value="parallel">Równolegle</option>
+                    <option value="review">Tylko analiza</option>
+                  </select>
+                </div>
+                <div class="flow" id="preview"></div>
+                <p id="strategyNote" class="muted"></p>
+              </div>
+            </div>
+            <div class="card team">
+              <div class="row">
+                <h2>Zespół</h2>
+                <span id="picked"></span>
+              </div>
+              <div id="agents"></div>
+              <button id="duplicate" class="btn"><i data-i="plus"></i>Dodaj agenta</button>
+              <button id="launch" class="primary" disabled>
+                <i data-i="play"></i><span>Uruchom zespół</span>
+              </button>
+              <p id="footnote" class="muted small">Każda sesja korzysta z limitu wybranego konta.</p>
+            </div>
+          </div>
+        </section>
+        <section id="history" hidden>
+          <div class="row pageTitle">
+            <h1>Sesje</h1>
+            <select id="filter" aria-label="Filtr sesji">
+              <option value="all">Wszystkie projekty</option>
+              <option value="project">Bieżący projekt</option>
+              <option value="running">Na żywo</option>
+              <option value="old">Starsze rozmowy</option>
+            </select>
+          </div>
+          <div class="flex searchLine">
+            <i data-i="search"></i>
+            <input
+              id="searchHistory"
+              type="search"
+              aria-label="Szukaj sesji"
+              placeholder="Szukaj po nazwie, projekcie, agencie lub podsumowaniu"
+            />
+            <span class="small muted" id="found" aria-live="polite"></span>
+          </div>
+          <div id="historyList"></div>
+        </section>
+        <section id="inbox" hidden>
+          <div class="row pageTitle">
+            <h1>Do decyzji</h1>
+            <button class="btn" id="notify"><i data-i="bell"></i>Powiadomienia</button>
+          </div>
+          <p class="muted">
+            Sprawdź polecenie i wybierz odpowiedź. Każda decyzja trafia do wskazanego agenta.
+          </p>
+          <div id="waiting"></div>
+        </section>
+        <section id="room" hidden>
+          <div class="roomMeta flex">
+            <button id="backHistory" class="flex"><i data-i="arrow-left"></i>Sesje</button>
+            <span id="roomMeta" class="small muted"></span><button id="sourceRoom" hidden></button>
+          </div>
+          <div class="row pageTitle">
+            <h1 id="roomName">Sesja</h1>
+            <div class="flex resumeActions">
+              <button id="repeat" class="btn"><i data-i="copy"></i>Użyj ponownie</button>
+              <button id="resume" class="primary"><i data-i="corner-up-right"></i>Kontynuuj</button>
+            </div>
+          </div>
+          <div class="card" id="recap" hidden></div>
+          <details class="card" id="brief">
+            <summary id="briefTitle"></summary>
+            <p id="briefBody"></p>
+            <div id="pictures"></div>
+          </details>
+          <details id="sessionSettings" class="card" hidden>
+            <summary>Ustawienia użyte przy starcie</summary>
+            <div id="savedModels"></div>
+          </details>
+          <div id="liveFlow" class="flow"></div>
+          <div id="roomDecisions" hidden></div>
+          <div class="sessionGrid">
+            <div class="workspaceTerminal">
+              <div class="row tabs">
+                <div class="flex" id="tablist"></div>
+                <button id="zoom" title="Powiększ widok" aria-label="Powiększ widok">
+                  <i data-i="maximize-2"></i>
+                </button>
+              </div>
+              <div id="terminalPanel" class="card" hidden>
+                <div class="row" id="termHead">
+                  <div id="termTitle" class="flex"></div>
+                  <div id="recoverSlot"></div>
+                  <button id="stop" class="btn"><i data-i="square"></i>Zakończ</button>
+                </div>
+                <div id="console"></div>
+                <div class="row keybar">
+                  <span class="muted small">Kliknij terminal, aby pisać</span>
+                  <div class="flex">
+                    <button data-key="up">↑</button><button data-key="down">↓</button
+                    ><button data-key="esc">Esc</button><button data-key="enter">Enter ↵</button>
+                  </div>
+                </div>
+              </div>
+              <div id="multi" hidden></div>
+              <div id="visuals" hidden></div>
+              <div id="feed" class="card" hidden></div>
+            </div>
+            <div class="sessionSide">
+              <div class="card" id="notePanel" hidden>
+                <div class="noteTop flex">
+                  <label for="noteTarget">Wiadomość do</label>
+                  <select id="noteTarget"></select>
+                  <span class="muted small" id="noteHint" role="status"></span>
+                </div>
+                <div class="flex noteLine">
+                  <textarea
+                    rows="2"
+                    id="noteText"
+                    maxlength="4000"
+                    placeholder="Dopisz wskazówkę lub zmień kierunek pracy…"
+                    aria-label="Twoja wiadomość"
+                  ></textarea>
+                  <button id="noteSend" class="primary" aria-label="Wyślij" disabled>
+                    <i data-i="send"></i><span>Wyślij</span>
+                  </button>
+                </div>
+              </div>
+              <div class="card" id="usagePanel" hidden>
+                <div class="row">
+                  <h2>Zużycie</h2>
+                  <button id="usageLive" class="btn" aria-pressed="true"></button>
+                </div>
+                <div class="usageTabs flex">
+                  <button id="showTokens" aria-pressed="true">Tokeny</button>
+                  <button id="showContext" aria-pressed="false">Kontekst</button>
+                </div>
+                <div id="usageRows"></div>
+                <p id="usageHelp" class="muted small">
+                  Odczyty z CLI i logów. Sumy mogą obejmować tokeny z pamięci podręcznej.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="prefs" hidden>
+          <h1>Ustawienia</h1>
+          <div class="card">
+            <div class="row">
+              <h2>Agenci na komputerze</h2>
+              <button id="refresh" class="btn"><i data-i="refresh-cw"></i>Wykryj ponownie</button>
+            </div>
+            <div id="detected"></div>
+            <p class="muted small">
+              Wersja oznacza wykrycie programu. Logowanie i zgody odbywają się w jego terminalu.
+            </p>
+          </div>
+          <div class="card">
+            <h2>Widok i powiadomienia</h2>
+            <div class="setting">
+              <label for="font">Czcionka terminala</label
+              ><select id="font">
+                <option>12</option>
+                <option>14</option>
+                <option>16</option>
+                <option>18</option>
+              </select>
+            </div>
+            <div class="setting">
+              <label for="motion">Animowane połączenia</label><input id="motion" type="checkbox" />
+            </div>
+            <div class="setting">
+              <label for="notification">Powiadomienia o decyzjach</label
+              ><input id="notification" type="checkbox" />
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <dialog id="agentDialog" aria-labelledby="agentName">
+      <div class="row modelHeader">
+        <div>
+          <h2 class="flex" id="agentName"></h2>
+          <p class="muted small" id="agentInfo"></p>
+        </div>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <div class="modelBody">
+        <div class="modelSettings">
+          <div class="row">
+            <label for="model">Model</label>
+            <button type="button" class="flex" id="modelReset">
+              <i data-i="rotate-ccw"></i><span></span>
+            </button>
+          </div>
+          <select id="model"></select>
+          <input
+            id="custom"
+            maxlength="128"
+            placeholder="Identyfikator modelu"
+            aria-label="Identyfikator modelu"
+            hidden
+          />
+          <div class="fields">
+            <div>
+              <label for="mode">Tryb pracy</label
+              ><select id="mode"></select>
+            </div>
+            <div>
+              <label for="effort">Moc rozumowania</label
+              ><select id="effort"></select>
+            </div>
+          </div>
+          <p id="modelModeHint" class="muted small" hidden></p>
+          <div class="fields" id="modelAdvanced" hidden>
+            <div hidden>
+              <label for="verbosity"></label
+              ><select id="verbosity"></select>
+            </div>
+            <div hidden>
+              <label for="webSearch"></label
+              ><select id="webSearch" aria-describedby="searchHint"></select>
+            </div>
+          </div>
+          <p class="muted small" id="searchHint" hidden></p>
+          <div class="setting" id="modelVerbose">
+            <div>
+              <label for="verbose">Więcej szczegółów</label>
+              <p class="muted small" id="detailHint"></p>
+            </div>
+            <input id="verbose" type="checkbox" />
+          </div>
+          <fieldset id="modelTools" hidden>
+            <legend class="flex"><i data-i="shield-check"></i><span></span></legend>
+            <div id="deniedTools"></div>
+            <p id="toolHint" class="small" role="status" hidden></p>
+          </fieldset>
+          <label for="role">Rola w zespole</label><input id="role" maxlength="128" />
+          <div class="row">
+            <label for="instructions"></label>
+            <span class="muted small" id="instructionLength"></span>
+          </div>
+          <textarea
+            id="instructions"
+            maxlength="1800"
+            rows="3"
+            aria-describedby="instructionLength"
+          ></textarea>
+        </div>
+        <section id="modelSpecs" aria-labelledby="modelName">
+          <div class="flex modelCaption"><i data-i="cpu"></i><span id="modelSource"></span></div>
+          <h3 id="modelName"></h3>
+          <p id="modelDescription" class="small"></p>
+          <dl id="modelFacts"></dl>
+          <div class="flex modelCaption">
+            <i data-i="sliders-horizontal"></i><span id="effectiveTitle"></span>
+          </div>
+          <dl id="modelEffective" aria-live="polite"></dl>
+          <p class="small muted" id="modelNote"></p>
+        </section>
+      </div>
+      <div class="actions">
+        <p class="small muted">Zmiany dotyczą kolejnych sesji tego projektu.</p>
+        <button class="btn close">Anuluj</button
+        ><button id="saveAgent" class="primary">Zapisz ustawienia</button>
+      </div>
+    </dialog>
+    <dialog id="copies">
+      <div class="row">
+        <h2>Dodaj agenta</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p class="muted small" id="copiesHelp"></p>
+      <div id="copyOptions"></div>
+    </dialog>
+    <dialog id="projectDialog">
+      <div class="row">
+        <h2>Importuj projekt</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p class="muted">
+        Wybierz zaufany folder roboczy. Agenci zaczną pracę dopiero po uruchomieniu zadania.
+      </p>
+      <label for="path">Folder na komputerze</label>
+      <div class="flex">
+        <input type="text" id="path" placeholder="Pełna ścieżka do folderu" /><button
+          class="btn"
+          id="browse"
+          title="Wybierz folder"
+          aria-label="Wybierz folder"
+        >
+          <i data-i="folder-open"></i><span>Przeglądaj</span>
+        </button>
+      </div>
+      <p class="muted small" id="pickStatus" role="status" hidden></p>
+      <label for="projectTitle">Nazwa w LOCH</label
+      ><input id="projectTitle" maxlength="80" placeholder="Domyślnie nazwa folderu" />
+      <div class="actions">
+        <button class="btn close">Anuluj</button><button class="primary" id="add">Dodaj projekt</button>
+      </div>
+    </dialog>
+    <dialog id="foldersDialog" aria-labelledby="folderHeading">
+      <div class="row">
+        <h2 id="folderHeading">Wybierz folder</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <div id="places" class="flex"></div>
+      <div class="flex location">
+        <button class="btn" id="folderUp" title="Folder wyżej" aria-label="Folder wyżej">
+          <i data-i="arrow-up"></i>
+        </button>
+        <input id="folderLocation" type="text" spellcheck="false" aria-label="Pełna ścieżka do folderu" />
+        <button class="btn" id="folderGo" title="Otwórz folder" aria-label="Otwórz folder">
+          <i data-i="arrow-right"></i>
+        </button>
+      </div>
+      <input
+        id="folderFilter"
+        type="search"
+        placeholder="Filtruj podfoldery"
+        aria-label="Filtruj podfoldery"
+        autocomplete="off"
+      />
+      <p id="folderMessage" class="small" role="status" hidden></p>
+      <div id="folderItems" aria-label="Podfoldery" role="group"></div>
+      <div class="actions">
+        <button class="btn close">Anuluj</button>
+        <button class="primary" id="folderUse" disabled>Wybierz ten folder</button>
+      </div>
+    </dialog>
+    <dialog id="projectDetails">
+      <div class="row">
+        <h2 id="projectName"></h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p id="folderName"></p>
+      <div class="actions">
+        <button class="btn" id="copyPath">Kopiuj ścieżkę</button
+        ><button class="primary" id="showProject">Pokaż sesje</button>
+      </div>
+    </dialog>
+    <dialog id="viewer">
+      <div class="row">
+        <b id="fileName"></b><button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <div><img alt="Podgląd obrazu" /></div>
+    </dialog>
+    <dialog id="liveAccess" aria-labelledby="accessTitle">
+      <div class="row">
+        <h2 id="accessTitle">Zgody</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p class="muted small" id="accessRoom"></p>
+      <label for="accessMode">Obsługa zgód w tej sesji</label>
+      <select id="accessMode">
+        <option value="auto_review">Automatyczna weryfikacja</option>
+        <option value="user">Pytaj mnie</option>
+        <option value="picker">Otwórz wybór w terminalu</option>
+      </select>
+      <p id="accessInfo" class="small"></p>
+      <pre class="command-preview" id="accessCommand"></pre>
+      <p class="muted small" id="accessHint"></p>
+      <div class="actions">
+        <button class="btn close">Anuluj</button>
+        <button class="primary" id="accessApply">Wyślij polecenie</button>
+      </div>
+    </dialog>
+    <dialog id="livePower" aria-labelledby="livePowerHeading">
+      <div class="row">
+        <h2 id="livePowerHeading">Moc agenta</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p class="muted" id="powerModel"></p>
+      <label for="liveLevel">Moc rozumowania</label>
+      <select id="liveLevel"></select>
+      <pre class="command-preview" id="liveCommand"></pre>
+      <p class="muted small">
+        CLI może zapamiętać wybór na kolejne sesje. Potwierdzenie zobaczysz w terminalu agenta.
+      </p>
+      <div class="actions">
+        <button class="btn close">Anuluj</button
+        ><button class="primary" id="liveApply">Wyślij polecenie</button>
+      </div>
+    </dialog>
+    <dialog id="recoverDialog" aria-labelledby="recoverTitle">
+      <div class="row">
+        <h2 id="recoverTitle"></h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <p class="muted small" id="recoverStatus" role="status"></p>
+      <div class="recovery-step">
+        <h3>Odśwież podgląd</h3>
+        <p>Połącz terminal ponownie. Agent zachowa bieżącą pracę.</p>
+        <button class="btn" id="recoverReconnect"><i data-i="refresh-cw"></i>Połącz ponownie</button>
+      </div>
+      <div class="recovery-step">
+        <h3>Uruchom agenta od nowa</h3>
+        <p id="recoveryScope"></p>
+        <p class="small muted">
+          Bieżące polecenie może zostać przerwane. Nowy start może zużyć dodatkowy limit.
+        </p>
+        <button class="btn" id="recoverRestart"><i data-i="rotate-ccw"></i>Uruchom ponownie</button>
+      </div>
+      <p id="recoveryError" role="alert" hidden></p>
+    </dialog>
+    <dialog id="confirmStop">
+      <h2>Zakończyć sesję agenta?</h2>
+      <p class="muted" id="ending"></p>
+      <div class="actions">
+        <button class="btn close">Wróć</button><button class="btn danger" id="kill">Zakończ sesję</button>
+      </div>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+  </body>
+</html>

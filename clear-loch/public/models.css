@@ -1,0 +1,255 @@
+#agentDialog {
+  --inset: 24px;
+  --line: #38383e;
+  --agent-color: var(--lilac);
+  width: min(855px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  background: #1d1d1f;
+  overflow: hidden;
+}
+#agentDialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.modelHeader {
+  padding: 18px var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+#agentName {
+  position: relative;
+  padding-left: 52px;
+  line-height: 1.15;
+}
+#agentName .avatar {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 41px;
+  width: 41px;
+}
+#agentInfo {
+  margin: 3px 0 0 52px;
+}
+.modelBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(284px, 1fr);
+  align-items: start;
+  padding: 20px var(--inset) var(--inset);
+  gap: var(--inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #494850 transparent;
+  scrollbar-width: thin;
+}
+.modelSettings label {
+  margin: 13px 0 6px;
+}
+.modelSettings .row:first-child label {
+  margin-top: 0;
+}
+.modelSettings .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#agentDialog select,
+#agentDialog input:not([type='checkbox']) {
+  height: 41px;
+  font-size: 14px;
+}
+#agentDialog select {
+  padding: 7px 10px;
+  text-overflow: ellipsis;
+  background: #151517;
+}
+#modelReset {
+  color: var(--lilac);
+  margin-bottom: 6px;
+  font-size: 13px;
+  gap: 5px;
+}
+#modelReset:hover {
+  color: white;
+}
+#modelReset i {
+  width: 14px;
+  height: 14px;
+}
+#instructionLength {
+  font: 12px var(--m);
+  margin-top: 7px;
+}
+#instructions {
+  height: 88px;
+  min-height: 76px;
+  margin: 0;
+  line-height: 1.42;
+  font-size: 14px;
+  padding: 11px 13px;
+}
+#searchHint,
+#toolHint {
+  color: var(--amber);
+}
+#modelVerbose {
+  margin-top: 14px;
+  padding: 11px 0;
+  border-block: 1px solid var(--line);
+}
+#modelVerbose label {
+  margin: 0;
+}
+#modelTools {
+  border: none;
+  margin: 13px 0 0;
+  padding: 0;
+  font-size: 14px;
+  min-width: 0;
+}
+#modelTools legend {
+  color: #dfdee4;
+  gap: 6px;
+  padding: 0;
+}
+#modelTools i {
+  width: 16px;
+  height: 16px;
+}
+#deniedTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#deniedTools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  background: #242426;
+  border: 1px solid #404047;
+  font-size: 13px;
+}
+#deniedTools label:has(:checked) {
+  border-color: #896444;
+  color: #ffca8e;
+  background: #37291d;
+}
+#deniedTools input {
+  appearance: auto;
+  width: 14px;
+  height: 14px;
+  outline-offset: 3px;
+  accent-color: var(--amber);
+}
+#deniedTools input::before {
+  display: none;
+}
+#modelSpecs {
+  padding: 18px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--agent-color) 12%, #323236);
+  background:
+    radial-gradient(
+      ellipse 75% 180px at 90% 0,
+      color-mix(in srgb, var(--agent-color) 10%, transparent),
+      transparent
+    ),
+    #161618;
+  overflow-wrap: anywhere;
+}
+.modelCaption {
+  color: var(--agent-color);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  gap: 8px;
+}
+.modelCaption i {
+  width: 16px;
+  height: 16px;
+}
+#modelName {
+  margin: 11px 0 0;
+  font-size: 21px;
+  font-weight: 540;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+#modelDescription {
+  color: #c1c0c8;
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+#modelDescription:empty {
+  display: none;
+}
+#modelSpecs dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  font-size: 13px;
+  margin: 14px 0 0;
+}
+#modelSpecs dt {
+  color: var(--soft);
+}
+#modelSpecs dd {
+  text-align: right;
+  font-weight: 460;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+#modelFacts + .modelCaption {
+  margin-top: 17px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+#modelNote {
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+#agentDialog .actions {
+  border-top: 1px solid var(--line);
+  margin-top: 0;
+  padding: 15px var(--inset);
+}
+#agentDialog .actions p {
+  margin: 0 auto 0 0;
+}
+@media (max-width: 805px) {
+  #agentDialog {
+    --inset: 17px;
+    width: min(530px, 96vw);
+  }
+  .modelHeader {
+    padding-block: 13px;
+  }
+  .modelBody {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 15px;
+  }
+  #agentDialog .actions {
+    padding-block: 12px;
+  }
+  #agentDialog .actions p {
+    width: 100%;
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  #agentDialog {
+    --inset: 12px;
+  }
+  .modelSettings .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
