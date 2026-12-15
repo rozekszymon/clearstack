@@ -15,8 +15,10 @@ import { previewInfo, previewImage, previewList } from './preview.mjs';
 import { browseFolders } from './folders.mjs';
 import { readCounters } from './live-counters.mjs';
 import { saveNoteImages } from './note-images.mjs';
+import { overview } from './overview.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 const vendor = path.join(root, 'node_modules');
 const dataRoot = path.join(
   process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'),
@@ -134,6 +136,8 @@ function promptFor(p, room, member, directory, restarting = false) {
       restarting &&
         'You are rejoining this same room after a terminal restart. Before continuing, read the current channel and inspect the project, in-progress work and ownership. Tell the team you are back, skip completed work and never repeat prior actions or assume earlier approvals.',
       'Before you finish, post a result to the channel with changes, verified outcomes, and remaining work. Omit secrets.',
+      'Only if your part is complete and no feedback or decision is needed, end the terminal reply on its own line with “Task complete:” and a brief outcome.',
+      'When you need user input, end your terminal reply with one sentence starting with “Ready for review:” and what to check, “I need your decision:” and the choice, or “Blocked:” and what would unblock you. Do not repeat reminders.',
       room.parent &&
         'Read the previous handoff from ' +
           context +
@@ -167,6 +171,8 @@ function promptFor(p, room, member, directory, restarting = false) {
     restarting &&
       'Wracasz do tego samego pokoju po ponownym uruchomieniu terminala. Zanim wznowisz pracę, przeczytaj wiadomości w tym pokoju, sprawdź stan projektu, trwające prace i rezerwacje. Zgłoś zespołowi powrót. Nie powtarzaj wykonanych czynności i nie zakładaj, że wcześniejsze zgody nadal obowiązują.',
     'Przed zakończeniem zapisz w kanale result z opisem zmian, sprawdzonymi wynikami i otwartymi sprawami. Pomiń sekrety.',
+    'Tylko gdy ukończysz swoją część i nie potrzebujesz oceny ani decyzji użytkownika, zakończ odpowiedź w terminalu osobnym wierszem „Praca zakończona:” z krótkim wynikiem.',
+    'Gdy potrzebujesz odpowiedzi użytkownika, zakończ wypowiedź w terminalu jednym zdaniem. Zacznij od „Do oceny:” i wskaż, co sprawdzić, „Potrzebuję decyzji:” i podaj wybór albo „Blokada:” i wyjaśnij, czego brakuje. Nie ponaglaj.',
     room.parent &&
       'Przeczytaj kontekst poprzedniej sesji z pliku ' +
         context +
@@ -197,6 +203,7 @@ export async function makeApp({
   const live = new Map(),
     starts = new Map();
   const metadata = () => ({
+    version,
     projects: db.public(),
     decisionVersion: 1,
     restartVersion: 1,
@@ -241,10 +248,19 @@ export async function makeApp({
     const members = room.team.map(({ id }) => {
       const key = room.id + '/' + id;
       const t = live.get(key);
-      const { state, reason, exitCode, decision, usage } = t?.summary() || {
+      const { state, reason, exitCode, decision, usage, activity } = t?.summary() || {
         state: starts.has(key) ? 'failed' : room.external ? 'external' : 'archived',
       };
-      return { id, state, reason, exitCode, decision, usage, generation: starts.get(key)?.generation };
+      return {
+        id,
+        state,
+        reason,
+        exitCode,
+        decision,
+        usage,
+        activity,
+        generation: starts.get(key)?.generation,
+      };
     });
     return {
       id: room.id,
@@ -413,6 +429,7 @@ export async function makeApp({
 
   async function action(name, b) {
     if (name === 'init') return metadata();
+    if (name === 'overview') return overview(b.repo, db.data.projects, db.data.rooms, summary);
     if (name === 'detect') {
       providers = await load();
       return metadata();
@@ -514,7 +531,7 @@ export async function makeApp({
         b.generation === generation && typeof t.message === 'function',
         'Zmienił się stan agenta. Sprawdź terminal.',
       );
-      return { ok: t.message(b.text) };
+      return { ok: await t.message(b.text, b.queued === true) };
     }
     if (name === 'decision') {
       check(
@@ -530,6 +547,14 @@ export async function makeApp({
   }
 
   const server = dashboard(action, testing, token);
+  // Keep the address of the transitional dashboard for local bookmarks.
+  // Both origins share one project database and PTY owner, with distinct tokens.
+  if (!testing && process.env.LOCH_COMPAT_4802 === '1') {
+    const alias = dashboard(action);
+    alias.on('error', () => console.warn('ClearLOCH compatibility port 4802 unavailable.'));
+    server.once('listening', () => alias.listen(4802, host));
+    server.once('close', () => { if (alias.listening) alias.close(); });
+  }
   server.on('close', () => {
     for (const t of live.values()) t.stop();
   });

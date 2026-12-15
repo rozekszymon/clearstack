@@ -44,13 +44,12 @@
       </div>
       <div id="projects"></div>
       <button class="nav muted" id="import"><i data-i="folder-input"></i>Importuj projekt</button>
-      <div id="recentBox">
+      <div id="recentBox" hidden>
         <div class="sep"></div>
-        <div class="eyebrow">Ostatnie sesje</div>
         <div id="recent"></div>
       </div>
       <div class="bottom">
-        <button id="preferences" class="nav"><i data-i="sliders-horizontal"></i>Ustawienia</button>
+        <button id="preferences" class="nav"><i data-i="sliders-horizontal"></i>Ustawienia<span id="version" class="small muted" style="margin-left:auto"></span></button>
         <div id="health" class="flex"><span class="dot"></span><span>Łączenie…</span></div>
       </div>
     </aside>
@@ -76,11 +75,10 @@
             <option value="pl">PL</option>
             <option value="en">EN</option>
           </select>
-          <button id="badge" class="flex"><i data-i="activity"></i><span>Na żywo</span></button>
+          <button id="badge" class="flex idle"><i data-i="activity"></i><span>Sesje</span></button>
         </div>
       </header>
       <main>
-        <div id="warn" role="status" hidden></div>
         <section id="create" hidden>
           <div class="row pageTitle">
             <h1>Nowe zadanie</h1>
@@ -135,7 +133,13 @@
                   </select>
                 </div>
                 <div class="flow" id="preview"></div>
+                <button id="projectLive" class="flex" hidden></button>
                 <p id="strategyNote" class="muted"></p>
+                <div id="leadPicker" hidden>
+                  <label for="leadSelect">Koordynator tego zadania</label>
+                  <select id="leadSelect"></select>
+                  <button type="button" class="routeAction" id="useLead" hidden></button>
+                </div>
               </div>
             </div>
             <div class="card team">
@@ -156,9 +160,10 @@
           <div class="row pageTitle">
             <h1>Sesje</h1>
             <select id="filter" aria-label="Filtr sesji">
-              <option value="all">Wszystkie projekty</option>
               <option value="project">Bieżący projekt</option>
-              <option value="running">Na żywo</option>
+              <option value="working">W pracy w tym projekcie</option>
+              <option value="running">Otwarte w tym projekcie</option>
+              <option value="all">Wszystkie projekty</option>
               <option value="old">Starsze rozmowy</option>
             </select>
           </div>
@@ -179,10 +184,18 @@
             <h1>Do decyzji</h1>
             <button class="btn" id="notify"><i data-i="bell"></i>Powiadomienia</button>
           </div>
-          <p class="muted">
+          <p class="muted" id="approvalInfo">
             Sprawdź polecenie i wybierz odpowiedź. Każda decyzja trafia do wskazanego agenta.
           </p>
+          <div class="row decisionFilters">
+            <span id="decisionTotals"></span
+            ><label class="flex"
+              ><span id="otherDecisions" class="small muted"></span
+              ><input id="allDecisions" type="checkbox" />Wszystkie projekty</label
+            >
+          </div>
           <div id="waiting"></div>
+          <div id="inboxUpdates" aria-label="Wiadomości od agentów" hidden></div>
         </section>
         <section id="room" hidden>
           <div class="roomMeta flex">
@@ -209,7 +222,13 @@
             </details>
           </div>
           <div id="liveFlow" class="flow"></div>
-          <div id="roomDecisions" hidden></div>
+          <button id="pulseBar" aria-haspopup="dialog" aria-controls="pulseDialog">
+            <span class="pulseHeading"
+              ><i data-i="activity"></i><strong id="pulseTitle" role="status"></strong
+            ></span>
+            <span id="pulseTeam"></span>
+            <span class="pulseOpen">Szczegóły<i data-i="chevron-right"></i></span>
+          </button>
           <div class="sessionGrid">
             <div class="workspaceTerminal">
               <div class="row tabs">
@@ -274,6 +293,35 @@
                     <i data-i="send"></i><span>Wyślij</span>
                   </button>
                 </div>
+                <label id="askInChat" class="flex small" hidden
+                  ><input id="requestReply" type="checkbox" checked />Poproś o odpowiedź w rozmowie
+                  LOCH</label
+                >
+                <div id="guidance">
+                  <div class="routeActions">
+                    <button class="routeAction" type="button" id="suggestTarget" hidden></button>
+                    <button class="routeAction" type="button" id="sideQuestion" aria-pressed="false" hidden>
+                      Pytanie /btw
+                    </button>
+                  </div>
+                  <p class="small muted" id="routeHint" hidden></p>
+                  <details id="leadAdvice" hidden>
+                    <summary></summary>
+                    <p class="small muted" id="leadWhy"></p>
+                    <button class="routeAction" id="suggestLead" type="button">Przygotuj przekazanie</button>
+                  </details>
+                </div>
+                <div id="noteQueue" aria-live="polite" hidden></div>
+                <div id="receipt" hidden>
+                  <div class="row">
+                    <strong class="small" id="receiptStatus" role="status"></strong>
+                    <button type="button" class="routeAction" aria-label="Pokaż moje wpisy" id="receiptChat">
+                      Rozmowa
+                    </button>
+                  </div>
+                  <p id="receiptInfo" class="muted small"></p>
+                  <button type="button" class="routeAction" id="checkTerminal" hidden></button>
+                </div>
               </div>
               <div class="card" id="usagePanel" hidden>
                 <div class="row">
@@ -288,6 +336,26 @@
                 <p id="usageHelp" class="muted small">
                   Odczyty z CLI i logów. Sumy mogą obejmować tokeny z pamięci podręcznej.
                 </p>
+                <button class="routeAction" id="saveSolo" type="button" hidden>Zapisz pomiar solo</button>
+                <details id="comparePanel">
+                  <summary>Solo a zespół</summary>
+                  <div id="teamTotal"></div>
+                  <button class="routeAction" id="useSolo" type="button" hidden></button>
+                  <label for="soloTokens">Tokeny solo za to samo zadanie</label>
+                  <input
+                    id="soloTokens"
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="Wpisz wynik z pomiaru"
+                  />
+                  <output id="teamComparison" for="soloTokens"></output>
+                  <p class="small muted">
+                    Porównuj ten sam zakres pracy i sposób liczenia pamięci podręcznej. Bez dodatkowych
+                    wywołań AI.
+                  </p>
+                </details>
               </div>
             </div>
           </div>
@@ -317,6 +385,16 @@
             </div>
             <div class="setting">
               <label for="motion">Animowane połączenia</label><input id="motion" type="checkbox" />
+            </div>
+            <div class="setting">
+              <label for="quietMinutes">Przypomnienie po ciszy w sesji</label>
+              <select id="quietMinutes">
+                <option value="1">1 min</option>
+                <option value="3">3 min</option>
+                <option value="5">5 min</option>
+                <option value="10">10 min</option>
+                <option value="0">Wyłączone</option>
+              </select>
             </div>
             <div class="setting">
               <label for="notification">Powiadomienia o decyzjach</label
@@ -413,6 +491,17 @@
         <button class="btn close">Anuluj</button
         ><button id="saveAgent" class="primary">Zapisz ustawienia</button>
       </div>
+    </dialog>
+    <dialog id="pulseDialog" aria-labelledby="pulseHeading">
+      <div class="row">
+        <h2 id="pulseHeading">Stan sesji</h2>
+        <button class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <div id="pulseList"></div>
+      <div id="roomDecisions" hidden></div>
+      <div id="terminalDrafts" class="flex" role="status" hidden></div>
+      <section id="attention" aria-label="Wiadomości od agentów" aria-live="polite" hidden></section>
+      <button class="btn" id="pulseChat"><i data-i="messages-square"></i>Pokaż rozmowę</button>
     </dialog>
     <dialog id="copies">
       <div class="row">

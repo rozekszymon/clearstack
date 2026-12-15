@@ -14,6 +14,7 @@ import { createGithub } from './github.mjs';
 import { automap, autoDefinition } from './automap.mjs';
 import { activity } from './activity.mjs';
 import { codexTurn } from './codex.mjs';
+import { createLochStatus, lochAllowed } from './loch.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values: args } = parseArgs({
@@ -42,6 +43,8 @@ const { values: args } = parseArgs({
 });
 
 const repo = path.resolve(args.repo);
+const lochStatus = createLochStatus(repo);
+const localLoch = (req, viaLan) => lochAllowed(req, viaLan, args.compare || args.export);
 const token = randomBytes(16).toString('hex');
 // The live preview's files answer under /live/<liveKey>/: the sandboxed frame carries no cookie, its path does.
 const liveKey = randomBytes(12).toString('hex');
@@ -421,12 +424,17 @@ let redrawing = null;
 const redrawSoon = () => { redrawing ??= redraw().finally(() => { redrawing = null; }); return redrawing; };
 
 const routes = {
-  'GET /api/state': async (req, res) => json(res, 200, {
+  'GET /api/state': async (req, res, viaLan) => json(res, 200, {
+    loch: localLoch(req, viaLan),
     repo: state.repoName, title: state.map.title, base: state.base.slice(0, 7), startBranch: state.startBranch,
     branch: state.branch, model: state.model, models: [...new Set([state.model, ...MODELS])], busy: state.busy,
     view: args.view, full: args.full, ui: state.map.ui ?? {}, inbox: state.map.inbox ?? null, me: claudeAccount() || null,
     auto: !!state.map.auto, mapFile: state.map.auto ? null : `${MAPS_DIR}/${state.map.id}.json`,
   }),
+  'GET /api/loch-status': async (req, res, viaLan) => {
+    if (!localLoch(req, viaLan)) return json(res, 403, { error: 'Loopback only' });
+    json(res, 200, await lochStatus());
+  },
   // Read the map again now (after editing the map's command or files by hand).
   'POST /api/refresh': async (req, res) => {
     await redraw();
@@ -706,7 +714,7 @@ const handler = (viaLan) => async (req, res) => {
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return json(res, 404, { error: 'Not found' });
     if (!sameToken(req.headers['x-clearmap-token'])) return json(res, 403, { error: 'Bad token' });
-    await route(req, res);
+    await route(req, res, viaLan);
   } catch (e) {
     console.error(e);
     if (!res.headersSent) json(res, e.status ?? 500, { error: e.message });

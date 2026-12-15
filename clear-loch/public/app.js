@@ -1,5 +1,19 @@
 'use strict';
-import { LochFlow, readDecision, answerDecision, samePrompt, readUsage } from './flow.js';
+import {
+  LochFlow,
+  readDecision,
+  answerDecision,
+  samePrompt,
+  readUsage,
+  sampleActivity,
+  agentHint,
+  workStatus,
+  compareUsage,
+  recommendLead,
+  promptDraft,
+  matchesDraft,
+  queueState,
+} from './flow.js';
 const { t: tr, lang } = window.I18N,
   english = lang === 'en';
 const $ = (id) => document.getElementById(id);
@@ -56,10 +70,60 @@ const status = {
   exited: tr('Zakończona'),
 };
 const running = (m) => ['running', 'waiting'].includes(m.state);
-const state = (r) =>
-  ['waiting', 'running', 'failed', 'external', 'exited', 'archived'].find((s) =>
-    r.members.some((m) => m.state === s),
-  );
+const hints = {
+  review: tr('Do oceny'),
+  question: tr('Pytanie'),
+  blocked: tr('Blokada'),
+  quota: tr('Limit wyczerpany'),
+  quiet: tr('Bez zmian'),
+  working: tr('Pracuje'),
+  done: tr('Praca zakończona'),
+  local: tr('Gotowe lokalnie'),
+  draft: tr('Szkic'),
+  offline: tr('Brak połączenia'),
+};
+const quietMinutes = $('quietMinutes');
+quietMinutes.value = ['0', '1', '3', '5', '10'].includes(saved.quietMinutes) ? saved.quietMinutes : '3';
+quietMinutes.onchange = () => (saved.quietMinutes = quietMinutes.value);
+const hintFor = (m) => agentHint(m, Number(quietMinutes.value));
+let connected = false;
+function displayStatus(m, state = m.state, room = active) {
+  if (!connected && running(m)) return 'offline';
+  if (state !== m.state) return state;
+  const source =
+    room === active &&
+    page === 'room' &&
+    room?.last?.created &&
+    notesFor(room).some(
+      (n) => n.created > room.last.created && n.targets.some((t) => t.id === m.id && t.state === 'sent'),
+    )
+      ? null
+      : room;
+  return workStatus(m, source, Date.now(), Number(quietMinutes.value));
+}
+const workers = (r) => r.members.filter((m) => displayStatus(m, m.state, r) === 'working');
+const inProject = (r) => r.project === project?.id;
+const state = (r) => {
+  const states = r.members.map((m) => displayStatus(m, m.state, r));
+  return [
+    'waiting',
+    'question',
+    'review',
+    'working',
+    'local',
+    'draft',
+    'blocked',
+    'quota',
+    'offline',
+    'quiet',
+    'running',
+    'failed',
+    'done',
+    'external',
+    'exited',
+    'archived',
+  ].find((s) => states.includes(s));
+};
 const projectFor = (r) => meta.projects.find((p) => p.id === r.project);
 const baseId = (id) => id.replace(/[2-8]$/, '');
 const provider = (id) => meta.providers.find((p) => p.id === baseId(id));
@@ -134,6 +198,7 @@ async function api(name, data = {}) {
   return reply;
 }
 function go(next) {
+  $('pulseDialog').close();
   roomRequest++;
   if (next !== 'room')
     history.replaceState(
@@ -158,6 +223,7 @@ function go(next) {
   if (next === 'history') historyList();
   if (next === 'inbox') pendingList();
   if (next === 'prefs') prefs();
+  if (next !== 'room') drawProjectSessions();
   window.scrollTo(0, 0);
 }
 function menu(show) {
@@ -166,19 +232,25 @@ function menu(show) {
 }
 $('menu').onclick = () => menu(true);
 $('scrim').onclick = () => menu(false);
-$('sessions').onclick = () => {
-  $('filter').value = 'all';
+function projectHistory(filter = 'project') {
+  $('filter').value = filter;
+  $('searchHistory').value = '';
   go('history');
-};
+}
+$('sessions').onclick = () => projectHistory();
+$('projectLive').onclick = () => projectHistory('working');
 $('new').onclick = () => (project ? go('create') : addProject());
 $('decisions').onclick = () => go('inbox');
+$('allDecisions').onchange = () => {
+  saved.allDecisions = $('allDecisions').checked ? '1' : '0';
+  refreshRooms();
+  pendingList();
+};
+$('allDecisions').checked = saved.allDecisions === '1';
 $('preferences').onclick = () => go('prefs');
 $('badge').onclick = () => {
   if ($('decisions').classList.contains('pending')) go('inbox');
-  else {
-    $('filter').value = 'running';
-    go('history');
-  }
+  else projectHistory(rooms.some((r) => inProject(r) && workers(r).length) ? 'working' : 'project');
 };
 $('filter').onchange = historyList;
 $('searchHistory').oninput = historyList;
@@ -193,7 +265,11 @@ function drawProjects() {
         p.path,
       );
       b.append(el('span', 'letter', p.name[0].toUpperCase()), el('span', 'truncate', p.name));
-      if (p === project) b.append(icon('check'));
+      b.dataset.project = p.id;
+      const count = el('span', 'projectCount flex');
+      count.hidden = true;
+      b.append(count);
+      if (p.id === project?.id) b.append(icon('check'));
       return b;
     }),
   );
@@ -202,17 +278,102 @@ function drawProjects() {
   $('branch').hidden = !project?.branch;
   if (project?.branch) $('branch').append(icon('git-branch'), el('span', 'truncate', project.branch));
   $('studio').hidden = !project?.vfx;
+  projectSignature = '';
+}
+let projectSignature = '',
+  previewSignature = '';
+function drawProjectPreview() {
+  if (!project || !team) return;
+  const ids = new Set(
+    rooms
+      .filter(inProject)
+      .flatMap(workers)
+      .map((m) => m.id),
+  );
+  const selected = team
+    .filter((s) => s.enabled)
+    .map((s) => ({ id: s.id, state: ids.has(s.id) ? 'working' : null }));
+  const key = JSON.stringify([project.id, selected]);
+  if (key === previewSignature) return;
+  previewSignature = key;
+  drawFlow($('preview'), selected);
+}
+function drawProjectSessions() {
+  const local = rooms.filter(inProject);
+  const live = local.filter((r) => workers(r).length);
+  const other = local.filter((r) => !workers(r).length).slice(0, 5);
+  const current = page === 'room' ? active?.id : null;
+  const counts = new Map();
+  for (const r of rooms) if (workers(r).length) counts.set(r.project, (counts.get(r.project) || 0) + 1);
+  const signature = JSON.stringify([
+    project?.id,
+    current,
+    local.length,
+    [...counts],
+    $('badge').classList.contains('pending'),
+    [...live, ...other].map((r) => [r.id, r.title, state(r), workers(r).map((m) => m.id)]),
+  ]);
+  if (signature === projectSignature) return;
+  projectSignature = signature;
+  for (const b of $('projects').children) {
+    const n = counts.get(b.dataset.project) || 0;
+    const counter = b.querySelector('.projectCount');
+    counter.hidden = !n;
+    counter.replaceChildren(icon('activity'), String(n));
+    const label = tr('Aktywne sesje') + ' · ' + n;
+    counter.title = label;
+    b.setAttribute('aria-label', b.querySelector('.truncate').textContent + (n ? ' · ' + label : ''));
+  }
+  $('sessions').lastElementChild.textContent = local.length;
+  const badge = $('badge');
+  badge.classList.toggle('idle', !live.length);
+  if (!badge.classList.contains('pending'))
+    badge.lastElementChild.textContent = live.length
+      ? tr('W pracy') + ' · ' + live.length
+      : tr('Brak aktywności');
+  const jump = $('projectLive');
+  jump.hidden = !live.length;
+  if (live.length)
+    jump.replaceChildren(icon('activity'), tr('Aktywne sesje') + ' · ' + live.length, icon('arrow-right'));
+  $('recentBox').hidden = !local.length;
+  const rows = document.createDocumentFragment();
+  function group(label, list, working) {
+    if (!list.length) return;
+    rows.append(el('div', 'eyebrow', label));
+    for (const r of list) {
+      const names = workers(r)
+        .map((m) => who(m.id))
+        .join(' · ');
+      const kind = working ? 'working' : state(r);
+      const note = names || hints[kind] || status[kind];
+      const b = button('nav sessionLink', () => openRoom(r.id), r.title + ' · ' + note);
+      if (r.id === current) b.setAttribute('aria-current', 'page');
+      const body = el('span', 'sessionLabel');
+      body.append(el('span', 'truncate', r.title));
+      if (working || r.members.some(running)) body.append(el('span', 'sessionAgents', note));
+      b.append(el('span', 'dot ' + kind), body);
+      rows.append(b);
+    }
+  }
+  group(tr('Pracują teraz'), live, true);
+  group(tr('Ostatnie sesje'), other, false);
+  $('recent').replaceChildren(rows);
+  drawProjectPreview();
 }
 function choose(p) {
   if (busy) return;
   if (project) drafts.set(project.id, { text: $('task').value, files, requestId, source });
   project = p;
+  $('filter').value = 'project';
+  $('searchHistory').value = '';
   if (!p) {
     drawProjects();
     go('prefs');
     return addProject();
   }
   saved.project = p.id;
+  oldRooms = '';
+  refreshRooms();
   const draft = drafts.get(p.id);
   $('task').value = draft?.text || '';
   files = draft?.files || [];
@@ -421,10 +582,13 @@ function drawFlow(target, list, room = false) {
       room ? tab(n.id === 'hub' ? 'chat' : n.id) : n.id === 'hub' ? $('strategy').focus() : configure(n.id),
     );
     node.append(avatar(n.id), el('span', '', n.id === 'hub' ? 'LOCH' : who(n.id)));
-    if (room && n.state) node.append(el('span', 'dot ' + n.state));
+    if (n.state) {
+      node.append(el('span', 'dot ' + n.state));
+      node.title = who(n.id) + ' · ' + (hints[n.state] || status[n.state]);
+    }
     target.append(node);
   }
-  LochFlow.connect(target, nodes, colors, room);
+  LochFlow.connect(target, nodes, colors);
 }
 function drawTeam() {
   $('agents').replaceChildren(
@@ -492,9 +656,9 @@ function drawTeam() {
   const selected = team.filter((s) => s.enabled);
   $('picked').textContent = selected.length + (english ? ' of ' : ' z ') + '8';
   $('duplicate').disabled = team.length >= meta.providers.length + 7 || selected.length >= 8;
-  drawFlow($('preview'), selected);
+  drawProjectPreview();
   const notes = {
-    team: tr('Pierwszy agent koordynuje pracę. Pozostali sprawdzają rozwiązanie.'),
+    team: tr('Koordynator dzieli pracę, a pozostali sprawdzają rozwiązanie.'),
     parallel: tr('Agenci dzielą zadanie i pracują równolegle nad osobnymi plikami.'),
     review: tr('Zespół porównuje propozycje i opisuje ryzyka. Bez zmian w projekcie.'),
   };
@@ -621,7 +785,56 @@ function install(a) {
   link.href = a.installUrl;
   return link;
 }
+const specialties = {
+  code: tr('Kod i integracja'),
+  visual: tr('Referencje i obrazy'),
+  review: tr('Analiza i weryfikacja'),
+  available: tr('Dostępny agent'),
+};
+function chooseLead() {
+  const field = $('leadSelect');
+  const selected = team.filter((a) => a.enabled);
+  $('leadPicker').hidden = project.strategy !== 'team' || selected.length < 2;
+  if ($('leadPicker').hidden) {
+    field.replaceChildren();
+    delete field.dataset.key;
+    return;
+  }
+  const key = JSON.stringify([project.id, selected.map((m) => m.id)]);
+  if (field.dataset.key !== key) {
+    const previous = leadDrafts.get(project.id);
+    field.replaceChildren(...selected.map((m) => new Option(who(m.id), m.id)));
+    if (selected.some((m) => m.id === previous)) field.value = previous;
+    field.dataset.key = key;
+  }
+  field.disabled = busy;
+  const tip = recommendLead(
+    $('task').value,
+    selected.map(({ id }) => ({ id, state: 'running' })),
+    team,
+  );
+  const use = $('useLead');
+  use.hidden = busy || !tip.id || tip.reason === 'available' || field.value === tip.id;
+  if (!use.hidden) {
+    use.textContent = tr('Proponuję') + ' · ' + who(tip.id) + ' · ' + specialties[tip.reason];
+    use.onclick = () => {
+      field.value = tip.id;
+      field.onchange();
+    };
+  }
+}
+const leadDrafts = new Map();
+$('leadSelect').onchange = () => {
+  leadDrafts.set(project.id, $('leadSelect').value);
+  requestId = '';
+  chooseLead();
+};
+function launchOrder() {
+  const lead = $('leadPicker').hidden ? '' : $('leadSelect').value;
+  return lead ? [...team.filter((a) => a.id === lead), ...team.filter((a) => a.id !== lead)] : team;
+}
 function update() {
+  chooseLead();
   $('length').textContent = $('task').value.length + ' / 5000';
   $('count').textContent = files.length + ' / 8';
   const n = team.filter((a) => a.enabled).length;
@@ -668,19 +881,16 @@ $('detach').onclick = () => {
   requestId = '';
   update();
 };
+function viewImage(src, name) {
+  const v = $('viewer');
+  v.classList.remove('full');
+  v.querySelector('img').src = src;
+  $('fileName').textContent = name;
+  v.showModal();
+}
 function thumb(item, index, editable, onRemove) {
   const wrap = el('div', 'thumb'),
-    open = button(
-      '',
-      () => {
-        const v = $('viewer');
-        v.classList.remove('full');
-        v.querySelector('img').src = item.url;
-        $('fileName').textContent = item.file.name;
-        v.showModal();
-      },
-      tr('Powiększ screen ') + (index + 1),
-    );
+    open = button('', () => viewImage(item.url, item.file.name), tr('Powiększ screen ') + (index + 1));
   const img = new Image();
   img.src = item.url;
   img.alt = item.file.name;
@@ -789,7 +999,7 @@ $('launch').onclick = async () => {
     requestId ||= crypto.randomUUID().replaceAll('-', '');
     const result = await api('launch', {
       project: project.id,
-      team,
+      team: launchOrder(),
       strategy: project.strategy,
       task: $('task').value,
       context: source ? { room: source.room, text: source.text } : undefined,
@@ -798,6 +1008,8 @@ $('launch').onclick = async () => {
       images: await Promise.all(files.map(encode)),
     });
     $('task').value = '';
+    leadDrafts.delete(project.id);
+    delete $('leadSelect').dataset.key;
     setContext(null);
     files.forEach((f) => URL.revokeObjectURL(f.url));
     files = [];
@@ -817,8 +1029,11 @@ $('launch').onclick = async () => {
 
 let oldRooms = '',
   previous = new Set();
-function waiting() {
-  return rooms.flatMap((r) => r.members.filter((m) => m.state === 'waiting').map((m) => ({ r, m })));
+function visibleRooms(list) {
+  return $('allDecisions').checked || !project ? list : list.filter(inProject);
+}
+function waiting(list = visibleRooms(rooms)) {
+  return list.flatMap((r) => r.members.filter((m) => m.state === 'waiting').map((m) => ({ r, m })));
 }
 const when = (r) =>
   !r.created
@@ -848,9 +1063,10 @@ function historyList() {
     if (
       !(
         filter === 'all' ||
-        (filter === 'project' && r.project === project?.id) ||
+        (filter === 'project' && inProject(r)) ||
+        (filter === 'working' && inProject(r) && workers(r).length) ||
         (filter === 'old' && r.external) ||
-        (filter === 'running' && r.members.some(running))
+        (filter === 'running' && inProject(r) && r.members.some(running))
       )
     )
       return false;
@@ -874,8 +1090,10 @@ function historyList() {
         text = el('div');
       const top = el('div', 'row'),
         metaRow = el('div', 'flex small muted');
-      const badge = el('span', 'flex small ' + state(r));
-      badge.append(el('span', 'dot ' + state(r)), status[state(r)]);
+      const working = workers(r);
+      const kind = working.length ? 'working' : state(r);
+      const badge = el('span', 'flex small ' + kind);
+      badge.append(el('span', 'dot ' + kind), working.length ? tr('W pracy') : hints[kind] || status[kind]);
       top.append(el('strong', '', r.title), badge);
       metaRow.append(
         el('span', '', projectFor(r)?.name),
@@ -892,6 +1110,7 @@ function historyList() {
         metaRow.append(tag);
       }
       text.append(top);
+      if (working.length) text.append(el('p', 'workingNames', working.map((m) => who(m.id)).join(' · ')));
       if (r.excerpt || r.last) {
         const snippet = el('p', 'excerpt');
         if (!r.excerpt) snippet.append(el('span', '', who(r.last.agent) + ' · '));
@@ -937,8 +1156,11 @@ function legacyMirror(target) {
     if (snapshot.data) await new Promise((resolve) => term.write(snapshot.data, resolve));
     if (disposed) return null;
     seq = snapshot.seq;
-    if (snapshot.data) mirror.usage = readUsage(term) ?? mirror.usage;
     const next = readDecision(term);
+    if (snapshot.data || !mirror.sample) {
+      mirror.usage = readUsage(term) ?? mirror.usage;
+      mirror.sample = sampleActivity(term, mirror.sample, next);
+    }
     if (!samePrompt(answered, next)) answered = null;
     if (!next || answered) return (prompt = null);
     if (!samePrompt(prompt, next) || prompt.focus !== next.focus)
@@ -957,15 +1179,43 @@ function legacyMirror(target) {
       disposed = true;
       term?.dispose();
     },
-    async message(text) {
+    async message(text, queued = false) {
       if (await read()) throw Error(tr('Najpierw odpowiedz na pytanie agenta.'));
-      if (disposed || !live || !term) throw Error(tr('Zmienił się stan agenta. Sprawdź terminal.'));
+      if (disposed || !live || !term || readDecision(term))
+        throw Error(tr('Zmienił się stan agenta. Sprawdź terminal.'));
+      const before = promptDraft(term);
+      if (queued && queueState({ state: 'running', activity: mirror.sample?.activity }) !== 'ready')
+        return { ok: false };
+      if (before) throw Error(tr('W terminalu jest już szkic. Sprawdź go przed wysłaniem.'));
+      const epoch = mirror.inputEpoch;
       const data =
         term.modes.bracketedPasteMode && !text.startsWith('/')
           ? '\x1b[200~' + text + '\x1b[201~'
           : text.replace(/\n+/g, ' ');
-      return api('input', { ...target, data: data + '\r' });
+      // Some TUIs treat Enter in the paste burst as an extra line. Wait for
+      // the echo, then recheck the prompt. Never try a second Enter.
+      const paste = await api('input', { ...target, data });
+      if (!paste.ok) return paste;
+      const started = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, 240));
+      const refreshed = await read();
+      if (
+        refreshed ||
+        disposed ||
+        !live ||
+        !term ||
+        readDecision(term) ||
+        epoch !== mirror.inputEpoch ||
+        Date.now() - started > 3000 ||
+        active?.id !== target.room ||
+        page !== 'room'
+      )
+        return { ok: false };
+      const echo = promptDraft(term);
+      if ((before !== null || echo !== null) && !matchesDraft(echo, text)) return { ok: false };
+      return api('input', { ...target, data: '\r' });
     },
+    inputEpoch: 0,
     async send(d, index) {
       const pre = await read();
       if (!pre || pre.id !== d.id) throw Error(tr('Pytanie wygasło lub już rozstrzygnięte.'));
@@ -995,6 +1245,7 @@ async function inspectLive(list) {
         keys.add(key);
         try {
           const d = await legacyMirror({ room: r.id, agent: m.id }).read();
+          m.activity = d ? null : mirrors.get(key)?.sample?.activity;
           const visible = mirrors.get(key)?.usage;
           m.usage =
             m.usage?.source === 'local'
@@ -1118,15 +1369,7 @@ function decisionCard({ r, m }) {
     d.options.every((o) => o.intent !== 'other') &&
     (d.kind === 'menu' || /allow|permission|approve|trust|zezw|pozw|zatwierdz/i.test(d.question));
   const choices = d.options.map((o, i) => ({ o, i }));
-  const unavailable = tr('Agent nie oferuje tej zgody przy tym pytaniu.');
   if (permissions) {
-    for (const [scope, name] of [
-      ['once', 'Zezwól raz'],
-      ['session', 'Na sesję'],
-      ['rule', 'Zawsze'],
-    ]) {
-      if (!d.options.some((o) => o.scope === scope)) choices.push({ o: { scope, label: tr(name) }, i: -1 });
-    }
     const rank = (o) => ({ once: 0, session: 1, rule: 2 })[o.scope] ?? 3;
     choices.sort((a, b) => rank(a.o) - rank(b.o));
     controls.classList.add('scopes');
@@ -1135,13 +1378,6 @@ function decisionCard({ r, m }) {
     const symbol =
       { session: 'clock-3', rule: 'shield-check', once: 'check' }[o.scope] ||
       (o.intent === 'deny' ? 'x' : 'arrow-right');
-    if (i === -1) {
-      const missing = button('btn missing', null, o.label + ' · ' + unavailable);
-      missing.disabled = true;
-      missing.append(icon(symbol), el('span', '', o.label));
-      controls.append(missing);
-      continue;
-    }
     const choose = button(
       'btn answer ' + o.intent,
       () => {
@@ -1181,26 +1417,79 @@ function decisionCard({ r, m }) {
     choose.append(icon(symbol), el('span', '', label));
     controls.append(choose);
   }
-  if (choices.some((c) => c.i === -1))
-    controls.append(
-      el('small', 'muted missing-info', tr('Wyszarzone opcje są niedostępne w tym pytaniu agenta.')),
-    );
   card.append(controls, extra);
   return card;
 }
 function renderDecisions(box, list) {
-  // Keep the focused control and any expanded scope confirmation on unrelated updates.
-  const signature = JSON.stringify(
-    list.map(({ r, m }) => [r.id, m.id, m.decision?.id || m.reason, sending.has(approvalKey(r, m))]),
-  );
-  if (box.dataset.version === signature) return;
-  box.dataset.version = signature;
-  box.replaceChildren(...list.map(decisionCard));
+  // Preserve order, keyboard focus and the confirmation for every unchanged request.
+  // The actual answer is always bound to the exact live prompt id + generation.
+  const pending = new Map(list.map((row) => [approvalKey(row.r, row.m), row]));
+  for (const card of [...box.children]) {
+    const row = pending.get(card.dataset.key);
+    if (!row) {
+      if (list.length || card.dataset.key) card.remove();
+      continue;
+    }
+    if (
+      card.dataset.prompt !== (row.m.decision?.id || '') ||
+      card.dataset.generation !== String(row.m.generation) ||
+      (!row.m.decision && card.querySelector('h3')?.textContent !== row.m.reason)
+    )
+      card.remove();
+    else pending.delete(card.dataset.key);
+  }
+  for (const [key, row] of pending) {
+    const card = decisionCard(row);
+    card.dataset.key = key;
+    card.dataset.generation = String(row.m.generation);
+    box.append(card);
+  }
   if (box.id === 'roomDecisions') box.hidden = !list.length;
-  else if (!list.length) box.append(empty(tr('Nie wykryto pytań oczekujących na odpowiedź.')));
+  else if (!list.length && !box.children.length)
+    box.append(empty(tr('Nie wykryto pytań oczekujących na odpowiedź.')));
 }
 function pendingList() {
-  renderDecisions($('waiting'), waiting());
+  const approvals = waiting(),
+    updates = attentionInbox(visibleRooms(rooms));
+  const outside = waiting(rooms).length + attentionInbox(rooms).length - approvals.length - updates.length;
+  $('otherDecisions').textContent = outside ? tr('W innych projektach') + ' · ' + outside : '';
+  $('decisionTotals').textContent =
+    tr('Zgody') + ' · ' + approvals.length + '   /   ' + tr('Wymaga odpowiedzi') + ' · ' + updates.length;
+  renderDecisions($('waiting'), approvals);
+  $('approvalInfo').hidden = !approvals.length;
+  $('waiting').hidden = !approvals.length && !!updates.length;
+  $('inboxUpdates').hidden = !updates.length;
+  const signature = JSON.stringify(updates.map(({ r, m, kind }) => [r.id, m.id, kind, r.title]));
+  if ($('inboxUpdates').dataset.version === signature) return;
+  $('inboxUpdates').dataset.version = signature;
+  $('inboxUpdates').replaceChildren(
+    ...updates.map(({ r, m, kind }) => {
+      const b = button('entry card', async () => {
+        await openRoom(r.id, 'chat');
+        if (page === 'room' && active?.id === r.id) $('pulseDialog').showModal();
+      });
+      const copy = el('div');
+      copy.append(
+        el('strong', '', who(m.id) + ' · ' + hints[kind]),
+        el('p', 'muted small', projectFor(r)?.name + ' · ' + r.title),
+      );
+      b.append(avatar(m.id), copy, icon('arrow-right'));
+      return b;
+    }),
+  );
+}
+function attentionInbox(list) {
+  return list.flatMap((r) =>
+    r.members.flatMap((m) => {
+      const kind = m.activity?.signal?.kind;
+      return m.state === 'running' &&
+        !m.decision &&
+        ['review', 'question'].includes(kind) &&
+        !postponed.has(checkKey(m, r))
+        ? [{ r, m, kind }]
+        : [];
+    }),
+  );
 }
 
 function enabledNotifications() {
@@ -1241,40 +1530,68 @@ async function syncRooms() {
   try {
     const list = await api('rooms');
     await inspectLive(list);
+    connected = true;
     $('health').className = 'flex ok';
     $('health').lastElementChild.textContent = tr('Połączono lokalnie');
     if (page === 'room' && active) {
       for (const m of list.find((r) => r.id === active.id)?.members || []) updateUsage(m);
     }
-    const hash = JSON.stringify(list, (k, v) => (k === 'usage' ? undefined : v));
-    if (hash === oldRooms) return;
-    oldRooms = hash;
+    const now = Date.now();
+    for (const [key, until] of postponed) if (until <= now) postponed.delete(key);
+    const updates = attentionInbox(visibleRooms(list));
     rooms = list;
+    checkOutbox(list);
+    drawProjectSessions();
+    const hash = JSON.stringify(
+      [
+        project?.id,
+        $('allDecisions').checked,
+        list,
+        updates.map(({ r, m, kind }) => [r.id, m.id, kind]),
+        list.flatMap((r) => workers(r).map((m) => [r.id, m.id])),
+      ],
+      (k, v) => (k === 'activity' ? [v?.signal?.kind, v?.hasDraft] : k === 'usage' ? undefined : v),
+    );
+    if (hash === oldRooms) {
+      if (page === 'room' && active) {
+        const info = list.find((r) => r.id === active.id);
+        if (info) {
+          active.members = info.members;
+          drawReceipt();
+          noteReady();
+          updateAttention();
+        }
+      }
+      return;
+    }
+    oldRooms = hash;
     const pending = waiting(),
-      n = pending.length,
-      live = list.filter((r) => r.members.some(running)).length;
+      n = pending.length + updates.length;
     $('decisions').classList.toggle('pending', !!n);
     $('decisions').lastElementChild.textContent = n;
-    $('sessions').lastElementChild.textContent = list.length;
     $('badge').classList.toggle('pending', !!n);
-    $('badge').lastElementChild.textContent = n ? tr('Do decyzji · ') + n : tr('Na żywo · ') + live;
+    if (n) $('badge').lastElementChild.textContent = tr('Do decyzji · ') + n;
+    drawProjectSessions();
     document.title = (n ? '(' + n + ') ' : '') + 'ClearLOCH';
-    $('warn').hidden = !n;
-    $('warn').textContent = n
-      ? tr('Czeka na Ciebie ') +
-        pending.map(({ m, r }) => who(m.id) + ' · ' + projectFor(r)?.name).join(', ') +
-        '   →'
-      : '';
-    $('warn').onclick = () => go('inbox');
     const next = new Set();
-    for (const { m, r } of pending) {
-      const key = r.id + m.id + (m.decision?.id || m.reason || '');
+    for (const { m, r, kind } of [...pending, ...updates]) {
+      const d = m.decision;
+      const key = JSON.stringify([
+        r.id,
+        m.id,
+        m.generation,
+        kind || d?.question || m.reason,
+        d?.detail,
+        d?.options,
+      ]);
       next.add(key);
-      if (!previous.has(key) && enabledNotifications()) {
+      if (!previous.has(key) && enabledNotifications() && (!kind || document.hidden)) {
         try {
           const notice = new Notification('ClearLOCH · ' + who(m.id), {
-            body: tr('Agent czeka na decyzję w projekcie ') + projectFor(r)?.name,
-            tag: key,
+            body: kind
+              ? hints[kind] + ' · ' + projectFor(r)?.name
+              : tr('Agent czeka na decyzję w projekcie ') + projectFor(r)?.name,
+            tag: 'loch-' + approvalKey(r, m),
           });
           notice.onclick = () => {
             window.focus();
@@ -1285,14 +1602,6 @@ async function syncRooms() {
       }
     }
     previous = next;
-    $('recentBox').hidden = !list.length;
-    $('recent').replaceChildren(
-      ...list.slice(0, 5).map((r) => {
-        const b = button('nav', () => openRoom(r.id), r.title);
-        b.append(el('span', 'dot ' + state(r)), el('span', 'truncate', r.title));
-        return b;
-      }),
-    );
     if (page === 'history') historyList();
     if (page === 'inbox') pendingList();
     if (page === 'room' && active) {
@@ -1305,12 +1614,18 @@ async function syncRooms() {
             (m.id === member || member === 'multi'),
         );
         active.members = info.members;
+        active.last = info.last;
         drawRecap({ ...active, ...info });
         if (replaced) tab(member);
         else drawLive();
       }
     }
   } catch {
+    connected = false;
+    oldRooms = '';
+    drawProjectSessions();
+    if (page === 'room' && active) updateAttention();
+    if (page === 'history') historyList();
     $('health').className = 'flex';
     $('health').lastElementChild.textContent = tr('Brak połączenia');
   } finally {
@@ -1320,22 +1635,295 @@ async function syncRooms() {
   }
 }
 
+// A check-in is advisory. Only the normal composer can send feedback.
+const postponed = new Map();
+$('pulseBar').onclick = () => $('pulseDialog').showModal();
+$('pulseChat').onclick = () => tab('chat');
+const pulseNames = {
+  ...status,
+  ...hints,
+  waiting: tr('Oczekuje na zgodę'),
+  question: tr('Czeka na odpowiedź'),
+  running: tr('Otwarty terminal'),
+  exited: tr('Terminal zamknięty'),
+  review: tr('Czeka na ocenę'),
+  quiet: tr('Brak sygnału pracy'),
+};
+function drawPulse() {
+  const bar = $('pulseBar'),
+    list = $('pulseList');
+  const values = active.members.map((m) => [m.id, displayStatus(m)]);
+  const step = active.members.find((m) => displayStatus(m) === 'working' && m.activity?.signal?.detail);
+  const sig = JSON.stringify([active.id, values, step?.activity.signal.detail]);
+  if (bar.dataset.version === sig) return;
+  bar.dataset.version = sig;
+  const all = values.map(([, kind]) => kind);
+  const priority = [
+    'offline',
+    'waiting',
+    'question',
+    'review',
+    'working',
+    'local',
+    'draft',
+    'blocked',
+    'failed',
+    'quota',
+    'quiet',
+    'running',
+    'exited',
+    'archived',
+    'external',
+    'done',
+  ];
+  const top = priority.find((k) => all.includes(k)) || 'running';
+  const people = values.filter(([, k]) => k === top).map(([id]) => who(id));
+  const caption = top === 'running' ? tr('Brak potwierdzenia zakończenia') : pulseNames[top];
+  const names =
+    top === 'local' && active.last?.created
+      ? ' · ' +
+        new Date(active.last.created).toLocaleTimeString(english ? 'en-GB' : 'pl-PL', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : ['waiting', 'question', 'review', 'working', 'blocked', 'quota', 'draft', 'failed'].includes(top)
+        ? ' · ' + (people.length === 1 ? people[0] : people.length)
+        : '';
+  bar.dataset.state = top;
+  $('pulseTitle').textContent = caption + names;
+  const lines = [];
+  for (const [id, k] of values) {
+    let b = [...list.children].find((n) => n.dataset.agent === id);
+    if (!b) {
+      b = button('pulseAgent', () => tab(id));
+      b.dataset.agent = id;
+      b.append(avatar(id), el('strong', '', who(id)), el('span', ''), icon('chevron-right'));
+      list.append(b);
+    }
+    b.dataset.state = k;
+    b.children[2].textContent = pulseNames[k];
+    lines.push([id, k]);
+  }
+  for (const row of [...list.children]) if (!values.some(([id]) => id === row.dataset.agent)) row.remove();
+  $('pulseTeam').replaceChildren(
+    ...(top === 'working' && step
+      ? [el('span', 'pulseStep', who(step.id) + ' · ' + step.activity.signal.detail)]
+      : lines.map(([id, k]) => {
+          const tag = el('span', 'flex');
+          tag.append(el('span', 'dot ' + k), who(id) + ' · ' + pulseNames[k]);
+          return tag;
+        })),
+  );
+  bar.title = values.map(([id, k]) => who(id) + ' · ' + pulseNames[k]).join('\n');
+}
+let attentionKey, rosterKey;
+function checkKey(m, room = active) {
+  return [room.id, m.id, m.generation, m.activity?.changedAt, displayStatus(m)].join('/');
+}
+function previewURL(item) {
+  return (
+    'data:image/' + (item.name.endsWith('jpg') ? 'jpeg' : item.name.split('.').pop()) + ';base64,' + item.data
+  );
+}
+async function showWork(m, b) {
+  const ticket = serial,
+    room = active.id,
+    agent = m.id;
+  b.disabled = true;
+  try {
+    const list = await api('previews', { room });
+    if (ticket !== serial) return;
+    if (!list.some((item) => item.agent === agent)) return tab(agent);
+    const item = await api('preview', { room, agent });
+    if (ticket === serial && b.isConnected && !document.querySelector('dialog[open]'))
+      viewImage(previewURL(item), who(agent) + ' · ' + item.name);
+  } catch {
+    if (ticket === serial) tab(agent);
+  } finally {
+    b.disabled = false;
+  }
+}
+function writeFeedback(m, text) {
+  $('pulseDialog').close();
+  const field = $('noteText');
+  const current = active.members.find((a) => a.id === m.id);
+  if (!current || checkKey(current) !== checkKey(m) || current.state !== 'running' || sendingNote)
+    return toast(tr('Zmienił się stan agenta. Sprawdź terminal.'));
+  if (field.value || noteImages.length) {
+    toast(tr('Masz już szkic. Wyślij go lub wyczyść przed przygotowaniem odpowiedzi.'));
+  } else {
+    $('noteTarget').value = m.id;
+    field.value = text;
+    field.oninput();
+    if (text) toast(tr('Szkic do sprawdzenia. Wyślij, gdy będzie gotowy.'));
+  }
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center' });
+}
+function showReset(timer, reset) {
+  timer.dataset.value = reset;
+  timer.textContent = reset.replace(/(\d[a-z]+)(?=\d)/gi, '$1 ');
+}
+function attentionRow(m, signal, group) {
+  const { kind, detail, reset } = signal;
+  const row = el('article', 'checkIn ' + kind),
+    copy = el('div', 'checkCopy'),
+    actions = el('div', 'checkActions');
+  const multiple = group.length > 1;
+  const title = el('div', 'checkTitle');
+  title.append(el('strong', '', multiple ? tr('Zespół') : who(m.id)), el('span', '', hints[kind]));
+  const body = el('p');
+  if (kind === 'quota') {
+    if (reset) {
+      const timer = el('span');
+      timer.dataset.reset = m.id;
+      timer.setAttribute('aria-live', 'off');
+      showReset(timer, reset);
+      body.append(tr('Czas do odnowienia według terminala') + ' · ', timer);
+    } else body.textContent = tr('Sprawdź w terminalu, kiedy limit się odnowi.');
+  } else if (kind === 'quiet') {
+    body.textContent =
+      tr('Brak nowych informacji od co najmniej') +
+      ' ' +
+      quietMinutes.value +
+      ' min. ' +
+      (multiple ? group.map((a) => who(a.id)).join(', ') : tr('Zadanie może nadal trwać.'));
+  } else body.textContent = detail || tr('Szczegóły znajdziesz w terminalu.');
+  copy.append(title, body);
+  function action(label, glyph, click, accent = false) {
+    const b = button('btn' + (accent ? ' reply' : ''), click);
+    b.append(icon(glyph), label);
+    actions.append(b);
+    return b;
+  }
+  function draft(label, glyph, text, accent = true) {
+    const b = action(label, glyph, () => writeFeedback(m, text), accent);
+    b.title = tr('Przygotuj szkic') + ' · ' + who(m.id);
+  }
+  if (kind === 'quiet') {
+    const pick = el('select');
+    if (multiple) {
+      pick.setAttribute('aria-label', tr('Kogo zapytać o postęp'));
+      for (const a of group) pick.add(new Option(who(a.id), a.id));
+      actions.append(pick);
+    }
+    action(
+      tr('Zapytaj o postęp'),
+      'message-circle',
+      () =>
+        writeFeedback(
+          group.find((a) => a.id === pick.value) || m,
+          tr(
+            'Na jakim etapie jesteś? Napisz krótko, co jest gotowe i czy potrzebujesz mojej oceny lub decyzji.',
+          ),
+        ),
+      true,
+    );
+  } else if (kind === 'review' || kind === 'done') {
+    action(tr('Pokaż wynik'), 'eye', (e) => {
+      $('pulseDialog').close();
+      showWork(m, e.currentTarget);
+    });
+    draft(tr('Poprawki'), 'pencil', tr('Proszę o poprawki. '), false);
+    if (kind === 'review') draft(tr('Akceptuję'), 'check', tr('Akceptuję przedstawiony wynik.'));
+  } else {
+    action(tr('Otwórz terminal'), 'square-terminal', () => tab(m.id));
+    if (kind !== 'quota') draft(tr('Odpowiedz'), 'reply', '');
+  }
+  const later = button(
+    'checkLater',
+    () => {
+      for (const a of group) postponed.set(checkKey(a), Date.now() + 600000);
+      updateAttention();
+      toast(tr('Przypomnienie odłożone na 10 min.'));
+    },
+    tr('Przypomnij za 10 min') + ' · ' + group.map((a) => who(a.id)).join(', '),
+  );
+  later.append(icon('clock-3'), el('span', '', tr('Odłóż na 10 min')));
+  row.append(avatar(multiple ? 'hub' : m.id), copy, actions, later);
+  return row;
+}
+function updateAttention(force = false) {
+  drawPulse();
+  const drafts = active.members.filter((m) => m.state === 'running' && m.activity?.hasDraft && !sendingNote);
+  const strip = $('terminalDrafts'),
+    draftIds = drafts.map((m) => m.id).join(',');
+  if (strip.dataset.ids !== draftIds) {
+    strip.dataset.ids = draftIds;
+    strip.hidden = !drafts.length;
+    strip.replaceChildren(
+      el('strong', '', tr('Niewysłany tekst w terminalu')),
+      el('span', 'small', tr('Sprawdź szkic. Kolejna wiadomość go nie nadpisze.')),
+      ...drafts.map((m) => {
+        const view = button('btn', () => tab(m.id));
+        view.append(icon('square-terminal'), who(m.id) + ' · ' + tr('Pokaż szkic'));
+        return view;
+      }),
+    );
+  }
+  const box = $('attention');
+  const roster = JSON.stringify([active.id, member, active.members.map((m) => [m.id, displayStatus(m)])]);
+  if (roster !== rosterKey) {
+    rosterKey = roster;
+    drawRoster();
+  }
+  const visible = active.members.filter((m) => {
+    const hint = hintFor(m);
+    return (
+      hint &&
+      hint.kind !== 'working' &&
+      !(hint.kind === 'quiet' && (m.activity?.hasDraft || displayStatus(m) === 'local')) &&
+      !postponed.has(checkKey(m))
+    );
+  });
+  const key = JSON.stringify([
+    active.id,
+    quietMinutes.value,
+    visible.map((m) => [checkKey(m), hintFor(m).detail, Boolean(hintFor(m).reset)]),
+  ]);
+  if (key === attentionKey) {
+    // Keep focus and avoid re-announcing the panel on countdown ticks.
+    for (const m of visible) {
+      const reset = hintFor(m).reset;
+      if (!reset) continue;
+      const timer = box.querySelector('[data-reset="' + m.id + '"]');
+      if (timer && timer.dataset.value !== reset) showReset(timer, reset);
+    }
+    return;
+  }
+  attentionKey = key;
+  const quiet = visible.filter((m) => displayStatus(m) === 'quiet');
+  const rows = visible
+    .filter((m) => displayStatus(m) !== 'quiet')
+    .map((m) => attentionRow(m, hintFor(m), [m]));
+  if (quiet.length) rows.push(attentionRow(quiet[0], hintFor(quiet[0]), quiet));
+  box.hidden = !rows.length;
+  box.replaceChildren(...rows);
+}
 function drawLive() {
   drawControls();
   renderDecisions(
     $('roomDecisions'),
     waiting().filter(({ r }) => r.id === active.id),
   );
-  drawFlow($('liveFlow'), active.members, true);
+  updateAttention(true);
+}
+function drawRoster() {
+  drawFlow(
+    $('liveFlow'),
+    active.members.map((m) => ({ ...m, state: displayStatus(m) })),
+    true,
+  );
   $('tablist').replaceChildren();
   for (const m of active.members) {
     if (['external', 'archived'].includes(m.state)) continue;
+    const state = displayStatus(m);
     const b = button(
       'flex' + (member === m.id ? ' selected' : ''),
       () => tab(m.id),
-      who(m.id) + ' · ' + status[m.state],
+      who(m.id) + ' · ' + (hints[state] || status[state]),
     );
-    b.append(el('span', 'dot ' + m.state), who(m.id));
+    b.append(el('span', 'dot ' + state), who(m.id));
     $('tablist').append(b);
   }
   if (active.members.filter((m) => ['running', 'waiting', 'exited'].includes(m.state)).length > 1) {
@@ -1368,7 +1956,7 @@ function drawRecap(record) {
   $('roomMeta').textContent = [
     record.id,
     when(record),
-    tr('Wiadomości') + ' · ' + record.messageCount + (record.more ? '+' : ''),
+    tr('Wiadomości od agentów') + ' · ' + record.messageCount + (record.more ? '+' : ''),
   ].join('   /   ');
   box.hidden = !(record.note || last) || record.members.some(running);
   if (box.hidden) return;
@@ -1454,6 +2042,7 @@ async function openRoom(id, agent) {
   if (record.project !== project?.id) choose(projectFor(record));
   go('room');
   active = record;
+  drawProjectSessions();
   history.replaceState(null, '', '#session/' + id);
   $('roomName').textContent = record.title;
   drawRecap(record);
@@ -1582,6 +2171,8 @@ function closeTerminal() {
   $('multi').hidden = true;
 }
 function tab(id) {
+  $('pulseDialog').close();
+  repaintNotes = null;
   serial++;
   const current = serial;
   closeTerminal();
@@ -1626,8 +2217,14 @@ function tab(id) {
   drawLive();
   $('terminalPanel').hidden = member === 'chat' || chosen?.state === 'failed';
   $('feed').hidden = !$('terminalPanel').hidden;
-  if (member === 'chat') conversation(current);
-  else if (chosen.state === 'failed') {
+  if (member === 'chat') {
+    $('feed').replaceChildren();
+    repaintNotes = () => {
+      if (current === serial) renderConversation([]);
+    };
+    if (notesFor(active).length) repaintNotes();
+    conversation(current);
+  } else if (chosen.state === 'failed') {
     $('feed').replaceChildren(
       empty(tr('Program się nie uruchomił. Sprawdź jego instalację w ustawieniach.')),
       recoveryButton(id, () => tab(id)),
@@ -1638,6 +2235,217 @@ function tab(id) {
     terminal = connectTerminal(current, id, $('console'), $('termTitle'), recover);
   }
 }
+// Local receipts never go through the agent channel or into a continuation prompt.
+let repaintNotes = null;
+const noteLogs = new Map();
+const notesKey = (r) => ['loch.notes.v1', r.project, r.id, r.created].join('/');
+function notesFor(r) {
+  const key = notesKey(r);
+  if (!noteLogs.has(key)) {
+    let rows = [];
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || '[]');
+      if (Array.isArray(saved))
+        rows = saved
+          .slice(0, 40)
+          .filter(
+            (row) =>
+              Number.isFinite(row?.created) &&
+              typeof row.body === 'string' &&
+              Array.isArray(row.targets) &&
+              row.targets.length &&
+              row.targets.every(
+                (t) =>
+                  r.members.some((m) => m.id === t?.id) &&
+                  ['sent', 'failed', 'pending', 'unknown', 'queued', 'cancelled', 'expired'].includes(
+                    t.state,
+                  ),
+              ),
+          );
+      for (const row of rows)
+        for (const t of row.targets) {
+          if (t.state === 'pending') t.state = 'unknown';
+          if (t.state === 'queued') t.state = 'cancelled';
+        }
+    } catch {
+      /* Storage is optional. The current page still has its receipts. */
+    }
+    noteLogs.set(key, rows);
+  }
+  return noteLogs.get(key);
+}
+function changedNotes(r) {
+  const rows = notesFor(r);
+  try {
+    if (rows.length) sessionStorage.setItem(notesKey(r), JSON.stringify(rows));
+    else sessionStorage.removeItem(notesKey(r));
+  } catch {
+    /* Keep the in-memory copy. */
+  }
+  if (active && notesKey(active) === notesKey(r) && page === 'room') {
+    drawReceipt();
+    repaintNotes?.();
+  }
+}
+const sidePrefix = /^\/(?:btw|side)(?:\s+|$)/i;
+function beginNote(r, text, images, targets) {
+  const command = text.trim().startsWith('/');
+  const row = {
+    created: Date.now(),
+    images,
+    side: sidePrefix.test(text.trim()),
+    command,
+    body: command ? '' : text.trim(),
+    targets: targets.map((m) => ({ id: m.id, state: 'pending' })),
+  };
+  const rows = notesFor(r);
+  rows.unshift(row);
+  if (rows.length > 40) rows.length = 40;
+  changedNotes(r);
+  return row;
+}
+function noteStatus(row) {
+  const states = {
+    pending: tr('Wysyłanie…'),
+    queued: tr('W kolejce'),
+    cancelled: tr('Anulowano'),
+    expired: tr('Wygasło'),
+    sent: tr('W terminalu'),
+    failed: tr('Błąd wysyłki'),
+    unknown: tr('Brak potwierdzenia'),
+  };
+  return Object.entries(states)
+    .map(([state, label]) => {
+      const names = row.targets.filter((t) => t.state === state).map((t) => who(t.id));
+      return names.length ? label + ' · ' + names.join(', ') : '';
+    })
+    .filter(Boolean)
+    .join('  /  ');
+}
+function drawReceipt() {
+  const row = notesFor(active)[0],
+    wrap = $('receipt');
+  wrap.hidden = !row;
+  if (!row) return;
+  const elapsed = Math.max(0, Math.floor((Date.now() - row.created) / 60000));
+  const time = new Date(row.created).toLocaleTimeString(english ? 'en-GB' : 'pl-PL', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const pending = row.targets.some((t) => t.state === 'pending');
+  const complete = row.targets.every((t) => t.state === 'sent');
+  const check = $('checkTerminal');
+  const single = row.targets.length === 1 ? row.targets[0].id : 'multi';
+  check.hidden =
+    pending ||
+    !row.targets.some((t) => active.members.some((m) => m.id === t.id && running(m))) ||
+    single === member;
+  if (!check.hidden) {
+    const text = single === 'multi' ? tr('Obok siebie') : tr('Otwórz terminal') + ' · ' + who(single);
+    if (check.textContent !== text) check.textContent = text;
+    check.onclick = () => tab(single);
+  }
+  const caption = noteStatus(row);
+  if ($('receiptStatus').textContent !== caption) $('receiptStatus').textContent = caption;
+  const info = row.targets.some((t) => t.state === 'queued')
+    ? tr('Czeka na wolny terminal.')
+    : row.targets.every((t) => ['cancelled', 'expired'].includes(t.state))
+      ? tr('Wiadomość nie została wysłana.')
+      : row.side && complete
+        ? tr('Sprawdź odpowiedź w terminalu i wróć do głównej rozmowy.')
+        : pending
+          ? tr('Wysyłanie…')
+          : !complete
+            ? tr('Sprawdź terminal przed ponowieniem.')
+            : tr('Bez potwierdzenia odczytu.');
+  wrap.classList.toggle('uncertain', !pending && !complete);
+  const recent = chatActivity.get(active.id);
+  const last = recent?.get(single);
+  const person = active.members.find((m) => m.id === single);
+  const feedback =
+    complete && !row.side && !row.command && person && recent
+      ? last > row.created
+        ? tr('Nowy wpis agenta w rozmowie')
+        : [pulseNames[displayStatus(person)], tr('Brak nowszego wpisu agenta')].join(' · ')
+      : info;
+  const label = time + (elapsed > 0 ? ' · ' + elapsed + ' min' : '') + ' · ' + feedback;
+  if ($('receiptInfo').textContent !== label) $('receiptInfo').textContent = label;
+}
+$('receiptChat').onclick = () => {
+  tab('chat');
+  $('feed').scrollIntoView({ block: 'nearest' });
+};
+function ownNote(row) {
+  const item = el('article', 'own'),
+    body = el('div'),
+    head = el('div', 'flex msgHeader');
+  head.append(
+    el('b', '', tr('Ty')),
+    el('span', 'small muted', noteStatus(row)),
+    el('time', 'muted small', when(row)),
+  );
+  const text = row.side
+    ? tr('Pytanie poboczne · pominięto treść')
+    : row.command
+      ? tr('Polecenie terminala')
+      : row.body;
+  body.append(head, el('p', '', text));
+  if (row.images) body.append(el('small', 'muted', tr('Screeny') + ' · ' + row.images));
+  item.append(el('span', 'avatar', '↗'), body);
+  return item;
+}
+function renderConversation(combined, more) {
+  const feed = $('feed'),
+    notes = notesFor(active);
+  // Newest messages arrive above the reading position. Hold the visible row
+  // steady and leave the newest view live when the reader is at the top.
+  const anchor =
+    feed.getBoundingClientRect().top < 0 &&
+    [...feed.children].find((n) => n.dataset.row && n.getBoundingClientRect().bottom > 0);
+  const top = anchor && anchor.getBoundingClientRect().top;
+  const result = document.createDocumentFragment();
+  if (notes.length) {
+    const bar = el('div', 'row localNotes small muted'),
+      clear = button('routeAction', () => {
+        if (sendingNote) return;
+        notes.length = 0;
+        changedNotes(active);
+      });
+    clear.id = 'forgetNotes';
+    clear.textContent = tr('Wyczyść moje wpisy');
+    clear.disabled = notes.some((row) => row.targets.some((t) => ['pending', 'queued'].includes(t.state)));
+    bar.append(el('span', '', tr('Twoje wpisy w tej karcie · bez potwierdzenia odczytu')), clear);
+    result.append(bar);
+  }
+  let i = 0;
+  // Keep the channel cursor in message-ID order even for older messages without timestamps.
+  for (const m of combined) {
+    while (i < notes.length && notes[i].created >= (Number(new Date(m.created)) || 0))
+      result.append(ownNote(notes[i++]));
+    const item = el('article', Object.hasOwn(labels, baseId(m.agent)) ? baseId(m.agent) : ''),
+      text = el('div');
+    const head = el('div', 'flex msgHeader');
+    item.dataset.row = String(m.id);
+    if (Object.hasOwn(kindNames, m.kind)) head.dataset.kind = m.kind;
+    head.append(
+      el('b', '', Object.hasOwn(labels, baseId(m.agent)) ? who(m.agent) : m.agent),
+      el('span', 'small muted', kindNames[m.kind] || m.kind),
+    );
+    if (m.created) head.append(el('time', 'muted small', when(m)));
+    text.append(head, el('p', '', m.body));
+    item.append(avatar(/^[a-z][a-z0-9_-]*$/.test(m.agent) ? m.agent : 'agent'), text);
+    result.append(item);
+  }
+  while (i < notes.length) result.append(ownNote(notes[i++]));
+  if (more) result.append(more);
+  if (!notes.length && !combined.length) result.append(empty(tr('Tu pojawią się wiadomości z kanału LOCH.')));
+  feed.replaceChildren(result);
+  if (anchor) {
+    const replacement = [...feed.children].find((n) => n.dataset.row === anchor.dataset.row);
+    if (replacement) window.scrollBy(0, replacement.getBoundingClientRect().top - top);
+  }
+}
+const chatActivity = new Map();
 async function conversation(current, prior = '', previousRows = [], atEnd = false) {
   if (serial !== current) return;
   try {
@@ -1645,25 +2453,18 @@ async function conversation(current, prior = '', previousRows = [], atEnd = fals
     if (serial !== current) return;
     const version = JSON.stringify([rows, previousRows.length, atEnd]);
     if (prior !== version) {
-      const combined = Array.from(new Map([...previousRows, ...rows].map((m) => [m.id, m])).values());
-      $('feed').replaceChildren(
-        ...combined.reverse().map((m) => {
-          const item = el('article', Object.hasOwn(labels, baseId(m.agent)) ? baseId(m.agent) : ''),
-            text = el('div');
-          const head = el('div', 'flex msgHeader');
-          if (Object.hasOwn(kindNames, m.kind)) head.dataset.kind = m.kind;
-          head.append(
-            el('b', '', Object.hasOwn(labels, baseId(m.agent)) ? who(m.agent) : m.agent),
-            el('span', 'small muted', kindNames[m.kind] || m.kind),
-          );
-          if (m.created) head.append(el('time', 'muted small', when(m)));
-          text.append(head, el('p', '', m.body));
-          item.append(avatar(/^[a-z][a-z0-9_-]*$/.test(m.agent) ? m.agent : 'agent'), text);
-          return item;
-        }),
-      );
+      const recent = new Map();
+      for (const msg of rows)
+        if (msg.created)
+          recent.set(msg.agent, Math.max(recent.get(msg.agent) || 0, Number(new Date(msg.created)) || 0));
+      chatActivity.set(active.id, recent);
+      drawReceipt();
+      const combined = Array.from(
+        new Map([...previousRows, ...rows].map((m) => [m.id, m])).values(),
+      ).reverse();
+      let more;
       if (rows.length === 100 && !atEnd) {
-        const more = button('btn', async () => {
+        more = button('btn', async () => {
           more.disabled = true;
           try {
             const older = await api('messages', { room: active.id, before: combined.at(-1).id });
@@ -1677,9 +2478,11 @@ async function conversation(current, prior = '', previousRows = [], atEnd = fals
           }
         });
         more.append(icon('history'), tr('Wczytaj starsze wiadomości'));
-        $('feed').append(more);
       }
-      if (!rows.length) $('feed').append(empty(tr('Tu pojawią się wiadomości z kanału LOCH.')));
+      repaintNotes = () => {
+        if (current === serial) renderConversation(combined, more);
+      };
+      repaintNotes();
       prior = version;
     }
   } finally {
@@ -1701,18 +2504,8 @@ async function pollImages(ticket, last = '') {
             img = new Image();
           title.append(avatar(agent), who(agent));
           img.alt = who(agent);
-          img.src =
-            'data:image/' +
-            (item.name.endsWith('jpg') ? 'jpeg' : item.name.split('.').pop()) +
-            ';base64,' +
-            item.data;
-          img.onclick = () => {
-            const v = $('viewer');
-            v.classList.remove('full');
-            v.querySelector('img').src = img.src;
-            $('fileName').textContent = item.name;
-            v.showModal();
-          };
+          img.src = previewURL(item);
+          img.onclick = () => viewImage(img.src, item.name);
           node.append(title, img);
           return node;
         }),
@@ -1801,7 +2594,96 @@ function updateUsage(m) {
       tr('tok. zajęte')
     : '';
   if (summary.textContent !== detail) summary.textContent = detail;
+  updateComparison();
 }
+// Compare the current set of terminal runs. A missing total is not a zero.
+const soloRuns = new Map();
+const soloReference = new Map();
+let teamReadings = [];
+function runKey() {
+  return notesKey(active) + '/' + active.members.map((m) => [m.id, m.generation].join(':')).join(',');
+}
+function updateComparison() {
+  if (!active) return;
+  const field = $('soloTokens');
+  if (!usagePaused) teamReadings = active.members.map((m) => ({ usage: readings.get(m.id) }));
+  const result = compareUsage(teamReadings, field.valueAsNumber);
+  $('comparePanel').hidden = active.members.length < 2;
+  const capture = $('saveSolo');
+  capture.hidden = active.members.length !== 1 || !result.complete || !result.total;
+  const saved = soloReference.get(active.project);
+  if (!capture.hidden) {
+    const same = saved?.key === runKey() && saved.total === result.total;
+    capture.textContent = same ? tr('Pomiar solo zapisany') : tr('Zapisz pomiar solo');
+    capture.disabled = same;
+    capture.onclick = () => {
+      soloReference.set(active.project, {
+        key: runKey(),
+        room: active.id,
+        agent: active.members[0].id,
+        total: result.total,
+      });
+      updateComparison();
+    };
+  }
+  const use = $('useSolo');
+  use.hidden = !saved;
+  if (saved) {
+    const caption =
+      tr('Użyj pomiaru') +
+      ' · ' +
+      who(saved.agent) +
+      ' · ' +
+      saved.room +
+      ' · ' +
+      tokenFormat.format(saved.total);
+    if (use.textContent !== caption) use.textContent = caption;
+    use.onclick = () => {
+      field.value = String(saved.total);
+      field.oninput();
+    };
+  }
+  const output = $('teamComparison');
+  const title =
+    tr('Zespół') +
+    ' · ' +
+    (result.total === null ? '—' : tokenFormat.format(result.total)) +
+    ' ' +
+    tr('tok.') +
+    (!result.complete ? ' (' + result.measured + '/' + result.count + ')' : '');
+  if ($('teamTotal').textContent !== title) $('teamTotal').textContent = title;
+  let text;
+  if (!result.complete) {
+    const missing = active.members
+      .filter((m, i) => !compareUsage([teamReadings[i] || {}]).complete)
+      .map((m) => who(m.id));
+    text = tr('Brak pełnych sum') + ' · ' + missing.join(', ');
+  } else if (result.baseline === null) text = tr('Podaj dodatni, całkowity wynik solo.');
+  else if (!result.delta) text = tr('Tyle samo tokenów');
+  else {
+    const percent = Math.abs(result.percent);
+    const value =
+      percent < 0.1
+        ? english
+          ? '<0.1'
+          : '<0,1'
+        : percent.toLocaleString(english ? 'en-US' : 'pl-PL', { maximumFractionDigits: 1 });
+    text =
+      tokenFormat.format(Math.abs(result.delta)) +
+      ' ' +
+      (result.delta < 0 ? tr('tok. mniej') : tr('tok. więcej')) +
+      ' (' +
+      value +
+      '%)';
+  }
+  output.classList.toggle('saving', result.delta < 0);
+  output.classList.toggle('extra', result.delta > 0);
+  if (output.textContent !== text) output.textContent = text;
+}
+$('soloTokens').oninput = () => {
+  soloRuns.set(runKey(), $('soloTokens').value);
+  updateComparison();
+};
 function redrawUsage() {
   $('usageHelp').textContent =
     usageMode === 'context'
@@ -1826,19 +2708,31 @@ for (const mode of ['tokens', 'context'])
     usagePaused = false;
     redrawUsage();
   };
-async function deliver(r, m, text) {
+async function deliver(r, m, text, queued = false) {
   const key = approvalKey(r, m);
   if (!text.trim() || text.length > 4000 || /[\x00-\x09\x0b-\x1f\x7f-\x9f]/.test(text))
     throw Error(tr('Sprawdź treść wiadomości.'));
   const run = async () => {
     const current = r.members.find((a) => a.id === m.id);
-    if (page !== 'room' || active !== r || current.generation !== m.generation || !running(current))
+    if (
+      page !== 'room' ||
+      active !== r ||
+      !current ||
+      current.generation !== m.generation ||
+      !running(current) ||
+      (queued && (!connected || document.hidden || queueState(current, m.generation) !== 'ready'))
+    )
       throw Error(tr('Zmienił się stan agenta. Sprawdź terminal.'));
     if (current.state === 'waiting') throw Error(tr('Najpierw odpowiedz na pytanie agenta.'));
     const target = { room: r.id, agent: m.id };
     const result = meta.messageVersion
-      ? await api('message', { ...target, generation: m.generation, text })
-      : await legacyMirror(target).message(text);
+      ? await api('message', {
+          ...target,
+          generation: m.generation,
+          text,
+          ...(queued ? { queued: true } : {}),
+        })
+      : await legacyMirror(target).message(text, queued);
     if (!result.ok) throw Error(tr('Nie wysłano danych. Sprawdź połączenie z terminalem.'));
   };
   if (navigator.locks) await navigator.locks.request('clear-loch/' + key, run);
@@ -1848,6 +2742,116 @@ function recipients() {
   const id = $('noteTarget').value;
   return active?.members.filter((m) => running(m) && (id === 'all' || id === m.id)) || [];
 }
+// Only ordinary notes explicitly queued by this tab can be delivered later.
+// Combine additions for the same recipient into a single turn. No history,
+// commands or approvals are replayed. A reload cancels pending deliveries.
+const outbox = new Map();
+const queueTTL = 15 * 60000;
+const queuedFor = (r, m) => outbox.get(approvalKey(r, m));
+function shouldQueue(r, m, text) {
+  return (
+    !text.startsWith('/') &&
+    (queuedFor(r, m) || (m.activity?.emptyPrompt && m.activity.signal?.kind === 'working'))
+  );
+}
+function enqueueNote(r, m, message, receipt, index) {
+  const key = approvalKey(r, m);
+  const item = outbox.get(key) || { key, r, m, created: Date.now(), body: '', parts: [], state: 'working' };
+  const body = [item.body, message].filter(Boolean).join('\n\n');
+  if (item.m.generation !== m.generation || item.sending || body.length > 4000 || item.parts.length >= 8)
+    throw Error(tr('Sprawdź kolejkę przed wysłaniem.'));
+  item.body = body;
+  item.preview = [item.preview, receipt.body || tr('Screeny') + ' · ' + receipt.images]
+    .filter(Boolean)
+    .join(' · ');
+  item.readyAt = 0;
+  receipt.targets[index].state = 'queued';
+  item.parts.push(receipt.targets[index]);
+  outbox.set(key, item);
+}
+function finishQueue(item, state) {
+  if (outbox.get(item.key) !== item) return;
+  outbox.delete(item.key);
+  for (const part of item.parts) part.state = state;
+  changedNotes(item.r);
+  if (page === 'room') noteReady();
+}
+async function submitQueued(item, r) {
+  item.sending = true;
+  for (const part of item.parts) part.state = 'pending';
+  changedNotes(r);
+  try {
+    await deliver(r, item.m, item.body, true);
+    finishQueue(item, 'sent');
+  } catch {
+    // A paste may already have reached the terminal. Do not retry.
+    finishQueue(item, 'failed');
+  }
+}
+function checkOutbox(list) {
+  const now = Date.now();
+  for (const item of outbox.values()) {
+    if (item.sending) continue;
+    const r = list.find((r) => notesKey(r) === notesKey(item.r));
+    const m = r?.members.find((a) => a.id === item.m.id);
+    item.state = queueState(m, item.m.generation);
+    if (item.state === 'ended' || now - item.created >= queueTTL) {
+      finishQueue(item, 'expired');
+      continue;
+    }
+    if (item.state !== 'ready' || sendingNote || page !== 'room' || active?.id !== r.id || document.hidden) {
+      item.readyAt = 0;
+      continue;
+    }
+    // Two live samples of the same empty editor avoid transient redraws.
+    if (!item.readyAt || item.changedAt !== m.activity.changedAt) {
+      item.changedAt = m.activity.changedAt;
+      item.readyAt = now;
+    } else if (now - item.readyAt >= 500) submitQueued(item, active);
+  }
+}
+function drawOutbox() {
+  const panel = $('noteQueue');
+  const entries = [...outbox.values()].filter((item) => notesKey(item.r) === notesKey(active));
+  const signature = JSON.stringify(
+    entries.map((it) => [it.key, it.state, it.parts.length, it.sending, it.created]),
+  );
+  if (panel.dataset.key === signature) return;
+  panel.dataset.key = signature;
+  panel.hidden = !entries.length;
+  const conditions = {
+    approval: tr('Czeka na zgodę'),
+    draft: tr('Sprawdź szkic'),
+    unknown: tr('Czeka na wolny terminal.'),
+    ready: tr('Sprawdzam pole wpisywania…'),
+  };
+  panel.replaceChildren(
+    ...entries.map((item) => {
+      const div = el('div', 'queueItem');
+      const caption = item.sending
+        ? tr('Wysyłanie…')
+        : conditions[item.state] || hints[item.state] || tr('W kolejce');
+      const row = el('div', 'row');
+      row.append(el('strong', '', who(item.m.id) + ' · ' + item.parts.length + '/8'));
+      if (!item.sending) {
+        const cancel = button('routeAction cancelQueued', () => {
+          if (!item.sending) finishQueue(item, 'cancelled');
+        });
+        cancel.textContent = tr('Anuluj');
+        row.append(cancel);
+      }
+      div.append(row, el('div', 'small', caption), el('p', 'queuePreview', item.preview));
+      return div;
+    }),
+    el('p', 'muted small', tr('Wysyłka w otwartym pokoju przez 15 min. Odświeżenie anuluje kolejkę.')),
+  );
+}
+window.addEventListener('beforeunload', (event) => {
+  if (outbox.size || sendingNote) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
 function noteGallery() {
   function remove(item) {
     const index = noteImages.indexOf(item);
@@ -1919,29 +2923,165 @@ $('notePanel').ondrop = (e) => {
   e.stopPropagation();
   attachNote(e.dataTransfer.files);
 };
+const handoffText = tr(
+  'Uzgodnij na kanale LOCH przekazanie Ci koordynacji tego etapu. Zaczekaj na potwierdzenie obecnego koordynatora. Zachowaj podział plików i uprawnienia.',
+);
+function guidance(text, targets, hasImages) {
+  $('askInChat').hidden = !text.includes('?') || text.startsWith('/') || text.length > 3840;
+  $('noteText').classList.toggle('handoffDraft', text.startsWith(handoffText));
+  const selected = $('noteTarget').value,
+    side = sidePrefix.test(text);
+  const canAsk =
+    targets.length === 1 &&
+    selected !== 'all' &&
+    ['codex', 'claude'].includes(baseId(selected)) &&
+    targets[0].state === 'running' &&
+    !['quota', 'blocked'].includes(displayStatus(targets[0])) &&
+    active.strategy !== 'review';
+  const invalidSide =
+    side && (!canAsk || hasImages || text.includes('\n') || !text.replace(sidePrefix, '').trim());
+  const sideAction = $('sideQuestion');
+  sideAction.hidden =
+    !side &&
+    (!canAsk ||
+      hasImages ||
+      text.startsWith('/') ||
+      text.includes('\n') ||
+      targets.some((m) => m.activity?.hasDraft || queuedFor(active, m)));
+  sideAction.disabled = sendingNote || (!side && text.length > 3995);
+  sideAction.setAttribute('aria-pressed', String(side));
+  sideAction.textContent = side ? tr('Wróć do wiadomości') : tr('Pytanie /btw');
+  const members = active.members.map((m) => ({ ...m, activity: { ...m.activity, signal: hintFor(m) } }));
+  const tip = recommendLead(text || active.task, members, active.team);
+  const suggest = $('suggestTarget'),
+    advise = $('leadAdvice');
+  const eligible =
+    tip.id && !text.startsWith('/') && !text.startsWith(handoffText) && members.filter(running).length > 1;
+  suggest.hidden = !eligible || selected === tip.id || !(text || hasImages || selected === 'all');
+  if (!suggest.hidden) {
+    suggest.disabled = sendingNote;
+    suggest.textContent = tr('Tylko') + ' ' + who(tip.id);
+    suggest.title = specialties[tip.reason];
+    suggest.onclick = () => {
+      $('noteTarget').value = tip.id;
+      $('noteTarget').onchange();
+      $('noteText').focus();
+    };
+  }
+  const lead = active.team[0]?.id;
+  advise.hidden = !eligible || active.strategy !== 'team' || lead === tip.id || !(text || hasImages);
+  if (!advise.hidden) {
+    advise.querySelector('summary').textContent = tr('Zmiana koordynacji') + ' · ' + who(tip.id);
+    $('leadWhy').textContent =
+      tr('Na starcie') +
+      ' · ' +
+      who(lead) +
+      '. ' +
+      specialties[tip.reason] +
+      ' → ' +
+      who(tip.id) +
+      '. ' +
+      tr('Przygotujesz szkic do uzgodnienia z zespołem.');
+    $('suggestLead').disabled = sendingNote || text.length + handoffText.length + 2 > 4000;
+    $('suggestLead').onclick = () => {
+      $('noteTarget').value = tip.id;
+      const field = $('noteText');
+      field.value = [handoffText, field.value.trim()].filter(Boolean).join('\n\n');
+      advise.open = false;
+      field.oninput();
+      field.focus();
+      field.setSelectionRange(0, 0);
+      field.scrollTop = 0;
+    };
+  }
+  const tipText = $('routeHint');
+  const blocked = targets
+    .filter((m) => ['blocked', 'quota'].includes(displayStatus(m)))
+    .map((m) => who(m.id));
+  const copies =
+    selected === 'all' && targets.length > 1
+      ? tr('Kopie wiadomości') + ' · ' + targets.length + (eligible ? ' → 1' : '')
+      : '';
+  const hint = side
+    ? invalidSide
+      ? tr('Wpisz jedno pytanie bez obrazów do Codexa lub Claude w trybie pracy.')
+      : tr('Osobna odpowiedź w terminalu. Po niej wróć do głównej rozmowy. Pytanie też zużywa tokeny.')
+    : blocked.length
+      ? [tr('Blokada lub limit') + ' · ' + blocked.join(', '), copies].filter(Boolean).join(' / ')
+      : copies
+        ? copies
+        : targets.some((m) => displayStatus(m) === 'working')
+          ? tr('Agent pracuje. Wiadomość może trafić do kolejki.')
+          : '';
+  tipText.hidden = !hint;
+  if (tipText.textContent !== hint) tipText.textContent = hint;
+  $('guidance').hidden = sideAction.hidden && suggest.hidden && advise.hidden && !hint;
+  return invalidSide;
+}
+$('sideQuestion').onclick = () => {
+  const field = $('noteText'),
+    value = field.value.trimStart();
+  field.value = sidePrefix.test(value) ? value.replace(sidePrefix, '') : '/btw ' + value;
+  field.oninput();
+  field.focus();
+};
 function noteReady() {
+  if (!active) return;
+  drawOutbox();
   const targets = recipients();
   const blocked = targets.some((m) => m.state === 'waiting');
+  const occupied = targets.filter((m) => m.activity?.hasDraft);
   const hasImages = noteImages.length > 0;
   const text = $('noteText').value.trim();
+  const invalidSide = guidance(text, targets, hasImages);
+  const existing = targets.map((m) => queuedFor(active, m)).filter(Boolean);
+  const commandDuringQueue = existing.length && text.startsWith('/');
+  const busyTargets = targets.filter((m) => shouldQueue(active, m, text));
+  const full =
+    commandDuringQueue ||
+    existing.some((it) => it.sending || it.parts.length >= 8 || it.body.length + text.length + 2 > 4000);
+  const label = busyTargets.length ? (existing.length ? tr('Dołącz') : tr('Kolejkuj')) : tr('Wyślij');
+  const send = $('noteSend');
+  if (send.querySelector('span').textContent !== label) {
+    send.querySelector('span').textContent = label;
+    send.setAttribute('aria-label', label);
+  }
+  if ((commandDuringQueue || busyTargets.length) && !blocked && !occupied.length) {
+    $('guidance').hidden = $('routeHint').hidden = false;
+    $('routeHint').textContent = full
+      ? tr('Sprawdź kolejkę przed wysłaniem.')
+      : (existing.length ? tr('Połącz uwagi w jedną wiadomość') : tr('Wyślę po zakończeniu pracy')) +
+        ' · ' +
+        busyTargets.map((m) => who(m.id)).join(', ');
+  }
   const command = (hasImages || $('noteTarget').value === 'all') && text.startsWith('/');
   $('noteAttach').disabled =
     $('noteTarget').disabled =
     $('noteGallery').inert =
     $('noteText').readOnly =
       sendingNote;
-  $('noteSend').disabled = sendingNote || !targets.length || blocked || command || (!text && !hasImages);
+  $('noteSend').disabled =
+    sendingNote ||
+    !targets.length ||
+    blocked ||
+    occupied.length > 0 ||
+    full ||
+    command ||
+    invalidSide ||
+    (!text && !hasImages);
   $('noteHint').textContent = sendingNote
     ? tr('Wysyłanie…')
     : blocked
       ? tr('Najpierw odpowiedz na pytanie agenta.')
-      : command
-        ? hasImages
-          ? tr('Obrazy wyślij w zwykłej wiadomości.')
-          : tr('Polecenie wyślij do jednego agenta.')
-        : $('noteTarget').value === 'all'
-          ? tr('Odbiorcy') + ' · ' + targets.length
-          : 'Ctrl + Enter';
+      : occupied.length
+        ? tr('Sprawdź szkic') + ' · ' + occupied.map((m) => who(m.id)).join(', ')
+        : command
+          ? hasImages
+            ? tr('Obrazy wyślij w zwykłej wiadomości.')
+            : tr('Polecenie wyślij do jednego agenta.')
+          : $('noteTarget').value === 'all'
+            ? tr('Odbiorcy') + ' · ' + targets.length
+            : 'Ctrl + Enter';
 }
 $('noteText').oninput = () => {
   noteDrafts.set(active.id, { id: $('noteTarget').value, text: $('noteText').value, images: noteImages });
@@ -1955,6 +3095,12 @@ $('noteText').onkeydown = (e) => {
   }
 };
 async function noteMessage(room, text, pictures) {
+  if (!$('askInChat').hidden && $('requestReply').checked) {
+    text =
+      text.trim() +
+      '\n\n' +
+      tr('Odpowiedz mi krótko w kanale LOCH tego pokoju. Podaj postęp i co zostało do zrobienia.');
+  }
   if (!pictures.length) return text.trim();
   // One upload for the whole team. A terminal may start waiting between upload and dispatch.
   const pending = pictures.filter((item) => !item.path);
@@ -1982,17 +3128,38 @@ async function noteMessage(room, text, pictures) {
   return message;
 }
 $('noteSend').onclick = async () => {
+  noteReady();
   if (sendingNote || $('noteSend').disabled) return;
   const r = active,
     targets = recipients(),
     pictures = noteImages,
     draft = noteDrafts.get(r.id);
   const text = $('noteText').value;
+  const defer = targets.map((m) => !!shouldQueue(r, m, text.trim()));
+  const pendingHints = targets.map((m) => hintFor(m) && checkKey(m));
   sendingNote = true;
   noteReady();
+  const receipt = beginNote(r, text, pictures.length, targets);
   try {
     const message = await noteMessage(r, text, pictures);
-    const results = await Promise.allSettled(targets.map((m) => deliver(r, m, message)));
+    const results = await Promise.allSettled(
+      targets.map(async (m, i) => {
+        try {
+          if (defer[i]) return enqueueNote(r, m, message, receipt, i);
+          await deliver(r, m, message);
+          receipt.targets[i].state = 'sent';
+        } catch (error) {
+          receipt.targets[i].state = 'failed';
+          throw error;
+        } finally {
+          changedNotes(r);
+        }
+      }),
+    );
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled' && pendingHints[i])
+        postponed.set(pendingHints[i], Date.now() + 60000);
+    });
     const failed = targets.filter((m, i) => results[i].status === 'rejected');
     if (failed.length) {
       if (failed.length !== targets.length && draft && noteDrafts.get(r.id) === draft) {
@@ -2011,8 +3178,14 @@ $('noteSend').onclick = async () => {
         noteGallery();
       }
     }
-    toast(tr('Wysłano do terminala') + ' · ' + targets.map((m) => who(m.id)).join(', '));
+    toast(
+      defer.some(Boolean)
+        ? noteStatus(receipt)
+        : tr('Wysłano do terminala') + ' · ' + targets.map((m) => who(m.id)).join(', '),
+    );
   } catch (e) {
+    for (const t of receipt.targets) if (t.state === 'pending') t.state = 'failed';
+    changedNotes(r);
     toast(e.message || tr('Nie udało się dodać obrazów. Spróbuj ponownie.'));
   } finally {
     sendingNote = false;
@@ -2108,10 +3281,23 @@ function drawControls() {
   const agents = roster.filter(running);
   $('notePanel').hidden = !agents.length;
   $('usagePanel').hidden = !roster.length;
-  const key = JSON.stringify([active.id, roster.map((m) => [m.id, m.generation, m.state])]);
+  const key = JSON.stringify([
+    active.id,
+    roster.map((m) => [m.id, m.generation, running(m) ? 'live' : m.state]),
+  ]);
   const draft = noteDrafts.get(active.id);
   if (controlsKey !== key) {
     const sameRoom = $('usageRows').dataset.room === active.id;
+    if ($('usageRows').dataset.run !== runKey()) {
+      usagePaused = false;
+      $('usageRows').dataset.run = runKey();
+    }
+    $('soloTokens').value = soloRuns.get(runKey()) || '';
+    if (!sameRoom) {
+      $('comparePanel').open = false;
+      $('leadAdvice').open = false;
+      teamReadings = [];
+    }
     if (!sameRoom) {
       readings.clear();
       usagePaused = false;
@@ -2175,6 +3361,7 @@ function drawControls() {
   }
   if (!draft?.text && !draft?.images?.length && draft?.id !== 'all' && agents.some((a) => a.id === member))
     $('noteTarget').value = member;
+  drawReceipt();
   noteReady();
 }
 // A legacy server cannot attach another PTY to a room. Prepare the replacement
@@ -2342,7 +3529,11 @@ function connectTerminal(current, id, screen, titleEl, recover) {
       .catch(() => toast(tr('Nie wysłano danych. Sprawdź połączenie z terminalem.')));
   }
   function input(data) {
-    if (!done && current === serial) enqueue('input', { data });
+    if (!done && current === serial) {
+      const mirror = mirrors.get(target.room + '/' + target.agent);
+      if (mirror) mirror.inputEpoch++;
+      enqueue('input', { data });
+    }
   }
   // Only the focused terminal receives keyboard input. Never echo device replies on replay.
   t.onData((data) => {
@@ -2393,15 +3584,19 @@ function connectTerminal(current, id, screen, titleEl, recover) {
       done = result.state === 'exited';
       if (!split) $('stop').disabled = done;
       t.options.disableStdin = done;
+      const state = displayStatus(
+        active.members.find((m) => m.id === id),
+        result.state,
+      );
       const title = [
         who(id),
         !split && (config.model || client?.model),
         !split && efforts[config.effort || client?.effort],
-        done ? tr('Koniec · kod ') + result.exitCode : status[result.state],
+        done ? tr('Koniec · kod ') + result.exitCode : hints[state] || status[state],
       ]
         .filter(Boolean)
         .join(' · ');
-      if (titleEl.textContent !== title) titleEl.replaceChildren(el('span', 'dot ' + result.state), title);
+      if (titleEl.textContent !== title) titleEl.replaceChildren(el('span', 'dot ' + state), title);
       if (done) active.members.find((m) => m.id === id).state = 'exited';
       delay = result.data ? 80 : 260;
     } catch (e) {
@@ -2523,6 +3718,7 @@ function routeTo(route) {
 async function start() {
   const route = location.hash;
   meta = await api('init');
+  $('version').textContent = meta.version ? 'v' + meta.version : '';
   notificationUI();
   choose(meta.projects.find((p) => p.id === saved.project) || meta.projects[0]);
   syncRooms();

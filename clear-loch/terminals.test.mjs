@@ -96,8 +96,82 @@ test('message input cannot answer approvals or inject extra terminal controls', 
   assert.deepEqual(writes, []);
   proc.emit(redraw + 'Ready');
   await until(() => session.summary().state === 'running');
-  assert.equal(session.message('one\ntwo'), true);
-  assert.deepEqual(writes, ['one two\r']);
+  const sent = session.message('one\ntwo');
+  assert.deepEqual(writes, ['one two']);
+  assert.throws(() => session.message('duplicate'), RangeError);
+  assert.equal(await sent, true);
+  assert.deepEqual(writes, ['one two', '\r']);
+});
+
+test('a permission request during the paste delay never receives Enter', async (t) => {
+  const terminal = fake(t);
+  const sent = terminal.session.message('Test the update');
+  await show(terminal, codexMenu('npm test'));
+  assert.equal(await sent, false);
+  assert.deepEqual(terminal.writes, ['Test the update']);
+  assert.equal(terminal.session.summary().state, 'waiting');
+});
+
+test('manual terminal input or a stopped process cancels the delayed Enter', async (t) => {
+  const { session, writes } = fake(t);
+  const sent = session.message('Hello');
+  session.write('!');
+  assert.equal(await sent, false);
+  assert.deepEqual(writes, ['Hello', '!']);
+  const next = session.message('Next');
+  session.stop();
+  assert.equal(await next, false);
+  assert.deepEqual(writes, ['Hello', '!', 'Next']);
+});
+
+const codexInput = (text = 'Ask Codex to do anything') =>
+  redraw + '› ' + text + '\r\n  GPT-6 high · project\r\n  ? for shortcuts\x1b[1;3H';
+const claudeInput = (text = '') =>
+  redraw +
+  '─────────────\r\n❯ ' +
+  text +
+  '\r\n─────────────\r\n▶▶ auto mode on (shift+tab to cycle)\x1b[2;3H';
+
+async function showInput({ session, proc }, data) {
+  const before = session.summary().activity.changedAt;
+  proc.emit(data);
+  await until(() => session.summary().activity.changedAt > before);
+}
+
+for (const [agent, screen] of [
+  ['Codex', codexInput],
+  ['Claude', claudeInput],
+]) {
+  test(agent + ' keeps an existing draft and requires a matching paste before Enter', async (t) => {
+    const terminal = fake(t);
+    const { session, proc, writes } = terminal;
+    await showInput(terminal, screen('Unsent draft'));
+    assert.throws(() => session.message('New task'), /szkic/);
+    assert.deepEqual(writes, []);
+    await showInput(terminal, '\x1b[?2004h' + screen());
+    const paste = '\x1b[200~New task\x1b[201~';
+    const sent = session.message('New task');
+    assert.deepEqual(writes, [paste]);
+    proc.emit(screen('New task'));
+    assert.equal(await sent, true);
+    assert.deepEqual(writes, [paste, '\r']);
+    await showInput(terminal, screen());
+    const changed = session.message('New task');
+    proc.emit(screen('New task with an edit'));
+    assert.equal(await changed, false);
+    assert.deepEqual(writes, [paste, '\r', paste]);
+  });
+}
+
+test('a recognized prompt must still be visible and show the pasted text', async (t) => {
+  const terminal = fake(t);
+  const { session, proc, writes } = terminal;
+  await showInput(terminal, codexInput());
+  assert.equal(await session.message('No echo'), false);
+  const sent = session.message('Lost prompt');
+  proc.emit(redraw + 'Other output');
+  assert.equal(await sent, false);
+  assert.deepEqual(writes, ['No echo', 'Lost prompt']);
 });
 
 test('scope is taken from each option offered by the CLI', async (t) => {

@@ -39,12 +39,27 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | During a session | Where to go |
 | --- | --- |
 | Follow the work | **Side by side** shows live terminals. **Chat** shows shared messages. **Preview** refreshes when an agent publishes an image. |
+| Find active work | Project counters show how many sessions report work. **Working now** lists those sessions and their active agents in the selected project. **Sessions** defaults to this project. Choose **All projects** to search across projects. |
+| Review a result | **View result** opens the agent’s latest preview or its terminal. **Accept** and **Request changes** prepare an editable message for that agent. Check the draft, then select **Send**. |
+| Check on quiet agents | After three minutes without new information, **Ask for an update** prepares a draft. Pick an agent if several are quiet. Change the interval in **Settings**, switch it off or snooze a reminder for ten minutes. |
 | Change direction | Choose an agent or **Everyone in LOCH** under **Message to**. Send with Ctrl+Enter. Answer pending prompts first. Slash commands go to one agent at a time. |
 | Share screenshots | Paste an image into the message field, drag it onto the panel or choose **Attach image**. Click a thumbnail to enlarge it or **×** to remove it. You can send images without text. |
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
 
 ### Compare the work
+
+**Message to** suggests a single recipient using the text, configured roles and agent availability. You choose the recipient. **Ask /btw** prepares a side question for [Codex](https://developers.openai.com/codex/cli/slash-commands/) or [Claude Code](https://code.claude.com/docs/en/interactive-mode#side-questions-with-btw). Check the answer in that terminal and return to the parent conversation before sending instructions. Side questions still use tokens.
+
+**Chat** shows the last 40 local messages per room in this tab, including delivery to each terminal. Terminal delivery does not confirm that an agent read the text. Command bodies, attachment paths and image data are omitted from this history. **Clear my messages** removes the tab's receipts. LOCH keeps them out of agent prompts. If a terminal already has a visible draft, use **View draft** to check it first.
+
+**Queue** appears when LOCH recognizes a busy agent with an empty input field. **Combine** adds further notes for the same recipient to one turn. You can cancel before dispatch. The room must be visible and the same agent must return to a clear, idle prompt. A pending approval or draft pauses delivery. A restart, page reload or 15-minute timeout cancels it. Commands are never queued. A failed submission stays available to inspect without automatic retries.
+
+**Task coordinator** applies to the next task. Within a running team, **Draft handoff** prepares a request for the agents to agree on a new lead. It preserves permissions and file ownership.
+
+**Usage → Solo vs team** compares cumulative readings for the current agent runs with your measured solo total. In a single-agent room, **Save solo reading** keeps a snapshot for the project until this page is reloaded. You can also enter a total yourself. Compare matching work and cache accounting. Partial counts show which totals are missing. No comparison starts a model run.
+
+Moving connections follow progress indicators from the CLI. The team diagram combines matching agent slots across the selected project. A session shows only its own agents. A terminal waiting for input, reporting a quota limit or showing a completed result has a still connection. A frozen progress indicator stops animating after 15 seconds. A CLI that works silently may look idle.
 
 Open **Preview** to compare the latest images agents have shared. Click a card to enlarge it. In this example, the sunset card has a lighter background behind the “Saved offline” badge.
 
@@ -74,7 +89,15 @@ ClearLOCH saves each image once in the room folder and sends its local path to t
 
 Rescan in **Settings** after installation. Detection checks programs and versions. Model access, account limits and billing depend on the provider. Each running CLI can consume your quota.
 
+## Follow a team in ClearMap
+
+Open [ClearMap](../clear-map/) on this computer with the same project folder. Click **Agents** to see active sessions and up to three recent sessions. Choose a session to open it here. The map receives only session IDs, timestamps, agent names and statuses. Conversations, approvals and terminal output stay in LOCH.
+
 ## Approvals and usage
+
+Open **Details** on the session status bar to see individual agents, drafts, blockers, feedback and permission requests. The bar stays in place as agents change state. **Approvals** counts requests for permission, a reply or a review in the selected project. Switch on **All projects** for the full queue. Usage limits and inactivity stay in the session. Feedback never grants a CLI permission.
+
+An agent can mark its own work complete in the terminal. **Done locally** identifies an explicit local result from the latest channel update. An open terminal, silence or a closed process alone cannot confirm completion. Wording and terminal layout can affect detection. For ordinary questions the composer offers to ask for a reply in LOCH chat. A later channel post is a timing signal, not a read receipt.
 
 - **Approvals** shows recognized permission requests. Check the agent, command and scope. Longer-lived choices require confirmation and are available only when the CLI offers them. For a shortened command or unfamiliar prompt, open the terminal. Handle system dialogs separately.
 - **Codex → Approvals** previews the [session permissions command](https://developers.openai.com/codex/cli/slash-commands/). You can ask Codex to review workspace requests automatically or send them to you. Automatic review can deny actions and use extra tokens. Check the result in the terminal. Compatible versions also offer automatic review under **Mode** for future sessions.

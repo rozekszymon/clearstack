@@ -1,7 +1,18 @@
 import pty from 'node-pty';
 import headless from '@xterm/headless';
 import { randomUUID } from 'node:crypto';
-import { readDecision, choiceStep, answerDecision, samePrompt, readUsage } from './public/flow.js';
+import { setTimeout as delay } from 'node:timers/promises';
+import {
+  readDecision,
+  choiceStep,
+  answerDecision,
+  samePrompt,
+  readUsage,
+  sampleActivity,
+  promptDraft,
+  matchesDraft,
+  queueState,
+} from './public/flow.js';
 
 const HISTORY_BYTES = 2 * 1024 * 1024;
 const MAX_CHUNKS = 8192;
@@ -32,10 +43,13 @@ export class TerminalSession {
   #decision = null;
   #answered = null;
   #answering = false;
+  #pendingMessage = null;
   #inputEpoch = 0;
   #applied = 0;
   #usage = null;
   #usageSeq = 0;
+  #sample = { activity: { changedAt: Date.now(), signal: null } };
+  #activitySeq = 0;
   #exitCode = null;
   #cols;
   #rows;
@@ -113,6 +127,13 @@ export class TerminalSession {
     this.#usage = readUsage(this.#screen) ?? this.#usage;
   }
 
+  #updateActivity(decision) {
+    // Resizing alone can truncate a line in xterm. Keep its original summary.
+    if (this.#activitySeq === this.#applied) return;
+    this.#activitySeq = this.#applied;
+    this.#sample = sampleActivity(this.#screen, this.#sample, decision);
+  }
+
   #schedule() {
     if (this.#check || this.#exitCode !== null) return;
     this.#check = setTimeout(() => {
@@ -120,6 +141,10 @@ export class TerminalSession {
       this.#updateUsage();
       if (this.#answering || this.#exitCode !== null) return;
       const next = readDecision(this.#screen);
+      // Even if a second tab resolves this prompt before the delay ends,
+      // the paste was interrupted and must not be submitted automatically.
+      if (next && this.#pendingMessage) this.#pendingMessage.interrupted = true;
+      this.#updateActivity(next);
       if (!next || !samePrompt(next, this.#answered)) this.#answered = null;
       if (
         this.#answered ||
@@ -140,6 +165,7 @@ export class TerminalSession {
       state: this.#exitCode !== null ? 'exited' : this.#reason ? 'waiting' : 'running',
       reason: this.#reason,
       decision: this.#decision,
+      activity: this.#decision || this.#exitCode !== null ? null : this.#sample.activity,
       usage: this.#usage,
       exitCode: this.#exitCode,
       cols: this.#cols,
@@ -201,7 +227,10 @@ export class TerminalSession {
       this.#schedule();
     }
   }
-  message(text) {
+  #canType() {
+    return this.#exitCode === null && !this.#stopping && !this.#answering && this.#applied === this.#seq;
+  }
+  message(text, queued = false) {
     if (
       typeof text !== 'string' ||
       !text.trim() ||
@@ -209,16 +238,46 @@ export class TerminalSession {
       /[\x00-\x09\x0b-\x1f\x7f-\x9f]/.test(text)
     )
       throw new RangeError('Sprawdź treść wiadomości.');
-    if (this.#exitCode !== null || this.#stopping || this.#answering || this.#applied !== this.#seq)
+    if (this.#pendingMessage || !this.#canType())
       throw new RangeError('Zmienił się stan agenta. Sprawdź terminal.');
     if (this.#decision || readDecision(this.#screen))
       throw new RangeError('Najpierw odpowiedz na pytanie agenta.');
+    const draft = promptDraft(this.#screen);
+    if (draft) throw new RangeError('W terminalu jest już szkic. Sprawdź go przed wysłaniem.');
+    if (
+      queued &&
+      queueState({ state: 'running', activity: sampleActivity(this.#screen).activity }) !== 'ready'
+    )
+      return false;
     const body = text.trim();
     const data =
       this.#screen.modes.bracketedPasteMode && !body.startsWith('/')
         ? '\x1b[200~' + body + '\x1b[201~'
         : body.replace(/\n+/g, ' ');
-    return this.write(data + '\r');
+    return this.#submitMessage(data, body, draft !== null);
+  }
+  async #submitMessage(data, body, knownPrompt) {
+    const epoch = this.#inputEpoch + 1;
+    this.#pendingMessage = { interrupted: false };
+    try {
+      if (!this.write(data)) return false;
+      // Codex and Claude can treat an Enter in the paste burst as another
+      // newline. Send it once, separately, only if the same draft is ready.
+      await delay(240);
+      if (
+        this.#pendingMessage.interrupted ||
+        this.#inputEpoch !== epoch ||
+        !this.#canType() ||
+        this.#decision ||
+        readDecision(this.#screen)
+      )
+        return false;
+      const current = promptDraft(this.#screen);
+      if ((knownPrompt || current !== null) && (!current || !matchesDraft(current, body))) return false;
+      return this.write('\r');
+    } finally {
+      this.#pendingMessage = null;
+    }
   }
   write(data) {
     if (typeof data !== 'string' || Buffer.byteLength(data) > MAX_INPUT_BYTES) {

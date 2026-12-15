@@ -614,6 +614,31 @@
     .aact button.skip { margin-left: 0; }
     .aact kbd, #ask .akeys { display: none; }
   }
+#lochBtn:not([hidden]) { display:flex; flex:none; align-items:center; justify-content:center; gap:7px; width:117px; color:#c9c3ff; font-variant-numeric:tabular-nums }
+#lochBtn::before,.lochAgent::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--signal,#88858e); flex:none }
+#lochBtn.on { background:#2b2543; border-color:#7664c7 }
+#lochPanel { position:fixed; z-index:90; inset:65px 16px auto auto; width:min(402px,calc(100vw - 24px)); max-height:calc(100dvh - 86px); overflow:auto; overscroll-behavior:contain; padding:17px; color:var(--text); background:#19191c; border:1px solid #414048; border-radius:16px; box-shadow:0 12px 50px #0009; scrollbar-gutter:stable; scrollbar-width:thin }
+#lochPanel[hidden]{display:none}
+#lochPanel .lochHead, #lochSummary,.lochAgent,.lochRoom a {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lochPanel h2 {font:600 19px/1.35 var(--sans); margin:0}
+#lochPanel small,#lochSync {font-size:12px;color:#b1adb9}
+#lochClose {padding:2px 10px;font-size:20px;line-height:1.35}
+#lochSummary {min-height:44px;margin:12px 0;gap:12px;justify-content:flex-start;border-block:1px solid #313138;font-size:13px;font-variant-numeric:tabular-nums}
+#lochSummary span:first-child {color:#81dcaf}
+#lochSummary span:nth-child(2) {color:#ffcb86}
+#lochRooms {display:grid;gap:10px}
+.lochRoom {background:#212124;border:1px solid #343438;border-radius:12px;padding:12px 14px}
+.lochRoom a {color:#c6bcff;text-decoration:none;font-size:14px;font-weight:600;min-height:28px;margin-bottom:6px}
+.lochRoom a:hover {color:#eeeaff;text-decoration:underline}
+.lochRoom a small {margin-left:auto;font-weight:400}
+.lochAgent {justify-content:flex-start;height:31px;font-size:14px}
+.lochAgent span {margin-left:auto;color:var(--signal,#bab7c0);font-size:13px}
+:is(#lochBtn,.lochAgent)[data-state=working] {--signal:#76dead}
+:is(#lochBtn,.lochAgent):is([data-state=review],[data-state=question],[data-state=waiting]) {--signal:#ffbf78}
+:is(#lochBtn,.lochAgent):is([data-state=local],[data-state=done]) {--signal:#b9afff}
+.lochAgent:is([data-state=blocked],[data-state=failed],[data-state=quota]) {--signal:#f59c95}
+#lochSync {margin-top:12px}
+@media(max-width:700px){header #lochBtn:not([hidden]) {order:-1!important;width:108px} #lochPanel{inset:56px 12px auto auto;max-height:calc(100dvh - 70px)}}
 </style>
 </head>
 <body>
@@ -624,6 +649,7 @@
   <div class="tabs" id="tabs"></div><span class="hbreak"></span>
   <input id="search" type="search" autocomplete="off">
   <button class="tool-btn" id="probBtn" type="button"></button><button class="tool-btn" id="actBtn" type="button" hidden></button>
+  <button class="tool-btn" id="lochBtn" type="button" aria-controls="lochPanel" aria-expanded="false" hidden></button>
   <button class="tool-btn" id="askBtn" type="button" hidden></button><button class="tool-btn" id="queueBtn" type="button"></button><button class="tool-btn" id="boardBtn" type="button"></button><button class="whochip" id="whoBtn" type="button" hidden></button><button class="tool-btn" id="phoneBtn" type="button" hidden></button>
   <span class="mvp" id="mvp"></span>
   <span class="spacer"></span>
@@ -634,6 +660,11 @@
   <select class="pill ghost" id="model" title="Model"></select>
   <span class="pill ghost" id="branch"></span>
 </header>
+<section id="lochPanel" aria-labelledby="lochTitle" hidden>
+  <div class="lochHead"><div><h2 id="lochTitle"></h2><small id="lochProject"></small></div>
+  <button id="lochClose" class="tool-btn" type="button">×</button></div>
+  <div id="lochSummary" role="status"></div><div id="lochRooms"></div><div id="lochSync"></div>
+</section>
 <main>
   <section id="map"><svg id="graph" role="img" aria-label="Map"></svg><div id="cards" tabindex="-1"></div><div id="banner"></div><div id="maperror"></div><div id="legend"></div><div id="problems"></div><div id="activity"></div>
     <div id="zoombar"><button type="button" id="zIn">+</button><button type="button" id="zOut">−</button><button type="button" id="zAll">⤢</button><button type="button" id="z3d">3D</button></div>
@@ -2882,6 +2913,96 @@ addEventListener('keydown', (e) => {
   if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); $('search').focus(); $('search').select(); }
 });
 
+// A local, read-only view. Keep the graph, selected card and scroll position intact.
+function initLoch(s) {
+  if (!s.loch || STATIC) return;
+  const btn = $('lochBtn'), box = $('lochPanel'), rows = $('lochRooms'), summary = $('lochSummary');
+  const pl = document.documentElement.lang.split('-')[0].toLowerCase() === 'pl';
+  const label = (a,b) => pl ? a : b;
+  const states = {
+    working:label('Pracuje','Working'), waiting:label('Potrzebna zgoda','Approval needed'),
+    review:label('Czeka na ocenę','Review needed'), question:label('Czeka na odpowiedź','Reply needed'),
+    done:label('Praca zakończona','Work complete'), local:label('Gotowe lokalnie','Done locally'),
+    blocked:label('Blokada','Blocked'), quota:label('Wyczerpany limit','Out of quota'),
+    draft:label('Niewysłany szkic','Unsent draft'), quiet:label('Brak sygnału pracy','No recent activity'),
+    running:label('Otwarty terminal','Terminal open'), failed:label('Błąd startu','Launch failed'),
+    exited:label('Terminal zamknięty','Terminal closed'), archived:label('Archiwum','Archived'),
+    external:label('Starsza sesja','Older session'), offline:label('Brak połączenia','Offline'),
+  };
+  const names = {codex:'Codex', claude:'Claude', gemini:'Gemini', copilot:'Copilot'};
+  const title = label('Agenci','Agents'), time = new Intl.DateTimeFormat(pl ? 'pl-PL':'en-GB',{hour:'2-digit',minute:'2-digit'});
+  btn.hidden = false; btn.textContent = title;
+  $('lochTitle').textContent = title + ' · LOCH';
+  $('lochProject').textContent = s.title || s.repo;
+  $('lochClose').setAttribute('aria-label', label('Zamknij','Close'));
+  let latest = '', timer, inFlight = false;
+  function draw(data) {
+    const rooms = data.rooms || [], all = rooms.flatMap(r => r.members.map(m => m.status));
+    const active = all.filter(t => t === 'working').length;
+    const action = all.filter(t => ['waiting','review','question'].includes(t)).length;
+    const complete = all.filter(t => ['done','local'].includes(t)).length;
+    const state = !data.available ? label('LOCH jest teraz niedostępny.','LOCH is unavailable.')
+      : !data.matched ? label('Brak tej kopii projektu w LOCH.','Project folder not found in LOCH.')
+      : !rooms.length ? label('Brak sesji w tym projekcie.','No sessions for this project.') : '';
+    $('lochSync').textContent = label('Sprawdzono o ','Checked at ') + time.format(Date.now()) +
+      ' · ' + label('Tylko podgląd','Read only');
+    const fingerprint = JSON.stringify(data);
+    if (fingerprint === latest) return;
+    latest = fingerprint;
+    btn.dataset.state = action ? 'waiting' : active ? 'working' : complete ? 'done' : '';
+    btn.textContent = title + (action ? ' · ' + action + ' !' : active ? ' · ' + active : '');
+    const counts = [label('Pracują','Working') + ' ' + active, label('Do Ciebie','For you') + ' ' + action, label('Gotowe','Done') + ' ' + complete];
+    btn.title = state || counts.join(' · ');
+    btn.setAttribute('aria-label',title + ' · ' + btn.title);
+    summary.replaceChildren(...(state ? [el('small','',state)] : counts.map(c => el('span','',c))));
+    // Keep sessions in their slots when the most recently active agent changes.
+    const keep = new Set(rooms.map(r=>r.id));
+    for (const card of [...rows.children]) if (!keep.has(card.dataset.room)) card.remove();
+    for (const r of rooms) {
+      let card = [...rows.children].find(n => n.dataset.room === r.id);
+      if (!card) {
+        card = el('div','lochRoom'); card.dataset.room = r.id;
+        const link = el('a','',label('Sesja ','Session ') + r.id);
+        link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.append(el('small'),el('span','','↗'));
+        card.append(link,el('div')); rows.append(card);
+      }
+      const link = card.firstElementChild;
+      link.href = 'http://127.0.0.1:' + data.port + '/#session/' + r.id;
+      link.querySelector('small').textContent = r.updated ? new Date(r.updated).toLocaleString(pl?'pl-PL':'en-GB',
+        {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+      card.lastElementChild.replaceChildren(...r.members.map(m=>{
+        const name = m.id.replace(/^(codex|claude|gemini|copilot)(\d?)$/, (_,base,n) => names[base] + (n?' '+n:''));
+        const item = el('div','lochAgent',name); item.dataset.state = m.status;
+        item.append(el('span','',states[m.status] || states.offline)); return item;
+      }));
+    }
+  }
+  async function check() {
+    clearTimeout(timer);
+    if (inFlight || document.hidden) return;
+    inFlight = true;
+    try {
+      const reply = await api('/api/loch-status');
+      if (!reply.ok) throw Error();
+      draw(await reply.json());
+    } catch { draw({available:false}); }
+    finally { inFlight = false; timer = setTimeout(check, box.hidden ? 15000 : 5000); }
+  }
+  function toggle(open) {
+    box.hidden = !open; btn.classList.toggle('on',open); btn.setAttribute('aria-expanded',String(open));
+    if (open) { check(); $('lochClose').focus({preventScroll:true}); }
+  }
+  btn.onclick = () => toggle(box.hidden);
+  $('lochClose').onclick = () => { toggle(false); btn.focus({preventScroll:true}); };
+  document.addEventListener('keydown',e => {
+    if (e.key==='Escape' && !box.hidden) { e.stopImmediatePropagation(); $('lochClose').click(); }
+  },true);
+  document.addEventListener('visibilitychange',check);
+  window.addEventListener('hashchange',()=>{ if (location.hash==='#agents') toggle(true); });
+  if (location.hash==='#agents') toggle(true); else check();
+}
+
 // --- Activity: commits and Claude Code sessions on the map (GET /api/activity) -----------------------------------
 // On: cards with work on them light up (green while a session edits them now), the rest go quiet; the panel lists the
 // sessions and commits, and picking one shows only its cards. Polled every 20 s while on.
@@ -3219,6 +3340,7 @@ async function start() {
   }
   serverUi = s.ui;
   setupUi(serverUi);
+  initLoch(s);
   // The card grid doesn't need history. A slow git log mustn't hold up the map.
   poll();
   const historyReady = api('/api/commits').then(r => r.json()).catch(() => []);
