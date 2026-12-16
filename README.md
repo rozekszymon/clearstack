@@ -19,6 +19,16 @@ In this demo, Codex caches saved routes, Claude tests reconnects and Gemini spot
 
 [Compare previews](clear-loch/docs/previews.png) · [See the three terminals](clear-loch/docs/terminals.png) · [Review a request](clear-loch/docs/approval.png) · [Mobile layout](clear-loch/docs/phone.png)
 
+## ClearMotion
+
+![ClearMotion compares the original Reach animation with a 30-degree elbow rotation at the same point in the clip](clear-motion/docs/reach-variant.gif)
+
+Open a rigged GLB in the browser to try a change to one joint before exporting the whole animation. In the included desk-arm demo, pause the **Reach** clip halfway through, select **Elbow** and add 30° of rotation. Switch between **Original** and **Variant** to see how far the wrist moves at that same point in the clip.
+
+**Download GLB** saves the model with the edited clip. **Save recipe** keeps the joint, angle, timing and tempo in a JSON file you can reapply to the original model. The ClearMotion skill lets a coding agent prepare the same recipe from a motion request.
+
+[Run the studio](clear-motion/#run-locally) · [Convert FBX with Blender](clear-motion/#fbx-and-unity) · [Use the ClearMotion skill](.agents/skills/clear-motion/SKILL.md)
+
 ## ClearMap
 
 ![ClearMap tour showing graph links, 3D navigation, card votes and mobile swipe review](clear-map/docs/cards-swipe.gif)

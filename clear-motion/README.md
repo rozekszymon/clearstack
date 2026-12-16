@@ -2,6 +2,8 @@
 
 Review a skeletal animation on your own rig, add a timed joint rotation and export the edited clip with the model. The Original and Variant buttons keep the playhead at the same percentage of the movement, even when the variant runs faster. The studio runs on localhost and opens model files in your browser.
 
+![ClearMotion compares the original Reach animation with a 30-degree elbow rotation at the same point in the clip](docs/reach-variant.gif)
+
 ## Run locally
 
 From the ClearStack checkout, with Node.js 20+ and a browser with WebGL 2:
