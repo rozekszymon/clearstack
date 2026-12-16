@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- [ClearMotion](clear-motion/) adds a local animation studio, portable motion recipes, a Blender FBX converter and a [rig-editing skill](.agents/skills/clear-motion/SKILL.md).
 - ClearLOCH 0.2.0 tracks work, feedback, completion and pending approvals by project. The local **Agents** panel in [ClearMap](clear-map/) links to matching sessions without exposing chat or terminal output.
 - [ClearLOCH](clear-loch/) brings multiple coding agents into one local dashboard. It supports shared screenshots and chat, interactive terminals, approval prompts, context estimates and session handoffs in English and Polish.
 

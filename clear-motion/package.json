@@ -1,0 +1,11 @@
+{
+  "name": "clear-motion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Review and edit skeletal animation on local GLB models",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "test": "node --test motion.test.mjs" },
+  "dependencies": { "three": "0.187.0" }
+}

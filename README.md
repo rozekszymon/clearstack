@@ -2,12 +2,13 @@
 
 # ClearStack
 
-Three tools for working with code, AI agents and Azure from your own machine.
+Local tools for working with code, AI agents, Azure resources and 3D animation.
 
 | Tool | What you can do | Get started |
 | --- | --- | --- |
 | [ClearLOCH](clear-loch/) | Run Codex, Claude Code, Gemini and Copilot side by side. Share screenshots, review requests and track each agent’s context. | [Run locally](clear-loch/#run-locally) |
 | [ClearMap](clear-map/) | Explore a Git repository in 2D or 3D, vote on cards and review changes on your phone. | [Run locally](clear-map/#quick-start) |
+| [ClearMotion](clear-motion/) | Compare motion variants on your own rig, edit joint rotations and export an animated model. | [Run locally](clear-motion/#run-locally) |
 | [ClearExplorer](clear-explorer/) | Browse Azure Storage, Cosmos DB, Service Bus and App Service with your Entra ID and Azure roles. | [Install](clear-explorer/#run-it) |
 
 ## ClearLOCH
