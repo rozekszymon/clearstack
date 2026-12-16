@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import headless from '@xterm/headless';
-import { agentHint, sampleActivity, queueState, matchesDraft } from './public/flow.js';
+import { agentHint, sampleActivity, queueState, matchesDraft, noteRoute } from './public/flow.js';
 
 function screen(t) {
   const term = new headless.Terminal({ cols: 54, rows: 18, allowProposedApi: true });
@@ -51,6 +51,27 @@ test('work follows the agent displaying progress and ends on handoff, completion
   assert.equal(await kind('• Do oceny: Poprawiony formularz.'), 'review');
   assert.equal(await kind('⚠ Individual quota reached.'), 'quota');
   assert.equal(await kind('• Tests passed.'), undefined);
+});
+test('Codex stays busy through both spinner frames and tips', async (t) => {
+  const show = screen(t);
+  for (const bullet of ['•', '◦']) {
+    const m = await show(bullet + ' Working (25m 10s • esc to interrupt)\r\n  └ Tip: Press ctrl+g.\r\n› ', 1000);
+    assert.equal(queueState(m), 'working');
+    assert.equal(agentHint(m, 3, 1100).kind, 'working');
+    const task = await show(bullet + ' Running checks (2m • esc to interrupt)\r\n› ', 1200);
+    assert.equal(task.activity.signal.detail, 'Running checks');
+  }
+});
+test('team notes go to available Codex independently of Claude drafts and approvals', () => {
+  const codex = { id: 'codex', state: 'running', activity: { emptyPrompt: true, signal: { kind: 'working' } } };
+  const claude = { id: 'claude', state: 'running', activity: { hasDraft: true } };
+  const waiting = { ...codex, state: 'waiting' };
+  assert.deepEqual([codex, claude, waiting].map(m => noteRoute(m, 'Status?')), ['send', 'queue', 'queue']);
+  assert.equal(noteRoute({ ...codex, id: 'claude' }, 'Hello'), 'queue');
+  assert.equal(noteRoute({ ...codex, activity: { signal: { kind: 'working' } } }, 'Hello'), 'queue');
+  assert.equal(noteRoute(codex, 'Hello', true), 'queue');
+  assert.equal(noteRoute(codex, '/status', true), 'blocked');
+  for (const m of [claude, waiting]) assert.equal(noteRoute(m, '  /status'), 'blocked');
 });
 test('only a new progress signal refreshes motion, ordinary cursor repaints expire', async (t) => {
   const show = screen(t);

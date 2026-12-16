@@ -33,6 +33,8 @@ function fixture(t) {
 test('standalone room handles separate CLI processes, literal messages and clean project', (t) => {
   const ctx = fixture(t);
   const info = channelInfo(ctx);
+  assert.match(info, /60 sekund/);
+  assert.match(channelInfo({ ...ctx, lang: 'en' }), /60 seconds/);
   assert.ok(info.includes(cli) && info.includes(process.execPath) && !info.includes('vfx_talk'));
   assert.deepEqual(readMessages(ctx), []);
   assert.equal(ctx.run('codex', 'read'), '');

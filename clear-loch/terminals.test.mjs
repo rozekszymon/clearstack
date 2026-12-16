@@ -163,6 +163,31 @@ for (const [agent, screen] of [
   });
 }
 
+test('slow partial echo and a cursor query do not lose or duplicate a Codex note', async (t) => {
+  const terminal = fake(t);
+  const { session, proc, writes } = terminal;
+  await showInput(terminal, codexInput());
+  const sent = session.message('Postęp prac?');
+  proc.emit(codexInput('Postęp') + '\x1b[6n');
+  await sleep(350);
+  assert.equal(writes.includes('\r'), false);
+  proc.emit(codexInput('Postęp prac?'));
+  assert.equal(await sent, true);
+  assert.deepEqual(writes.filter(w => !w.startsWith('\x1b')), ['Postęp prac?', '\r']);
+});
+
+test('approval during slow echo cancels submission even if the draft reappears', async (t) => {
+  const terminal = fake(t);
+  const { session, proc, writes } = terminal;
+  await showInput(terminal, codexInput());
+  const sent = session.message('Check');
+  await sleep(320);
+  await show(terminal, codexMenu('npm test'));
+  proc.emit(codexInput('Check'));
+  assert.equal(await sent, false);
+  assert.deepEqual(writes, ['Check']);
+});
+
 test('a recognized prompt must still be visible and show the pasted text', async (t) => {
   const terminal = fake(t);
   const { session, proc, writes } = terminal;

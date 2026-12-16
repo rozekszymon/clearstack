@@ -1,7 +1,6 @@
 import pty from 'node-pty';
 import headless from '@xterm/headless';
 import { randomUUID } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
 import {
   readDecision,
   choiceStep,
@@ -10,7 +9,7 @@ import {
   readUsage,
   sampleActivity,
   promptDraft,
-  matchesDraft,
+  awaitEcho,
   queueState,
 } from './public/flow.js';
 
@@ -80,7 +79,9 @@ export class TerminalSession {
     // Let background CLIs query the cursor or terminal type while no view is focused.
     // Only device responses are accepted here. No keys, text or clipboard escapes.
     this.#screen.onData((reply) => {
-      if (/^\x1b\[(?:[0-9]{1,4};[0-9]{1,4}R|[?>][0-9;]{1,50}c|0n)$/.test(reply)) this.write(reply);
+      if (this.#exitCode === null && !this.#stopping &&
+          /^\x1b\[(?:[0-9]{1,4};[0-9]{1,4}R|[?>][0-9;]{1,50}c|0n)$/.test(reply))
+        this.#process.write(reply); // Device replies are not edits to the prompt.
     });
     this.#process.onData((data) => this.#record(data));
     this.#process.onExit(({ exitCode }) => {
@@ -263,18 +264,13 @@ export class TerminalSession {
       if (!this.write(data)) return false;
       // Codex and Claude can treat an Enter in the paste burst as another
       // newline. Send it once, separately, only if the same draft is ready.
-      await delay(240);
-      if (
-        this.#pendingMessage.interrupted ||
-        this.#inputEpoch !== epoch ||
-        !this.#canType() ||
-        this.#decision ||
-        readDecision(this.#screen)
-      )
-        return false;
-      const current = promptDraft(this.#screen);
-      if ((knownPrompt || current !== null) && (!current || !matchesDraft(current, body))) return false;
-      return this.write('\r');
+      return await awaitEcho(body, knownPrompt, () => {
+        if (this.#pendingMessage.interrupted || this.#inputEpoch !== epoch ||
+            this.#exitCode !== null || this.#stopping || this.#answering ||
+            this.#decision || readDecision(this.#screen)) return null;
+        if (this.#applied !== this.#seq) return { redrawing: true };
+        return { draft: promptDraft(this.#screen) };
+      }, () => this.#canType() && this.#inputEpoch === epoch && this.write('\r'));
     } finally {
       this.#pendingMessage = null;
     }

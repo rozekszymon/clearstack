@@ -308,9 +308,6 @@ h2,
   background: #2b273d;
   color: #e7e2ff;
 }
-#recent .eyebrow:not(:first-child) {
-  margin-top: 16px;
-}
 .sessionLabel {
   display: grid;
   min-width: 0;
@@ -2196,6 +2193,8 @@ main:has(#room:not([hidden])) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
 }
 .sessionSide {
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
   min-width: 0;
   position: sticky;
   top: 14px;
@@ -2591,6 +2590,9 @@ main:has(#room:not([hidden])) {
 #noteHint {
   margin-left: auto;
   font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 #noteText {
   resize: vertical;
@@ -2614,6 +2616,7 @@ main:has(#room:not([hidden])) {
 }
 #noteSend {
   min-height: 45px;
+  width: 90px;
   gap: 7px;
 }
 #liveCommand {
@@ -2869,6 +2872,39 @@ main:has(#room:not([hidden])) {
 }
 .big #console {
   height: calc(100dvh - 230px);
+}
+#chatProgress {
+  margin-bottom: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.chatStep {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8px 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  text-align: left;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.chatStep:hover {
+  color: var(--lilac);
+}
+@media (max-width: 860px), (min-width: 1101px) and (max-width: 1250px) {
+  .chatStep {
+    grid-template-columns: 8px auto minmax(0, 1fr);
+    height: 52px;
+    gap: 0 8px;
+  }
+  .chatStep .muted {
+    grid-column: 2/-1;
+    font-size: 11px;
+  }
 }
 #feed {
   overflow-anchor: none;

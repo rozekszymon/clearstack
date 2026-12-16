@@ -263,11 +263,11 @@ export function readUsage(terminal) {
 const CLI_FOOTER =
   /^(?:[>❯›]\s*(?:$|ask codex\b|type your message\b|(?:auto|ask|edit|plan) mode\b)|[⏵▶]+\s*.+shift\+tab|(?:\?|shift\+\?) for shortcuts|esc to cancel\s+.*gemini|(?:gpt-|gemini-)\S+ .*·|\d+% context (?:left|remaining))/iu;
 const WORKING =
-  /^(?:[•●⠁-⣿]\s*)?(?:working|thinking|running|generating|reasoning|processing|analysing|analyzing|pracuję|myślę)(?:…|\.{3}|\s*\(\d+.*(?:esc to (?:interrupt|cancel)|timeout))/iu;
+  /^(?:[•◦●⠁-⣿]\s*)?(?:working|thinking|running|generating|reasoning|processing|analysing|analyzing|pracuję|myślę)(?:…|\.{3}|\s*\(\d+.*(?:esc to (?:interrupt|cancel)|timeout))/iu;
 // Codex also renders a changing task title, followed by tips and the editor.
 // Only the bullet + elapsed time + interrupt hint is a heartbeat.
 const TASK_STEP =
-  /^[•●⠁-⣿]\s*([^()]{2,130}?)\s*\((?:\d+[hms]\s*){1,3}[•·]\s*esc to (?:interrupt|cancel)\)$/iu;
+  /^[•◦●⠁-⣿]\s*([^()]{2,130}?)\s*\((?:\d+[hms]\s*){1,3}[•·]\s*esc to (?:interrupt|cancel)\)$/iu;
 const SPINNER =
   /^[✶✻✢✳✽✷✴✹✺✸✦✧✼✵✱*⠁-⣿]\s*[^()]{1,90}(?:…|\.{3})\s*\(\d+.*(?:tokens|esc to interrupt|[smh]\))/iu;
 const QUOTA =
@@ -425,11 +425,27 @@ export function promptDraft(term) {
   }
   return null;
 }
+const compact = (s) => s.normalize('NFC').replace(/\s+/gu, '');
 export function matchesDraft(draft, text) {
   if (typeof draft !== 'string' || !draft.trim() || typeof text !== 'string') return false;
   // Soft wraps in narrow TUIs may split paths. Ignore only layout whitespace.
-  const clean = (s) => s.normalize('NFC').replace(/\s+/gu, '');
-  return clean(draft) === clean(text);
+  return compact(draft) === compact(text);
+}
+
+// Only wait for a slow or partial echo. Never re-paste, or submit a different
+// draft. The caller rechecks the input epoch and any decisions at every read.
+export async function awaitEcho(text, knownPrompt, inspect, submit) {
+  const deadline = Date.now() + 1800;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, attempt ? 80 : 240));
+    const snapshot = await inspect();
+    if (!snapshot || Date.now() > deadline) return false;
+    if (snapshot.redrawing) continue;
+    const { draft } = snapshot;
+    if ((!knownPrompt && draft === null) || matchesDraft(draft, text)) return submit();
+    if (draft === null || !compact(text).startsWith(compact(draft))) return false;
+  }
+  return false;
 }
 
 // The server and a dashboard attached to an older server observe the same
@@ -464,6 +480,19 @@ export function queueState(m, generation) {
   const kind = m.activity?.signal?.kind;
   if (kind && !['review', 'done', 'quiet'].includes(kind)) return kind;
   return m.activity?.emptyPrompt ? 'ready' : 'unknown';
+}
+// Decide per recipient. Only ordinary messages can wait for an empty editor.
+export function noteRoute(member, text, queued = false) {
+  const reason = queueState(member, member.generation);
+  if (reason === 'ended') return 'blocked';
+  const occupied = reason === 'approval' || reason === 'draft';
+  if (text.trimStart().startsWith('/')) return occupied || queued ? 'blocked' : 'send';
+  if (queued || occupied) return 'queue';
+  // Codex accepts steering input during a turn. Require a live, empty editor
+  // before relying on that capability. Never flush an older queue this way.
+  if (reason === 'working' && !(/^codex[2-8]?$/.test(member.id) && member.activity.emptyPrompt))
+    return 'queue';
+  return 'send';
 }
 export function agentHint(member, minutes, now = Date.now()) {
   if (member.state !== 'running' || member.decision || !member.activity) return null;

@@ -3,6 +3,11 @@
   'use strict';
   const lang = localStorage.lang === 'en' ? 'en' : 'pl';
   const en = {
+    'Zmiana w terminalu': 'Terminal change',
+    'Teraz': 'Now',
+    'Do kolejki': 'Queue',
+    'Dołącz do kolejki': 'Combine in queue',
+    'Brak potwierdzenia. Sprawdź terminal przed ponowieniem.': 'Unconfirmed. Check the terminal before retrying.',
     'Gotowe lokalnie': 'Done locally',
     Szczegóły: 'Details',
     'Poproś o odpowiedź w rozmowie LOCH': 'Request a reply in LOCH chat',
@@ -41,10 +46,6 @@
     'Sprawdzam pole wpisywania…': 'Checking the input field…',
     'Wysyłka w otwartym pokoju przez 15 min. Odświeżenie anuluje kolejkę.':
       'Keep this room visible. The queue expires in 15 min and clears on reload.',
-    Dołącz: 'Combine',
-    Kolejkuj: 'Queue',
-    'Połącz uwagi w jedną wiadomość': 'Combine notes into one message',
-    'Wyślę po zakończeniu pracy': 'Send when idle',
     'W terminalu jest już szkic. Sprawdź go przed wysłaniem.':
       'There is a draft in the terminal. Check it before sending.',
     'Niewysłany tekst w terminalu': 'Unsent text in the terminal',
@@ -66,7 +67,6 @@
       'See the answer in the terminal, then return to the main conversation. Side questions still use tokens.',
     'Blokada lub limit': 'Blocked or out of quota',
     'Kopie wiadomości': 'Message copies',
-    'Agent pracuje. Wiadomość może trafić do kolejki.': 'This agent is busy. The message may be queued.',
     'Zmiana koordynacji': 'Suggested lead',
     'Na starcie': 'Initial lead',
     'Przygotujesz szkic do uzgodnienia z zespołem.': 'Draft a handoff for your team to confirm.',
@@ -101,7 +101,6 @@
     'tok. mniej': 'fewer tokens',
     'tok. więcej': 'more tokens',
     'W pracy': 'Working',
-    'Pracują teraz': 'Working now',
     'Brak aktywności': 'No activity',
     'W pracy w tym projekcie': 'Working in this project',
     'Otwarte w tym projekcie': 'Open in this project',

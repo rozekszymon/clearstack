@@ -38,11 +38,11 @@ The agents share the working directory. **Coordinated** gives the first agent th
 
 | During a session | Where to go |
 | --- | --- |
-| Follow the work | **Side by side** shows live terminals. **Chat** shows shared messages. **Preview** refreshes when an agent publishes an image. |
-| Find active work | Project counters show how many sessions report work. **Working now** lists those sessions and their active agents in the selected project. **Sessions** defaults to this project. Choose **All projects** to search across projects. |
+| Follow the work | **Side by side** shows live terminals. **Chat** shows each agent’s current step when available, time since a terminal change and time since their latest post. New tasks ask agents for a plan and updates about once a minute when there is news. **Preview** refreshes when an agent publishes an image. |
+| Find active work | Project counters show how many sessions report work. **Recent sessions** keeps sessions in creation order as agents change state. **Sessions** defaults to this project. Choose **All projects** to search across projects. |
 | Review a result | **View result** opens the agent’s latest preview or its terminal. **Accept** and **Request changes** prepare an editable message for that agent. Check the draft, then select **Send**. |
 | Check on quiet agents | After three minutes without new information, **Ask for an update** prepares a draft. Pick an agent if several are quiet. Change the interval in **Settings**, switch it off or snooze a reminder for ten minutes. |
-| Change direction | Choose an agent or **Everyone in LOCH** under **Message to**. Send with Ctrl+Enter. Answer pending prompts first. Slash commands go to one agent at a time. |
+| Change direction | Choose an agent or **Everyone in LOCH** under **Message to**. Send with Ctrl+Enter. LOCH shows which copies will wait. Slash commands go to one agent at a time and require resolving any pending approval or draft first. |
 | Share screenshots | Paste an image into the message field, drag it onto the panel or choose **Attach image**. Click a thumbnail to enlarge it or **×** to remove it. You can send images without text. |
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
@@ -53,7 +53,7 @@ The agents share the working directory. **Coordinated** gives the first agent th
 
 **Chat** shows the last 40 local messages per room in this tab, including delivery to each terminal. Terminal delivery does not confirm that an agent read the text. Command bodies, attachment paths and image data are omitted from this history. **Clear my messages** removes the tab's receipts. LOCH keeps them out of agent prompts. If a terminal already has a visible draft, use **View draft** to check it first.
 
-**Queue** appears when LOCH recognizes a busy agent with an empty input field. **Combine** adds further notes for the same recipient to one turn. You can cancel before dispatch. The room must be visible and the same agent must return to a clear, idle prompt. A pending approval or draft pauses delivery. A restart, page reload or 15-minute timeout cancels it. Commands are never queued. A failed submission stays available to inspect without automatic retries.
+**Send** handles each recipient separately. A working Codex with an empty editor can receive guidance immediately. Other busy agents and terminals with a draft or approval get a queued copy. Additional notes for that recipient join the same queue. You can cancel before dispatch. The room must be visible and the same agent must return to a clear, idle prompt. A restart, page reload or 15-minute timeout cancels the queue. Commands are never queued. If delivery is **Unconfirmed**, check the terminal before retrying. LOCH never retries a paste automatically.
 
 **Task coordinator** applies to the next task. Within a running team, **Draft handoff** prepares a request for the agents to agree on a new lead. It preserves permissions and file ownership.
 

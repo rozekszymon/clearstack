@@ -11,8 +11,9 @@ import {
   compareUsage,
   recommendLead,
   promptDraft,
-  matchesDraft,
+  awaitEcho,
   queueState,
+  noteRoute,
 } from './flow.js';
 const { t: tr, lang } = window.I18N,
   english = lang === 'en';
@@ -194,7 +195,11 @@ async function api(name, data = {}) {
     body: JSON.stringify(data),
   });
   const reply = await result.json();
-  if (!result.ok) throw Error(tr(reply.error || tr('Sprawdź połączenie z LOCH.')));
+  if (!result.ok) {
+    const error = Error(tr(reply.error || tr('Sprawdź połączenie z LOCH.')));
+    error.rejected = result.status === 400;
+    throw error;
+  }
   return reply;
 }
 function go(next) {
@@ -301,7 +306,10 @@ function drawProjectPreview() {
 function drawProjectSessions() {
   const local = rooms.filter(inProject);
   const live = local.filter((r) => workers(r).length);
-  const other = local.filter((r) => !workers(r).length).slice(0, 5);
+  // A spinner redraw or a new message must not move links under the pointer.
+  const recent = local
+    .sort((a, b) => b.created - a.created)
+    .filter((r, i) => i < 5 || r.members.some(running));
   const current = page === 'room' ? active?.id : null;
   const counts = new Map();
   for (const r of rooms) if (workers(r).length) counts.set(r.project, (counts.get(r.project) || 0) + 1);
@@ -311,14 +319,15 @@ function drawProjectSessions() {
     local.length,
     [...counts],
     $('badge').classList.contains('pending'),
-    [...live, ...other].map((r) => [r.id, r.title, state(r), workers(r).map((m) => m.id)]),
+    recent.map((r) => [r.id, r.title, state(r), workers(r).map((m) => m.id)]),
   ]);
   if (signature === projectSignature) return;
   projectSignature = signature;
   for (const b of $('projects').children) {
     const n = counts.get(b.dataset.project) || 0;
     const counter = b.querySelector('.projectCount');
-    counter.hidden = !n;
+    counter.hidden = false;
+    counter.style.visibility = n ? 'visible' : 'hidden';
     counter.replaceChildren(icon('activity'), String(n));
     const label = tr('Aktywne sesje') + ' · ' + n;
     counter.title = label;
@@ -332,31 +341,28 @@ function drawProjectSessions() {
       ? tr('W pracy') + ' · ' + live.length
       : tr('Brak aktywności');
   const jump = $('projectLive');
-  jump.hidden = !live.length;
-  if (live.length)
-    jump.replaceChildren(icon('activity'), tr('Aktywne sesje') + ' · ' + live.length, icon('arrow-right'));
+  jump.hidden = !local.length;
+  jump.disabled = !live.length;
+  jump.replaceChildren(icon('activity'), tr('Aktywne sesje') + ' · ' + live.length, icon('arrow-right'));
   $('recentBox').hidden = !local.length;
   const rows = document.createDocumentFragment();
-  function group(label, list, working) {
-    if (!list.length) return;
-    rows.append(el('div', 'eyebrow', label));
-    for (const r of list) {
+  if (recent.length) {
+    rows.append(el('div', 'eyebrow', tr('Ostatnie sesje')));
+    for (const r of recent) {
       const names = workers(r)
         .map((m) => who(m.id))
         .join(' · ');
-      const kind = working ? 'working' : state(r);
+      const kind = names ? 'working' : state(r);
       const note = names || hints[kind] || status[kind];
       const b = button('nav sessionLink', () => openRoom(r.id), r.title + ' · ' + note);
       if (r.id === current) b.setAttribute('aria-current', 'page');
       const body = el('span', 'sessionLabel');
       body.append(el('span', 'truncate', r.title));
-      if (working || r.members.some(running)) body.append(el('span', 'sessionAgents', note));
+      body.append(el('span', 'sessionAgents truncate', note));
       b.append(el('span', 'dot ' + kind), body);
       rows.append(b);
     }
   }
-  group(tr('Pracują teraz'), live, true);
-  group(tr('Ostatnie sesje'), other, false);
   $('recent').replaceChildren(rows);
   drawProjectPreview();
 }
@@ -1196,24 +1202,12 @@ function legacyMirror(target) {
       // the echo, then recheck the prompt. Never try a second Enter.
       const paste = await api('input', { ...target, data });
       if (!paste.ok) return paste;
-      const started = Date.now();
-      await new Promise((resolve) => setTimeout(resolve, 240));
-      const refreshed = await read();
-      if (
-        refreshed ||
-        disposed ||
-        !live ||
-        !term ||
-        readDecision(term) ||
-        epoch !== mirror.inputEpoch ||
-        Date.now() - started > 3000 ||
-        active?.id !== target.room ||
-        page !== 'room'
-      )
-        return { ok: false };
-      const echo = promptDraft(term);
-      if ((before !== null || echo !== null) && !matchesDraft(echo, text)) return { ok: false };
-      return api('input', { ...target, data: '\r' });
+      const ok = await awaitEcho(text, before !== null, async () => {
+        if (await read() || disposed || !live || !term || readDecision(term) ||
+            epoch !== mirror.inputEpoch || active?.id !== target.room || page !== 'room') return null;
+        return { draft: promptDraft(term) };
+      }, async () => (await api('input', { ...target, data: '\r' })).ok);
+      return { ok };
     },
     inputEpoch: 0,
     async send(d, index) {
@@ -1845,6 +1839,7 @@ function attentionRow(m, signal, group) {
 }
 function updateAttention(force = false) {
   drawPulse();
+  drawChatProgress();
   const drafts = active.members.filter((m) => m.state === 'running' && m.activity?.hasDraft && !sendingNote);
   const strip = $('terminalDrafts'),
     draftIds = drafts.map((m) => m.id).join(',');
@@ -2362,12 +2357,13 @@ function drawReceipt() {
   const recent = chatActivity.get(active.id);
   const last = recent?.get(single);
   const person = active.members.find((m) => m.id === single);
-  const feedback =
-    complete && !row.side && !row.command && person && recent
-      ? last > row.created
-        ? tr('Nowy wpis agenta w rozmowie')
-        : [pulseNames[displayStatus(person)], tr('Brak nowszego wpisu agenta')].join(' · ')
-      : info;
+  let feedback = info;
+  if (!row.side && !row.command && person && recent) {
+    if ((complete || row.targets[0].state === 'unknown') && last > row.created)
+      feedback = tr('Nowy wpis agenta w rozmowie');
+    else if (complete)
+      feedback = [pulseNames[displayStatus(person)], tr('Brak nowszego wpisu agenta')].join(' · ');
+  }
   const label = time + (elapsed > 0 ? ' · ' + elapsed + ' min' : '') + ' · ' + feedback;
   if ($('receiptInfo').textContent !== label) $('receiptInfo').textContent = label;
 }
@@ -2446,6 +2442,50 @@ function renderConversation(combined, more) {
   }
 }
 const chatActivity = new Map();
+function drawChatProgress() {
+  const box = $('chatProgress');
+  const people = active.members.filter(running);
+  box.hidden = member !== 'chat' || !people.length;
+  if (box.hidden) return;
+  const lastPost = chatActivity.get(active.id);
+  const now = Date.now();
+  const age = (time) => {
+    const seconds = Math.max(0, Math.floor((now - time) / 1000));
+    return seconds < 60 ? seconds + ' s' : Math.floor(seconds / 60) + ' min';
+  };
+  const rows = people.map((m) => {
+    const state = displayStatus(m);
+    const detail = state === 'working' ? m.activity.signal.detail : '';
+    const changed = connected && m.activity?.changedAt;
+    const post = lastPost?.get(m.id);
+    const timing = [
+      changed && tr('Zmiana w terminalu') + ' · ' + age(changed),
+      post && tr('Ostatni wpis') + ' · ' + age(post),
+    ].filter(Boolean).join('   /   ');
+    return [m.id, state, detail || pulseNames[state], timing];
+  });
+  const signature = JSON.stringify(rows);
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  // Keep the rows in team order and only update text. Never append terminal
+  // activity to the shared chat or move its history on a spinner repaint.
+  rows.forEach(([id, state, title, timing], i) => {
+    let row = box.children[i];
+    if (!row || row.dataset.id !== id) {
+      const next = button('chatStep', () => tab(id));
+      next.dataset.id = id;
+      next.append(el('span'), el('b', '', who(id)), el('span', 'truncate'), el('span', 'muted small truncate'));
+      if (row) row.replaceWith(next);
+      else box.append(next);
+      row = next;
+    }
+    row.children[0].className = 'dot ' + state;
+    row.children[2].textContent = title;
+    row.children[3].textContent = timing;
+    row.title = [tr('Otwórz terminal'), who(id), title, timing].filter(Boolean).join(' · ');
+  });
+  while (box.children.length > rows.length) box.lastElementChild.remove();
+}
 async function conversation(current, prior = '', previousRows = [], atEnd = false) {
   if (serial !== current) return;
   try {
@@ -2458,6 +2498,7 @@ async function conversation(current, prior = '', previousRows = [], atEnd = fals
         if (msg.created)
           recent.set(msg.agent, Math.max(recent.get(msg.agent) || 0, Number(new Date(msg.created)) || 0));
       chatActivity.set(active.id, recent);
+      drawChatProgress();
       drawReceipt();
       const combined = Array.from(
         new Map([...previousRows, ...rows].map((m) => [m.id, m])).values(),
@@ -2486,7 +2527,8 @@ async function conversation(current, prior = '', previousRows = [], atEnd = fals
       prior = version;
     }
   } finally {
-    if (current === serial) setTimeout(() => conversation(current, prior, previousRows, atEnd), 1700);
+    if (current === serial)
+      setTimeout(() => conversation(current, prior, previousRows, atEnd), document.hidden ? 3500 : 850);
   }
 }
 async function pollImages(ticket, last = '') {
@@ -2725,15 +2767,16 @@ async function deliver(r, m, text, queued = false) {
       throw Error(tr('Zmienił się stan agenta. Sprawdź terminal.'));
     if (current.state === 'waiting') throw Error(tr('Najpierw odpowiedz na pytanie agenta.'));
     const target = { room: r.id, agent: m.id };
-    const result = meta.messageVersion
-      ? await api('message', {
-          ...target,
-          generation: m.generation,
-          text,
-          ...(queued ? { queued: true } : {}),
-        })
-      : await legacyMirror(target).message(text, queued);
-    if (!result.ok) throw Error(tr('Nie wysłano danych. Sprawdź połączenie z terminalem.'));
+    try {
+      const result = meta.messageVersion
+        ? await api('message', { ...target, generation: m.generation, text, ...(queued ? { queued: true } : {}) })
+        : await legacyMirror(target).message(text, queued);
+      if (!result.ok) throw Error(tr('Brak potwierdzenia. Sprawdź terminal przed ponowieniem.'));
+    } catch (error) {
+      // The paste may have reached the terminal even if the response was lost.
+      error.uncertain = !error.rejected;
+      throw error;
+    }
   };
   if (navigator.locks) await navigator.locks.request('clear-loch/' + key, run);
   else await run();
@@ -2748,15 +2791,12 @@ function recipients() {
 const outbox = new Map();
 const queueTTL = 15 * 60000;
 const queuedFor = (r, m) => outbox.get(approvalKey(r, m));
-function shouldQueue(r, m, text) {
-  return (
-    !text.startsWith('/') &&
-    (queuedFor(r, m) || (m.activity?.emptyPrompt && m.activity.signal?.kind === 'working'))
-  );
-}
+const routeFor = (r, m, text) => noteRoute(m, text, !!queuedFor(r, m));
 function enqueueNote(r, m, message, receipt, index) {
   const key = approvalKey(r, m);
-  const item = outbox.get(key) || { key, r, m, created: Date.now(), body: '', parts: [], state: 'working' };
+  const item = outbox.get(key) || {
+    key, r, m, created: Date.now(), body: '', parts: [], state: queueState(m, m.generation),
+  };
   const body = [item.body, message].filter(Boolean).join('\n\n');
   if (item.m.generation !== m.generation || item.sending || body.length > 4000 || item.parts.length >= 8)
     throw Error(tr('Sprawdź kolejkę przed wysłaniem.'));
@@ -2783,9 +2823,9 @@ async function submitQueued(item, r) {
   try {
     await deliver(r, item.m, item.body, true);
     finishQueue(item, 'sent');
-  } catch {
+  } catch (error) {
     // A paste may already have reached the terminal. Do not retry.
-    finishQueue(item, 'failed');
+    finishQueue(item, error.uncertain ? 'unknown' : 'failed');
   }
 }
 function checkOutbox(list) {
@@ -3008,11 +3048,7 @@ function guidance(text, targets, hasImages) {
       : tr('Osobna odpowiedź w terminalu. Po niej wróć do głównej rozmowy. Pytanie też zużywa tokeny.')
     : blocked.length
       ? [tr('Blokada lub limit') + ' · ' + blocked.join(', '), copies].filter(Boolean).join(' / ')
-      : copies
-        ? copies
-        : targets.some((m) => displayStatus(m) === 'working')
-          ? tr('Agent pracuje. Wiadomość może trafić do kolejki.')
-          : '';
+      : copies;
   tipText.hidden = !hint;
   if (tipText.textContent !== hint) tipText.textContent = hint;
   $('guidance').hidden = sideAction.hidden && suggest.hidden && advise.hidden && !hint;
@@ -3029,30 +3065,26 @@ function noteReady() {
   if (!active) return;
   drawOutbox();
   const targets = recipients();
-  const blocked = targets.some((m) => m.state === 'waiting');
-  const occupied = targets.filter((m) => m.activity?.hasDraft);
   const hasImages = noteImages.length > 0;
   const text = $('noteText').value.trim();
   const invalidSide = guidance(text, targets, hasImages);
   const existing = targets.map((m) => queuedFor(active, m)).filter(Boolean);
   const commandDuringQueue = existing.length && text.startsWith('/');
-  const busyTargets = targets.filter((m) => shouldQueue(active, m, text));
+  const busyTargets = targets.filter((m) => routeFor(active, m, text) === 'queue');
+  const blocked = targets.find((m) => routeFor(active, m, text) === 'blocked');
   const full =
     commandDuringQueue ||
     existing.some((it) => it.sending || it.parts.length >= 8 || it.body.length + text.length + 2 > 4000);
-  const label = busyTargets.length ? (existing.length ? tr('Dołącz') : tr('Kolejkuj')) : tr('Wyślij');
-  const send = $('noteSend');
-  if (send.querySelector('span').textContent !== label) {
-    send.querySelector('span').textContent = label;
-    send.setAttribute('aria-label', label);
-  }
-  if ((commandDuringQueue || busyTargets.length) && !blocked && !occupied.length) {
+  if (commandDuringQueue || busyTargets.length) {
     $('guidance').hidden = $('routeHint').hidden = false;
+    const immediate = targets.filter((m) => !busyTargets.includes(m));
     $('routeHint').textContent = full
       ? tr('Sprawdź kolejkę przed wysłaniem.')
-      : (existing.length ? tr('Połącz uwagi w jedną wiadomość') : tr('Wyślę po zakończeniu pracy')) +
-        ' · ' +
-        busyTargets.map((m) => who(m.id)).join(', ');
+      : [
+          immediate.length && tr('Teraz') + ' · ' + immediate.map((m) => who(m.id)).join(', '),
+          (existing.length ? tr('Dołącz do kolejki') : tr('Do kolejki')) + ' · ' +
+            busyTargets.map((m) => who(m.id)).join(', '),
+        ].filter(Boolean).join(' / ');
   }
   const command = (hasImages || $('noteTarget').value === 'all') && text.startsWith('/');
   $('noteAttach').disabled =
@@ -3063,18 +3095,19 @@ function noteReady() {
   $('noteSend').disabled =
     sendingNote ||
     !targets.length ||
-    blocked ||
-    occupied.length > 0 ||
+    !!blocked ||
     full ||
     command ||
     invalidSide ||
     (!text && !hasImages);
   $('noteHint').textContent = sendingNote
     ? tr('Wysyłanie…')
-    : blocked
-      ? tr('Najpierw odpowiedz na pytanie agenta.')
-      : occupied.length
-        ? tr('Sprawdź szkic') + ' · ' + occupied.map((m) => who(m.id)).join(', ')
+    : full
+      ? tr('Sprawdź kolejkę przed wysłaniem.')
+      : blocked
+        ? blocked.activity?.hasDraft
+          ? tr('Sprawdź szkic')
+          : tr('Czeka na zgodę')
         : command
           ? hasImages
             ? tr('Obrazy wyślij w zwykłej wiadomości.')
@@ -3098,7 +3131,7 @@ async function noteMessage(room, text, pictures) {
   if (!$('askInChat').hidden && $('requestReply').checked) {
     text =
       text.trim() +
-      '\n\n' +
+      ' ' +
       tr('Odpowiedz mi krótko w kanale LOCH tego pokoju. Podaj postęp i co zostało do zrobienia.');
   }
   if (!pictures.length) return text.trim();
@@ -3135,7 +3168,7 @@ $('noteSend').onclick = async () => {
     pictures = noteImages,
     draft = noteDrafts.get(r.id);
   const text = $('noteText').value;
-  const defer = targets.map((m) => !!shouldQueue(r, m, text.trim()));
+  const defer = targets.map((m) => routeFor(r, m, text) === 'queue');
   const pendingHints = targets.map((m) => hintFor(m) && checkKey(m));
   sendingNote = true;
   noteReady();
@@ -3149,7 +3182,7 @@ $('noteSend').onclick = async () => {
           await deliver(r, m, message);
           receipt.targets[i].state = 'sent';
         } catch (error) {
-          receipt.targets[i].state = 'failed';
+          receipt.targets[i].state = error.uncertain ? 'unknown' : 'failed';
           throw error;
         } finally {
           changedNotes(r);
@@ -3283,7 +3316,7 @@ function drawControls() {
   $('usagePanel').hidden = !roster.length;
   const key = JSON.stringify([
     active.id,
-    roster.map((m) => [m.id, m.generation, running(m) ? 'live' : m.state]),
+    roster.map((m) => [m.id, m.generation, m.state]),
   ]);
   const draft = noteDrafts.get(active.id);
   if (controlsKey !== key) {
@@ -3359,8 +3392,7 @@ function drawControls() {
     redrawUsage();
     for (const m of roster) if (!readings.has(m.id)) updateUsage(m);
   }
-  if (!draft?.text && !draft?.images?.length && draft?.id !== 'all' && agents.some((a) => a.id === member))
-    $('noteTarget').value = member;
+  if (!draft?.id && agents.some((a) => a.id === member)) $('noteTarget').value = member;
   drawReceipt();
   noteReady();
 }
