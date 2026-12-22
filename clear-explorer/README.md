@@ -182,8 +182,9 @@ Check `az account show` before you start: ClearExplorer shows every subscription
   names, so another web page cannot reach it through DNS rebinding.
 - **Per-run token.** The link carries a random token; every API call must send it back in a header. A page
   in another tab cannot call the API, even on the same machine.
-- **No secrets at rest.** Tokens come from your sign-in and live in memory. The only file ClearExplorer
-  writes is the favourites list, which holds names and resource ids.
+- **No secrets at rest.** Tokens come from your sign-in and live in memory. ClearExplorer writes
+  the favourites list (names and resource ids) and, after its own browser sign-in, a record of which account signed in.
+  The tokens of that sign-in go to the encrypted token cache of the operating system.
 - **Writes need intent.** Purge and resubmit open a dialog where you type the entity path; the server checks
   the same text again. Start with `--read-only` to switch all writes off.
 - **Resubmit is send-then-complete.** Each dead letter is sent back first and removed from the dead-letter

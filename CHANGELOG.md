@@ -7,6 +7,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Who judges on a team map is the Claude account signed in on the map's computer (`~/.claude.json`), matched to `ui.team`; nobody judges under another's name.
 
+### Fixed
+
+- ClearExplorer: `--read-only` and `--no-browser` work as documented. A bare flag was ignored, so `--read-only` started
+  the app with writes on.
+
+### Security
+
+- `SECURITY.md` covers ClearLOCH, ClearMotion and ClearMap's `--lan` mode, and says what each tool trusts.
+- CI runs the tests of all four tools.
+- Screenshots and GIFs show demo data only.
+
 ### Added
 
 - [ClearMotion](clear-motion/) adds a local animation studio, portable motion recipes, a Blender FBX converter and a [rig-editing skill](.agents/skills/clear-motion/SKILL.md).
@@ -63,14 +74,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
   Questions, Tasks, Chat), the panel and the chat full screen, pinch zoom and one-finger pan on the map.
 - ClearMap swipe review: the review queue as cards, as in dating apps (right accepts, left marks "to fix" and opens
   the note, up and down move through the queue), with the next card underneath, stamps, undo for 5 s and a first-card
-  nudge; checked against the ui-ux-pro-max skill's checklist (`docs/UX_PRINCIPLES.md`, P1 to P10). First made for the
-  Kresy Mroku game map.
+  nudge; checked against the ui-ux-pro-max skill's checklist (`docs/UX_PRINCIPLES.md`, P1 to P10). First made for a
+  game project's map.
 - ClearMap cards that hold other elements (`members: [{id, label, count, thumb}]`): small faces with counts inside the
   card (e.g. a level's monsters), a click picks that element, and picking either side lights the other; instead of a
   link to each.
 - ClearMap hidden links (`hidden: true`): data only, listed in the panel, never drawn, laid out or pulling elements into
   a view; and lanes (`lane: "first"` or `"last"`): elements in a column of their own at the edge, in the map's order
-  (ELK layer constraints and the column layout alike). First made for the Kresy Mroku map: levels and monsters in one
+  (ELK layer constraints and the column layout alike). First made for a game project's map: levels and monsters in one
   view without a tangle of links.
 - ClearMap questions: a map can ask the person things (`questions` next to `entities`), e.g. "we talked about X, it
   never got in: still want it?". A **Questions (n)** button asks them one at a time (keys 1 2 3, arrows, Esc) and an
@@ -81,10 +92,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - ClearMap starter kit `ideas.py`: ideas from the person's Claude Code prompts (and docs, if passed), judged by Claude
   against commits, changelog and the map (done, partly, not, dropped), kept per computer in `.clearmap/ideas/`, with a
   `--prepare`/`--apply` path for a Claude session when the CLI is not signed in; the starter map shows them (filter
-  Ideas) and asks about the old ones. First made for the Kresy Mroku game map.
+  Ideas) and asks about the old ones. First made for a game project's map.
 - ClearMap live preview (`ui.live`): an element's interactive web build runs in its panel instead of films, in one
   sandboxed frame (CSP sandbox, CORS only for that origin, no way to the chat's token), with a grip to make it taller and
-  full screen; first made by a teammate for the Kresy Mroku game map, here made generic.
+  full screen; first made by a teammate on a game project's map, here made generic.
 - GIF of the 3D view (`docs/graph_3d.gif`).
 - Review queue: a small tree of the element's links beside its film (what it comes from, two steps up; what comes from
   it; its issues; what sits next to it), each a button; a two-finger swipe sideways moves through the queue.

@@ -30,4 +30,26 @@ internal sealed class ClearExplorerOptions
         ["--read-only"] = $"{SectionName}:{nameof(ReadOnly)}",
         ["--no-browser"] = $"{SectionName}:{nameof(NoBrowser)}",
     };
+
+    private static readonly string[] _flags = ["--read-only", "--no-browser"];
+
+    /// <summary>
+    /// Gives a bare flag the value the command-line provider needs: on its own the provider drops a flag at the end of
+    /// the line, and takes the next switch as the value of a flag before it.
+    /// </summary>
+    public static string[] ExpandFlags(IReadOnlyList<string> args)
+    {
+        var expanded = new List<string>(args.Count + _flags.Length);
+        for (var i = 0; i < args.Count; i++)
+        {
+            expanded.Add(args[i]);
+            var hasValue = i + 1 < args.Count && bool.TryParse(args[i + 1], out _);
+            if (_flags.Contains(args[i], StringComparer.OrdinalIgnoreCase) && !hasValue)
+            {
+                expanded.Add(bool.TrueString);
+            }
+        }
+
+        return [.. expanded];
+    }
 }

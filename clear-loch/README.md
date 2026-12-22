@@ -118,7 +118,7 @@ In **Sessions**, search by project, task, agent, room ID or summary. **Reuse tas
 
 ## Local data and trust
 
-ClearLOCH listens on `127.0.0.1` and checks the host, origin and a per-run request token. Keep it on your machine, avoid network proxies and run it without administrator privileges. Anyone with access to your local account may be able to control its terminals.
+ClearLOCH listens on `127.0.0.1` and checks the host, origin and a per-run request token. Keep it on your machine, avoid network proxies and run it without administrator privileges. Any program running under your local account can read the page and its token, so it can control the terminals and answer approval prompts. That includes the agents themselves: approvals guard against mistakes, not against a hostile agent.
 
 Agents inherit your environment and permissions. Their providers can receive prompts, files and screenshots through the configured CLIs. ClearLOCH uses the existing CLI sign-ins. Keep the local data folder private.
 

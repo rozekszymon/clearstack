@@ -21,6 +21,7 @@ internal static class AppHost
 {
     public static WebApplication Build(string[] args, bool desktop = false)
     {
+        args = ClearExplorerOptions.ExpandFlags(args);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,

@@ -53,7 +53,7 @@ node server.mjs --repo <your repo> --init
 - The "Claude usage" element also shows what each commit that changed a skill (`.claude/skills/<name>/SKILL.md`, renames followed) did to the new tokens of one use, e.g. `-47% vs f7b14bf4`; a change that makes a use over 25% dearer on 3 or more uses is a problem. Print every skill's versions: `python .clearmap/clearmap_kit/claude_usage.py`.
 - Several computers: create `.clearmap/perf/`. Each computer then writes its numbers, without any prompt text, to `.clearmap/perf/<computer>.json` whenever the map is built; commit those files and every computer's map counts the sessions of all.
 - Commit `.clearmap/` with the project; from then on `node server.mjs --repo <your repo>` opens it. Run `--init` again later to refresh `INIT_PROMPT.md` (an existing map is kept).
-- The prompt is the method used for the Kresy Mroku map (a Unity game: units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.
+- The prompt is the method used for the map of a Unity game (its units, powers, effects with films, buildings, levels, refs, bugs, skills, tokens); it is written for any kind of project.
 
 ## First run: the automatic map
 
@@ -163,7 +163,6 @@ The map definition may add:
 - `ui.live` (since 2026-12-12): a live preview instead of films. `dir`: a folder of the repo with a web build and its `index.html` (e.g. a game's own models and clips); an element whose `media` holds `<dir>/index.html#…` shows that build in its panel, one frame kept for all elements and told what to show by `postMessage({[message]: hash})`. `message` (default `live`): the key the build listens for; `roots`: more folders (relative to the main working tree) where a build kept out of git may sit; `command`: how to build it, shown when it is missing. The map's server serves the folder at `/live/`, read-only, in a CSP sandbox with an origin of its own: the build cannot reach the chat's token or the API, and its files answer only that sandboxed origin. Opened as a file, the panel shows `<dir>/<model>.jpg` instead.
 - `agent`: extra lines for the agent's system prompt (the repo's rules for changes made from the map).
 
-A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
 
 ## How it works
 
@@ -178,7 +177,8 @@ A working example with all of it: `.clearmap/` in the Kresy Mroku repo.
   name and only to a paired device (see below).
 - Uploads are capped (12 files a message, 80 MB a file, names sanitised) and a verdict note at 4,000 characters.
 - The usage statistics in the starter kit mask API keys, tokens and passwords before the map is exported to HTML.
-- The map command is code from the repository and ClearMap runs it: open only repositories you trust.
+- The map command (`command`, `revCommand`) and `hooks.review` are code from the repository. ClearMap runs the map command as soon as you
+  open the repository, also with `--view`: open only repositories you trust.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the agent's environment, so it always runs on the local Claude Code login.
 
 ## On the phone
@@ -239,7 +239,7 @@ Several people can judge the same map, each with their own verdict, answer and v
 
 ## Used by
 
-- **Kresy Mroku** (Slavic Monster), a Unity RTS: the whole game as one map (monsters, powers, effects with films, buildings, levels, refs, bugs, skills, tokens), with the repo's own Claude Code in the chat. Its extractors are the worked example of `init/INIT_PROMPT.md`.
+- **A Unity RTS**: the whole game as one map (monsters, powers, effects with films, buildings, levels, refs, bugs, skills, tokens), with the repo's own Claude Code in the chat. Its extractors are the worked example of `init/INIT_PROMPT.md`.
 
 ## Credits
 
@@ -271,7 +271,7 @@ MIT. Claude and the Claude Agent SDK are Anthropic's; ClearMap is not affiliated
 
 ## Manager: verdicts, board, tags, 3D (since 2026-12-12)
 
-![Side panel: pick an element, give a verdict in one click, open the sections, switch to the chat](docs/panel.gif)
+![Side panel: pick an element, give a verdict in one click, open the sections](docs/panel.gif)
 
 ![Zoom, the board of verdicts and the 3D view](docs/board_3d.gif)
 

@@ -12,3 +12,11 @@ updates:
     directory: /clear-map
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /clear-loch
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /clear-motion
+    schedule:
+      interval: weekly

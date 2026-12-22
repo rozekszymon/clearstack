@@ -3,6 +3,13 @@
 All notable changes to ClearExplorer. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `--read-only` and `--no-browser` work as documented. A bare flag was ignored at the end of the line, and stopped the
+  app when another switch followed it, so `--read-only` started the app with writes on.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added
