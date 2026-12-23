@@ -362,7 +362,30 @@ function reportAccess(provider, folder) {
   return ['--add-dir', folder, '--allowedTools', 'Edit(/' + posix + '/**)'];
 }
 
-export function buildCommand(provider, settings, prompt, images = [], reports = '') {
+// Whole-computer access widens the folders an agent may use. The sandbox and every permission prompt
+// of the CLI stay on. AGY is left out: its folder option is not documented.
+const folderFlags = { codex: '--add-dir', claude: '--add-dir', copilot: '--add-dir', gemini: '--include-directories' };
+export const supportsAccess = (provider) => !!provider && Object.hasOwn(folderFlags, provider.id) && provider.cli !== 'agy';
+
+// "auto" starts at the highest level the model supports. A step marked as light uses a smaller
+// model or a lower level. ultra and persistent stay a deliberate choice.
+const strongest = ['max', 'xhigh', 'high', 'medium'];
+const lightest = ['low', 'minimal', 'medium'];
+const lightModels = { claude: 'haiku', gemini: 'flash' };
+export const supportsAuto = (provider) => !!provider?.efforts?.length || Object.hasOwn(lightModels, provider?.id);
+export function resolvePower(provider, settings) {
+  const { light = false, ...rest } = settings || {};
+  if (rest.effort !== 'auto') return rest;
+  const smaller = light && lightModels[provider.id];
+  if (smaller && provider.models?.includes(smaller)) rest.model = smaller;
+  const selected = rest.model || provider.defaultModel;
+  const known = Object.hasOwn(provider.effortByModel || {}, selected)
+    ? provider.effortByModel[selected]
+    : provider.efforts || [];
+  return { ...rest, effort: (light ? lightest : strongest).find((level) => known.includes(level)) || '' };
+}
+
+export function buildCommand(provider, settings, prompt, images = [], reports = '', folders = []) {
   if (!provider?.available || !provider.command) throw new Error('Najpierw zainstaluj wybranego agenta.');
   const {
     model = '',
@@ -372,7 +395,8 @@ export function buildCommand(provider, settings, prompt, images = [], reports = 
     verbosity = '',
     webSearch = '',
     deniedTools = [],
-  } = settings || {};
+    access = '',
+  } = resolvePower(provider, settings);
   const selected = model || provider.defaultModel;
   const knownLevels = Object.hasOwn(provider.effortByModel || {}, selected)
     ? provider.effortByModel[selected]
@@ -402,6 +426,8 @@ export function buildCommand(provider, settings, prompt, images = [], reports = 
     )
   )
     throw new Error('Nieobsługiwane ograniczenie narzędzi.');
+  if (!Array.isArray(folders) || folders.some((p) => typeof p !== 'string' || !path.isAbsolute(p) || /[\r\n\0]/.test(p)))
+    throw new Error('Niepoprawna ścieżka folderu.');
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.includes('\0'))
     throw new Error('Niepoprawna treść zadania.');
   if (
@@ -413,6 +439,10 @@ export function buildCommand(provider, settings, prompt, images = [], reports = 
   const args = [...provider.args];
   if (model) args.push('--model', model);
   if (reports) args.push(...reportAccess(provider, reports));
+  if (access === 'computer' && mode !== 'read-only') {
+    if (!supportsAccess(provider)) throw new Error('Ten agent nie obsługuje dostępu do całego komputera.');
+    for (const folder of folders) args.push(folderFlags[provider.id], folder);
+  }
   switch (provider.id) {
     case 'codex':
       if (mode === 'read-only') args.push('--sandbox', 'read-only');

@@ -65,6 +65,8 @@ export function validateGraph(input, team) {
     if (raw.kind === 'agent') {
       check(team.some((m) => m.id === raw.agent), 'Każdy etap potrzebuje agenta z zespołu.');
       stage.agent = raw.agent;
+      stage.power = raw.power || 'auto';
+      check(['auto', 'max', 'light'].includes(stage.power), 'Wybierz moc etapu.');
     }
     if (raw.kind !== 'human') {
       stage.check = text(
@@ -184,6 +186,7 @@ const words = {
     passed: 'etap spełnia swój cel i masz na to dowód',
     blocked: 'potrzebna jest decyzja lub dostęp użytkownika, napisz czego brakuje',
     back: 'wraca do etapu',
+    light: 'Moc następnych etapów. Domyślnie działają na najwyższej mocy. Jeśli praca w którymś jest drobna i mechaniczna (nazwy, formatowanie, przeniesienie gotowej treści), dopisz do raportu "light" z jego identyfikatorem. Nie oznaczaj projektowania, szukania przyczyn błędów, bezpieczeństwa ani oceny. Przy wątpliwości nie oznaczaj. Do wyboru',
     long: 'Dłuższy materiał dla kolejnych etapów (projekt, porównanie, schemat) zapisz w pliku',
     end: 'Zapisz raport dopiero po zakończeniu pracy. LOCH zamyka wtedy ten terminal i uruchamia następny etap. Pomiń sekrety.',
   },
@@ -217,6 +220,7 @@ const words = {
     passed: 'the stage meets its goal and you have evidence',
     blocked: 'a decision or access from the user is needed, say what is missing',
     back: 'returns to stage',
+    light: 'Power of the next stages. They run at the highest level by default. If the work in one of them is small and mechanical (renames, formatting, moving finished text), add "light" with its identifier to the report. Never mark design, root cause analysis, security or judgement. When in doubt, leave it out. Choose from',
     long: 'Put longer material for later stages (a design, comparison or schema) in the file',
     end: 'Write the report only after the work is finished. LOCH then closes this terminal and starts the next stage. Omit secrets.',
   },
@@ -285,6 +289,26 @@ export class GraphRun {
     return this.graph.stages.find((s) => s.agent === agent && this.state.stages[s.id].state === 'running');
   }
 
+  // Stages that this one may mark as small. The person's own choice and a review always win.
+  // Checks and approvals in between do not hide who prepared the work.
+  feeders(id) {
+    return [
+      ...new Set(this.stage(id).needs.flatMap((need) => (this.stage(need).kind === 'agent' ? [need] : this.feeders(need)))),
+    ];
+  }
+  lightable(id) {
+    return this.graph.stages.filter(
+      (s) => s.kind === 'agent' && s.power === 'auto' && this.adaptive?.(s.agent) && this.feeders(s.id).includes(id),
+    );
+  }
+  // Every retry runs at full power: a cheap attempt that failed was not cheap.
+  light(id) {
+    const s = this.state.stages[id],
+      { power } = this.stage(id);
+    if (s.tries > 1 || s.evidence) return false;
+    return power === 'light' || (power === 'auto' && !!s.light);
+  }
+
   prompt(id, restarting = false) {
     const stage = this.stage(id),
       s = this.state.stages[id],
@@ -331,6 +355,8 @@ export class GraphRun {
       this.images?.length && w.images + '\n' + this.images.join('\n'),
       stage.check && w.check + '\n' + stage.check,
       this.preview?.(stage.agent),
+      this.lightable(id).length &&
+        w.light + ': ' + this.lightable(id).map((s) => s.id + ' (' + s.title + ')').join(', ') + '. {"outcome": "passed", "summary": "...", "light": ["' + this.lightable(id)[0].id + '"]}',
       `${w.long} ${path.join(this.reports, id + '.md')}`,
       `${w.report} ${path.join(this.reports, s.ticket + '.json')}\n${w.format} {"outcome": "...", "summary": "..."}\nsummary: ${w.summary}\n${w.outcomes}\n- ${outcomes.join('\n- ')}`,
       w.end,
@@ -374,6 +400,7 @@ export class GraphRun {
       finishedAt: null,
       rejected: false,
       summary: '',
+      power: stage.kind === 'agent' && this.adaptive?.(stage.agent) ? (this.light(stage.id) ? 'light' : 'max') : '',
     });
     this.state.runs++;
     this.log('started', stage.id, `${s.tries}/${s.limit}`);
@@ -382,7 +409,7 @@ export class GraphRun {
       fs.mkdirSync(this.reports, { recursive: true, mode: 0o700 });
       let opened = false;
       try {
-        opened = this.open(stage.agent, this.prompt(stage.id), this.reports);
+        opened = this.open(stage.agent, this.prompt(stage.id), this.reports, this.light(stage.id));
       } catch (error) {
         s.evidence = error.message;
       }
@@ -485,6 +512,13 @@ export class GraphRun {
     this.log('reported', stage.id, report.outcome);
     if (report.outcome === 'passed') {
       s.summary = summary;
+      // A stage with several inputs is small only if every one of them says so.
+      const marked = Array.isArray(report.light) ? report.light : [];
+      for (const next of this.lightable(stage.id)) {
+        const n = this.state.stages[next.id];
+        n.votes = { ...n.votes, [stage.id]: marked.includes(next.id) };
+        n.light = this.feeders(next.id).every((need) => n.votes[need]);
+      }
       if (stage.check) this.verify(stage);
       else this.pass(stage);
     } else if (report.outcome === 'blocked') {

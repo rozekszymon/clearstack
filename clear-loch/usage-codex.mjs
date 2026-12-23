@@ -85,11 +85,11 @@ async function belongs(file, room, agent) {
   return false;
 }
 
-async function latest(state, room, agent) {
+async function latest(state, room, agent, home) {
   if (!state.file) {
     state.started ??= await createdAt(room, agent);
     if (!Number.isSafeInteger(state.started) || state.started <= 0) return null;
-    const root = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
+    const root = path.join(home, 'sessions');
     for (const { file } of await candidates(root, state.started)) {
       if (!(await belongs(file, room, agent).catch(() => false))) continue;
       state.file = file;
@@ -146,7 +146,7 @@ async function latest(state, room, agent) {
   return state.value;
 }
 
-export async function codexUsage(room, agent, startedAtMs) {
+export async function codexUsage(room, agent, startedAtMs, cwd, account) {
   if (
     typeof room !== 'string' ||
     !/^[a-f0-9]{8}$/.test(room) ||
@@ -155,7 +155,8 @@ export async function codexUsage(room, agent, startedAtMs) {
     (startedAtMs !== undefined && !Number.isSafeInteger(startedAtMs))
   )
     return null;
-  const key = [process.env.CODEX_HOME, process.env.LOCALAPPDATA, room, agent, startedAtMs].join('|');
+  const home = account || process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+  const key = [home, process.env.LOCALAPPDATA, room, agent, startedAtMs].join('|');
   let state = cache.get(key);
   if (!state) {
     state = { started: startedAtMs, value: null, next: 0 };
@@ -164,7 +165,7 @@ export async function codexUsage(room, agent, startedAtMs) {
   }
   if (state.pending) return state.pending;
   if (state.next > Date.now()) return state.value;
-  state.pending = latest(state, room, agent)
+  state.pending = latest(state, room, agent, home)
     .catch(() => null)
     .then((value) => {
       state.value = value;

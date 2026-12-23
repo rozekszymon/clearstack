@@ -67,6 +67,7 @@ const item = (id, kind, title, needs, work, extra = {}) => ({
   check: '',
   attempts: 3,
   routes: [],
+  power: 'auto',
   ...extra,
 });
 const back = (outcome, to) => ({ outcome, to });
@@ -98,7 +99,7 @@ export function templates(lead, other, command = '') {
         item('decide', 'agent', say('Wybór i plan', 'Decision and plan'), ['design_a', 'design_b'], say(
           'Porównaj oba projekty z wymaganiami. Rozstrzygnij sprzeczności, wybierz jeden wariant i zapisz decyzję z odrzuconą alternatywą oraz planem plików do zmiany. Nie zmieniaj jeszcze plików projektu.',
           'Compare both designs with the requirements. Resolve contradictions, pick one and write down the decision, the rejected alternative and the files to change. Do not change project files yet.',
-        ), { agent: lead, routes: [back('missing_input', 'brief')] }),
+        ), { agent: lead, power: 'max', routes: [back('missing_input', 'brief')] }),
         item('approve', 'human', say('Zgoda na projekt', 'Design approval'), ['decide'], say(
           'Sprawdź decyzję i plan, zanim ktokolwiek zmieni pliki.',
           'Check the decision and the plan before anyone changes files.',
@@ -111,7 +112,7 @@ export function templates(lead, other, command = '') {
         item('review', 'agent', say('Przegląd', 'Review'), ['verify'], say(
           'Porównaj zmiany z zatwierdzonym planem i kryteriami. Sprawdź bezpieczeństwo i przypadki brzegowe. Nie zmieniaj plików. Zgłoś wrong_result z konkretnym dowodem albo passed.',
           'Compare the changes with the approved plan and criteria. Check security and edge cases. Do not change files. Report wrong_result with concrete evidence, or passed.',
-        ), { agent: other, attempts: 4, routes: [back('wrong_result', 'build')] }),
+        ), { agent: other, power: 'max', attempts: 4, routes: [back('wrong_result', 'build')] }),
       ],
     },
     repair: {
@@ -135,7 +136,7 @@ export function templates(lead, other, command = '') {
         item('review', 'agent', say('Przegląd', 'Review'), ['verify'], say(
           'Sprawdź, czy poprawka usuwa przyczynę i nie psuje innych przypadków. Nie zmieniaj plików. Zgłoś wrong_result z dowodem albo passed.',
           'Check that the patch removes the cause and does not break other cases. Do not change files. Report wrong_result with evidence, or passed.',
-        ), { agent: other, attempts: 4, routes: [back('wrong_result', 'patch')] }),
+        ), { agent: other, power: 'max', attempts: 4, routes: [back('wrong_result', 'patch')] }),
       ],
     },
     loop: {
@@ -229,7 +230,7 @@ export function drawGraph(target, stages, { state = {}, selected = '', pick, who
     node.style.left = at.get(s.id).x + 'px';
     node.style.top = at.get(s.id).y + 'px';
     const note = live
-      ? stateNames[live.state] + (live.tries ? ` · ${live.tries}/${live.limit}` : '')
+      ? stateNames[live.state] + (live.tries ? ` · ${live.tries}/${live.limit}` : '') + (live.power === 'light' ? say(' · lżej', ' · light') : live.power === 'max' ? say(' · maks.', ' · max') : '')
       : s.kind === 'agent'
         ? who(s.agent)
         : kindNames[s.kind];
@@ -461,6 +462,18 @@ export class GraphEditor {
     );
     if (s.kind === 'agent')
       head.append(this.select(say('Agent', 'Agent'), this.agents.map((a) => [a, this.who(a)]), s.agent, (v) => (s.agent = v)));
+    if (s.kind === 'agent') {
+      const power = this.select(say('Moc etapu', 'Stage power'), [
+        ['auto', say('Automatyczna', 'Automatic')],
+        ['max', say('Zawsze maksimum', 'Always maximum')],
+        ['light', say('Drobiazg, zacznij niżej', 'Small, start lower')],
+      ], s.power || 'auto', (v) => (s.power = v));
+      power.title = say(
+        'Działa dla agentów z mocą „Automatyczna”. Poprawki zawsze idą na maksimum.',
+        'Applies to agents with automatic effort. Retries always run at the maximum.',
+      );
+      head.append(power);
+    }
     if (s.kind !== 'human') head.append(this.number(say('Próby', 'Attempts'), s.attempts, 1, 8, (v) => (s.attempts = v)));
     box.append(head);
     if (s.kind !== 'check')

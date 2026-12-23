@@ -15,6 +15,7 @@ import {
   queueState,
   noteRoute,
 } from './flow.js';
+import { Connect } from './connect.js';
 import { GraphEditor, GraphView, graphReason, graphWaits } from './graph.js';
 const { t: tr, lang } = window.I18N,
   english = lang === 'en';
@@ -43,6 +44,7 @@ const titles = {
   inbox: tr('Do decyzji'),
   room: tr('Sesja'),
   prefs: tr('Ustawienia'),
+  friends: english ? 'Friends' : 'Znajomi',
 };
 const labels = { codex: 'Codex', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot' };
 const roles = {
@@ -62,6 +64,7 @@ const efforts = {
   max: tr('Maksymalna'),
   ultra: 'Ultra',
   persistent: 'Persistent',
+  auto: english ? 'Auto max' : 'Auto maks.',
 };
 const status = {
   running: tr('Otwarta'),
@@ -89,6 +92,8 @@ quietMinutes.value = ['0', '1', '3', '5', '10'].includes(saved.quietMinutes) ? s
 quietMinutes.onchange = () => (saved.quietMinutes = quietMinutes.value);
 const hintFor = (m) => agentHint(m, Number(quietMinutes.value));
 let connected = false;
+// crypto.randomUUID needs HTTPS or localhost. A paired phone uses plain HTTP on the home network.
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
 function displayStatus(m, state = m.state, room = active) {
   if (!connected && running(m)) return 'offline';
   if (state !== m.state) return state;
@@ -210,7 +215,7 @@ function go(next) {
     history.replaceState(
       null,
       '',
-      next === 'history' ? '#sessions' : next === 'inbox' ? '#approvals' : location.pathname,
+      next === 'history' ? '#sessions' : next === 'inbox' ? '#approvals' : next === 'friends' ? '#friends' : location.pathname,
     );
   serial++;
   closeTerminal();
@@ -221,6 +226,7 @@ function go(next) {
     sessions: 'history',
     decisions: 'inbox',
     preferences: 'prefs',
+    people: 'friends',
   }))
     $(id).classList.toggle('active', key === next);
   $('pageName').textContent = titles[next];
@@ -229,6 +235,7 @@ function go(next) {
   if (next === 'history') historyList();
   if (next === 'inbox') pendingList();
   if (next === 'prefs') prefs();
+  if (next === 'friends') connect.friends();
   if (next !== 'room') drawProjectSessions();
   window.scrollTo(0, 0);
 }
@@ -254,6 +261,7 @@ $('allDecisions').onchange = () => {
 };
 $('allDecisions').checked = saved.allDecisions === '1';
 $('preferences').onclick = () => go('prefs');
+$('people').onclick = () => go('friends');
 $('badge').onclick = () => {
   if ($('decisions').classList.contains('pending')) go('inbox');
   else projectHistory(rooms.some((r) => inProject(r) && workers(r).length) ? 'working' : 'project');
@@ -558,6 +566,13 @@ $('add').onclick = async () => {
   $('projectDialog').close();
   choose(meta.projects.find((p) => p.id === data.id));
 };
+// The home folder as a project: agents start there instead of in one repository.
+$('wholeComputer').onclick = async () => {
+  const data = await api('import', { computer: true, name: english ? 'Whole computer' : 'Cały komputer' });
+  meta.projects = data.projects;
+  $('projectDialog').close();
+  choose(meta.projects.find((p) => p.id === data.id));
+};
 $('projectInfo').onclick = () => {
   if (!project) return addProject();
   $('projectName').textContent = project.name;
@@ -615,6 +630,8 @@ function drawTeam() {
         efforts[s.effort || (!s.model && a.defaultEffort) || a.modelInfo?.[selectedModel]?.defaultEffort],
         mode?.id ? tr(mode.label) : '',
         s.verbose || s.verbosity === 'high' ? tr('Szczegóły') : '',
+        meta.accounts?.find((x) => x.id === s.account)?.name,
+        s.access && (english ? 'Whole computer' : 'Cały komputer'),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -661,6 +678,20 @@ function drawTeam() {
     }),
   );
   const selected = team.filter((s) => s.enabled);
+  // One switch for the whole team: every agent at its maximum, small graph stages lower.
+  const able = selected.filter((s) => provider(s.id).auto),
+    automatic = able.length > 0 && able.every((s) => s.effort === 'auto');
+  $('autoPower').hidden = !able.length;
+  $('autoPower').setAttribute('aria-pressed', String(automatic));
+  $('autoPower').textContent = english ? 'Auto max' : 'Auto maks.';
+  $('autoPower').title = english
+    ? 'Run at the highest effort. Small graph stages step down on their own. Uses your quota faster.'
+    : 'Praca na najwyższej mocy. Drobne etapy grafu same schodzą niżej. Szybciej zużywa limit konta.';
+  $('autoPower').onclick = () =>
+    save(
+      team.map((s) => (able.includes(s) ? { ...s, effort: automatic ? '' : 'auto' } : s)),
+      project.strategy,
+    );
   $('picked').textContent = selected.length + (english ? ' of ' : ' z ') + '8';
   $('duplicate').disabled = team.length >= meta.providers.length + 7 || selected.length >= 8;
   drawProjectPreview();
@@ -734,8 +765,8 @@ $('strategy').onchange = () => save(team, $('strategy').value);
 $('duplicate').onclick = () => {
   const dialog = $('copies');
   $('copiesHelp').textContent = english
-    ? 'Up to 8 agents per task. Each instance has its own model, role and terminal. Instances share your account limits.'
-    : 'Do 8 agentów w zadaniu. Każdy ma osobny model, rolę i terminal. Instancje korzystają ze wspólnego limitu konta.';
+    ? 'Up to 8 agents per task. Each instance has its own model, role and terminal. Assign a separate account to an instance to use its own limit.'
+    : 'Do 8 agentów w zadaniu. Każdy ma osobny model, rolę i terminal. Przypisz instancji osobne konto, aby korzystała z własnego limitu.';
   $('copyOptions').replaceChildren(
     ...meta.providers
       .filter((a) => a.available)
@@ -791,7 +822,7 @@ function configure(id) {
         ? ' · Sign in to Google in the terminal if prompted.'
         : ' · Przy pierwszym starcie zaloguj się do Google w terminalu.'
       : '');
-  const readSettings = window.LochModels.configure(a, s, project.strategy, efforts, colors[a.id]);
+  const readSettings = window.LochModels.configure(a, s, project.strategy, efforts, colors[a.id], meta.accounts, meta.folders);
   $('saveAgent').onclick = async function submit() {
     const config = readSettings();
     if (!$('custom').hidden && !config.model) return toast(tr('Wpisz identyfikator modelu.'));
@@ -1034,7 +1065,7 @@ $('launch').onclick = async () => {
   $('strategy').disabled = true;
   update();
   try {
-    requestId ||= crypto.randomUUID().replaceAll('-', '');
+    requestId ||= randomId();
     const result = await api('launch', {
       project: project.id,
       team: launchOrder(),
@@ -1203,7 +1234,7 @@ function legacyMirror(target) {
     if (!samePrompt(answered, next)) answered = null;
     if (!next || answered) return (prompt = null);
     if (!samePrompt(prompt, next) || prompt.focus !== next.focus)
-      prompt = { ...next, id: crypto.randomUUID() };
+      prompt = { ...next, id: randomId() };
     return prompt;
   }
   function read() {
@@ -2037,6 +2068,8 @@ function showSettings(r) {
       (s.verbosity || info?.verbosity) &&
         tr('Szczegółowość') + ' · ' + (efforts[s.verbosity || info?.verbosity] || s.verbosity),
       s.verbose && tr('Więcej szczegółów'),
+      s.account && (english ? 'Account' : 'Konto') + ' · ' + (meta.accounts?.find((x) => x.id === s.account)?.name || '—'),
+      s.access && (english ? 'Whole computer' : 'Cały komputer'),
       s.webSearch && tr('Internet') + ' · ' + s.webSearch,
       s.deniedTools?.length && tr('Wyłączone narzędzia') + ' · ' + s.deniedTools.join(', '),
       info?.version && info.cli + ' ' + info.version,
@@ -3479,7 +3512,7 @@ async function retrySeparate(r, m) {
     lang,
     images,
     context: { room, text: text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ') },
-    requestId: crypto.randomUUID().replaceAll('-', ''),
+    requestId: randomId(),
   };
   const target = { room: r.id, agent: m.id, generation: m.generation };
   if (running(m)) {
@@ -3728,7 +3761,28 @@ $('kill').onclick = async () => {
   });
   $('confirmStop').close();
 };
+const connect = new Connect({
+  api,
+  toast,
+  avatar,
+  icon,
+  who,
+  size: () => Number(saved.font || 14),
+  meta: () => meta,
+  changed(reply) {
+    // The project settings may have lost a removed account.
+    if (reply.accounts) meta.accounts = reply.accounts;
+    if (!reply.projects) return;
+    meta.projects = reply.projects;
+    const now = meta.projects.find((p) => p.id === project?.id);
+    if (!now) return;
+    project = now;
+    team = team.map((s) => (s.account && !meta.accounts.some((a) => a.id === s.account) ? { ...s, account: '' } : s));
+    drawTeam();
+  },
+});
 function prefs() {
+  connect.settings();
   $('detected').replaceChildren(
     ...meta.providers.map((a) => {
       const row = el('div', 'row'),
@@ -3796,6 +3850,10 @@ function routeTo(route) {
   }
   if (route === '#approvals') {
     go('inbox');
+    return;
+  }
+  if (route === '#friends') {
+    go('friends');
     return;
   }
   if (route === '#sessions') {

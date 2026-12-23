@@ -47,6 +47,13 @@ function getLocations() {
   return pendingLocations;
 }
 
+// The user's own folder and other local drives. System folders on the main drive stay outside.
+export async function computerFolders() {
+  const { roots } = await getLocations();
+  const own = path.parse(home).root.toUpperCase();
+  return [home, ...(windows ? roots.filter((root) => root !== own) : [])];
+}
+
 function validName(name) {
   if (/[\x00-\x1f]/.test(name)) return false;
   if (!windows) return true;

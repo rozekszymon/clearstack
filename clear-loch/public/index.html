@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/app.css" />
     <link rel="stylesheet" href="/models.css" />
     <link rel="stylesheet" href="/graph.css" />
+    <link rel="stylesheet" href="/connect.css" />
     <script src="/term.js" defer></script>
     <script src="/fit.js" defer></script>
     <script src="/i18n.js" defer></script>
@@ -36,6 +37,7 @@
         <button id="decisions" class="nav">
           <i data-i="bell"></i>Do decyzji<span class="count">0</span>
         </button>
+        <button id="people" class="nav"><i data-i="users"></i>Znajomi<span class="count"></span></button>
       </nav>
       <div class="sep"></div>
       <div class="row eyebrow">
@@ -148,6 +150,7 @@
             <div class="card team">
               <div class="row">
                 <h2>Zespół</h2>
+                <button id="autoPower" class="routeAction" type="button" hidden></button>
                 <span id="picked"></span>
               </div>
               <div id="agents"></div>
@@ -366,6 +369,7 @@
             </div>
           </div>
         </section>
+        <section id="friends" translate="no" hidden></section>
         <section id="prefs" hidden>
           <h1>Ustawienia</h1>
           <div class="card">
@@ -378,6 +382,8 @@
               Wersja oznacza wykrycie programu. Logowanie i zgody odbywają się w jego terminalu.
             </p>
           </div>
+          <div class="card" id="accountsCard" translate="no"></div>
+          <div class="card" id="phoneCard" translate="no"></div>
           <div class="card">
             <h2>Widok i powiadomienia</h2>
             <div class="setting">
@@ -455,7 +461,19 @@
               ><select id="webSearch" aria-describedby="searchHint"></select>
             </div>
           </div>
+          <p class="muted small" id="powerHint" hidden></p>
           <p class="muted small" id="searchHint" hidden></p>
+          <div class="fields">
+            <div id="accountField" hidden>
+              <label for="account">Konto</label>
+              <select id="account"></select>
+            </div>
+            <div id="accessField" hidden>
+              <label for="access">Dostęp do plików</label>
+              <select id="access"></select>
+            </div>
+          </div>
+          <p class="small" id="accessNote" hidden></p>
           <div class="setting" id="modelVerbose">
             <div>
               <label for="verbose">Więcej szczegółów</label>
@@ -537,6 +555,7 @@
         </button>
       </div>
       <p class="muted small" id="pickStatus" role="status" hidden></p>
+      <button class="routeAction" id="wholeComputer" type="button"><i data-i="monitor"></i><span>Cały komputer (folder domowy)</span></button>
       <label for="projectTitle">Nazwa w LOCH</label
       ><input id="projectTitle" maxlength="80" placeholder="Domyślnie nazwa folderu" />
       <div class="actions">

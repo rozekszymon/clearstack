@@ -1,0 +1,41 @@
+.connectForm { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-top: 18px; }
+.connectField { display: block; margin: 12px 0; }
+.connectForm .connectField { margin: 0; }
+.connectField > span { display: block; margin-bottom: 6px; color: var(--soft); font-size: 13px; }
+.connectField input, .connectField select { width: 100%; box-sizing: border-box; }
+.connectRow { margin: 16px 0; gap: 12px; }
+.connectRow p { margin: 2px 0 0; }
+.connectActions { flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.good { color: var(--green); }
+.warn { color: var(--amber); }
+.danger { color: #ee9a92; }
+#accessNote { color: var(--amber); }
+#autoPower { margin-left: auto; margin-right: 12px; }
+#autoPower[aria-pressed='true'] { color: var(--lilac); border-color: var(--accent); }
+.mono { font-family: var(--m); overflow-wrap: anywhere; }
+.pairing { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin: 18px 0; }
+.pairing img { width: 190px; height: 190px; border-radius: 8px; background: #fff; }
+.pairing p { margin: 4px 0; }
+.pairCode { font-size: 26px; letter-spacing: 3px; color: var(--lilac); }
+.signin { width: min(940px, 94vw); }
+.signinScreen { height: 420px; margin-top: 12px; padding: 10px; background: #101014; border-radius: 8px; overflow: hidden; }
+#friends { max-width: 880px; margin: auto; }
+#friends > .card, .friendList { margin-top: 22px; }
+.friendList { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.friend b { font-weight: 550; }
+.friend > p { margin: 6px 0 0; }
+.friendWork { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.friendWork p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.friendAgents { flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.friendAgent { gap: 7px; padding: 4px 10px 4px 5px; border: 1px solid var(--border); border-radius: 20px; font-size: 13px; color: var(--soft); }
+.friendAgent .avatar { width: 22px; height: 22px; }
+.friendAgent.working { color: var(--green); border-color: #3f7a60; }
+.friendAgent.waiting { color: var(--amber); border-color: #6a5638; }
+.friendAgent.done { color: var(--lilac); }
+.sharedProjects { margin: 18px 0; padding: 0; border: 0; }
+.sharedProjects label { gap: 9px; margin: 9px 0; }
+#friends .card .friend { background: #18181a; }
+@media (max-width: 620px) {
+  .connectForm { grid-template-columns: 1fr; }
+  .connectRow { flex-wrap: wrap; }
+}

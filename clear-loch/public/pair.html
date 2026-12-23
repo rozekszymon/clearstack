@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ClearLOCH</title>
+    <style>
+      body { margin: 0; padding: 32px 22px; background: #151516; color: #f4f3ee; font: 17px/1.5 system-ui, sans-serif; }
+      main { max-width: 380px; margin: auto; }
+      h1 { font-size: 26px; }
+      label { display: block; margin: 18px 0 6px; color: #a5a4ae; }
+      input, button { box-sizing: border-box; width: 100%; padding: 13px; border-radius: 9px; border: 1px solid #45444c; background: #1d1d1f; color: inherit; font: inherit; }
+      #code { font-size: 26px; letter-spacing: 5px; }
+      button { margin-top: 22px; background: #6d5ff0; border: 0; font-weight: 600; }
+      #note { min-height: 26px; color: #f9b974; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ClearLOCH</h1>
+      <p id="intro"></p>
+      <form id="form">
+        <label for="code" id="codeLabel"></label>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required />
+        <label for="name" id="nameLabel"></label>
+        <input id="name" maxlength="40" />
+        <button id="send"></button>
+      </form>
+      <p id="note" role="alert"></p>
+    </main>
+    <script src="/pair.js"></script>
+  </body>
+</html>
