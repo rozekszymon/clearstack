@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/term.css" />
     <link rel="stylesheet" href="/app.css" />
     <link rel="stylesheet" href="/models.css" />
+    <link rel="stylesheet" href="/graph.css" />
     <script src="/term.js" defer></script>
     <script src="/fit.js" defer></script>
     <script src="/i18n.js" defer></script>
@@ -130,11 +131,13 @@
                     <option value="team">Koordynacja</option>
                     <option value="parallel">Równolegle</option>
                     <option value="review">Tylko analiza</option>
+                    <option value="graph">Graf etapów</option>
                   </select>
                 </div>
                 <div class="flow" id="preview"></div>
                 <button id="projectLive" class="flex" hidden></button>
                 <p id="strategyNote" class="muted"></p>
+                <div id="graphEditor" translate="no" hidden></div>
                 <div id="leadPicker" hidden>
                   <label for="leadSelect">Koordynator tego zadania</label>
                   <select id="leadSelect"></select>
@@ -195,6 +198,7 @@
             >
           </div>
           <div id="waiting"></div>
+          <div id="inboxGraphs" translate="no" hidden></div>
           <div id="inboxUpdates" aria-label="Wiadomości od agentów" hidden></div>
         </section>
         <section id="room" hidden>
@@ -221,6 +225,7 @@
               <div id="savedModels"></div>
             </details>
           </div>
+          <div id="graphView" class="card" translate="no" hidden></div>
           <div id="liveFlow" class="flow"></div>
           <button id="pulseBar" aria-haspopup="dialog" aria-controls="pulseDialog">
             <span class="pulseHeading"

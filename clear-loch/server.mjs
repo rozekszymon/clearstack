@@ -8,7 +8,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { discover, buildCommand } from './providers.mjs';
-import { channelInfo, readMessages } from './channel.mjs';
+import { channelInfo, readMessages, addMessage } from './channel.mjs';
+import { GraphRun, validateGraph, suggestChecks } from './graph.mjs';
 import { TerminalSession } from './terminals.mjs';
 import { Projects, uid, check, localFolder, images, settings, isVFX, fromAgent } from './projects.mjs';
 import { previewInfo, previewImage, previewList } from './preview.mjs';
@@ -32,6 +33,8 @@ const assets = {
   '/models.css': 'public/models.css',
   '/flow.js': 'public/flow.js',
   '/i18n.js': 'public/i18n.js',
+  '/graph.js': 'public/graph.js',
+  '/graph.css': 'public/graph.css',
   '/term.js': 'node_modules/@xterm/xterm/lib/xterm.js',
   '/term.css': 'node_modules/@xterm/xterm/css/xterm.css',
   '/fit.js': 'node_modules/@xterm/addon-fit/lib/addon-fit.js',
@@ -195,13 +198,15 @@ export async function makeApp({
   spawn = (opts) => new TerminalSession(opts),
   testing = false,
   restartTimeoutMs = 8000,
+  runCheck,
 } = {}) {
   const db = new Projects(home, initial),
     token = Buffer.from(randomBytes(32).toString('hex'));
   let providers = await load(),
     picking = false;
   const live = new Map(),
-    starts = new Map();
+    starts = new Map(),
+    graphs = new Map();
   const metadata = () => ({
     version,
     projects: db.public(),
@@ -273,6 +278,7 @@ export async function makeApp({
       pictures: room.pictures.length,
       members,
       external: !!room.external,
+      ...(room.graph && { graph: graphRun(room).brief() }),
     };
   }
   function checkCapacity(extra) {
@@ -304,6 +310,56 @@ export async function makeApp({
       }
     }
   }
+  // The graph runner decides what runs next. Terminals, permissions and limits stay here.
+  function graphRun(room, fresh = false) {
+    if (graphs.has(room.id)) return graphs.get(room.id);
+    const project = db.get(room.project);
+    const directory = db.directory(room);
+    const key = (agent) => room.id + '/' + agent;
+    const pictures = room.pictures.map((name) => path.join(directory, name));
+    const run = new GraphRun({
+      directory,
+      cwd: project.path,
+      graph: room.graph,
+      room,
+      lang: room.lang,
+      context: db.context(room),
+      images: pictures,
+      preview: (agent) => previewInfo(directory, agent, room.lang),
+      ...(runCheck && { check: runCheck }),
+      fresh,
+      terminal(agent) {
+        if (starts.get(key(agent))?.pending) return 'running';
+        return live.get(key(agent))?.summary().state || 'exited';
+      },
+      stop: (agent) => live.get(key(agent))?.stop(),
+      tell(agent, note) {
+        try {
+          const sent = live.get(key(agent))?.message?.(note, true);
+          sent?.catch?.(() => {});
+          return sent;
+        } catch {
+          return false; // The agent is busy or waits for a permission. Try again on the next tick.
+        }
+      },
+      open(agent, prompt, reports) {
+        checkCapacity(1);
+        check(localFolder(project.path) === project.path, 'Zmieniono ścieżkę projektu. Zaimportuj go ponownie.');
+        const [member] = settings([room.team.find((s) => s.id === agent)], providers);
+        const command = buildCommand(fromAgent(providers, agent), member, prompt, pictures, reports);
+        return openTerminal(room, agent, command, project.path);
+      },
+      post(agent, kind, body) {
+        try {
+          addMessage(directory, room.id, agent, kind, body);
+        } catch {
+          // The chat is a view of the run. A locked database must not stop the graph.
+        }
+      },
+    });
+    graphs.set(room.id, run);
+    return run;
+  }
   function restartCommand(room, agent, project) {
     const directory = db.directory(room);
     check(localFolder(project.path) === project.path, 'Zmieniono ścieżkę projektu. Zaimportuj go ponownie.');
@@ -325,6 +381,12 @@ export async function makeApp({
       }
     }
     try {
+      if (room.graph) {
+        const run = graphRun(room),
+          stage = run.current(agent);
+        check(stage, 'Ten agent nie ma teraz etapu. Wznów graf.');
+        return buildCommand(provider, member, run.prompt(stage.id, true), paths, run.reports);
+      }
       return buildCommand(provider, member, promptFor(project, room, member, directory, true), paths);
     } catch (error) {
       throw new RangeError(error.message);
@@ -376,14 +438,23 @@ export async function makeApp({
         !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(input.task),
       'Podaj zadanie do 5000 znaków.',
     );
-    check(['team', 'parallel', 'review'].includes(strategy), 'Wybierz tryb zespołu.');
-    const team = settings(input.team, providers).filter((s) => s.enabled);
+    check(['team', 'parallel', 'review', 'graph'].includes(strategy), 'Wybierz tryb zespołu.');
+    let team = settings(input.team, providers).filter((s) => s.enabled);
+    const graph = strategy === 'graph' ? validateGraph(input.graph, team) : undefined;
+    if (graph) {
+      team = team.filter((m) => graph.stages.some((s) => s.agent === m.id));
+      // A stage ends with a report file, which these modes cannot write.
+      check(
+        !team.some((m) => ['read-only', 'plan'].includes(m.mode)),
+        'W grafie wybierz standardowy tryb pracy agentów. Tryb tylko do odczytu nie zapisze raportu.',
+      );
+    }
     if (strategy === 'review')
       for (const s of team) {
         s.mode = fromAgent(providers, s.id).modes.find((m) => ['read-only', 'plan'].includes(m.id))?.id || '';
       }
-    check(team.length > 0, 'Wybierz co najmniej jednego agenta.');
-    checkCapacity(team.length);
+    check(team.length > 0 || graph, 'Wybierz co najmniej jednego agenta.');
+    checkCapacity(graph ? Math.min(1, team.length) : team.length);
     const refs = images(input.images || []);
     const previous = db.continuation(input.context, project);
     const id = uid();
@@ -397,6 +468,7 @@ export async function makeApp({
       task: input.task.trim(),
       parent: previous?.room,
       strategy,
+      ...(graph && { graph }),
       team,
       clients: team.map((s) => {
         const p = fromAgent(providers, s.id);
@@ -417,13 +489,16 @@ export async function makeApp({
       paths = refs.map((r) => path.join(directory, r.name));
     const commands = team.map((s) => {
       try {
-        return buildCommand(fromAgent(providers, s.id), s, promptFor(p, room, s, directory), paths);
+        // In a graph this only validates the settings. Each stage builds its own command.
+        const prompt = graph ? 'check' : promptFor(p, room, s, directory);
+        return buildCommand(fromAgent(providers, s.id), s, prompt, paths);
       } catch (e) {
         throw new RangeError(e.message);
       }
     });
     db.create(room, refs, previous);
-    for (const [i, s] of team.entries()) openTerminal(room, s.id, commands[i], p.path);
+    if (graph) graphRun(room, true).tick();
+    else for (const [i, s] of team.entries()) openTerminal(room, s.id, commands[i], p.path);
     return summary(room);
   }
 
@@ -451,7 +526,7 @@ export async function makeApp({
     if (name === 'settings') {
       const p = db.get(b.project);
       const team = settings(b.team, providers);
-      check(['team', 'parallel', 'review'].includes(b.strategy));
+      check(['team', 'parallel', 'review', 'graph'].includes(b.strategy));
       for (const s of team) {
         const provider = fromAgent(providers, s.id);
         if (!provider.available) {
@@ -480,7 +555,14 @@ export async function makeApp({
       const list = db.data.rooms.map((r) => summary(r)).sort((a, b) => b.updated - a.updated);
       return testing ? list : readCounters(list, starts, db.data.projects);
     }
+    if (name === 'checks') return { checks: suggestChecks(localFolder(db.get(b.project).path)) };
     const r = db.room(b.room);
+    if (name === 'graph') {
+      check(r.graph, 'Ta sesja nie ma grafu etapów.');
+      const run = graphRun(r);
+      if (b.op) run.act(b);
+      return run.view();
+    }
     if (name === 'note-images') return uploadNote(summary(r), b.images, db.home);
     if (name === 'messages') return messages(r, { before: b.before });
     if (name === 'room') {
@@ -491,6 +573,7 @@ export async function makeApp({
         team: r.team,
         clients: r.clients,
         strategy: r.strategy,
+        stageGraph: r.graph,
         files: r.pictures,
         context: db.context(r),
       };
@@ -555,7 +638,12 @@ export async function makeApp({
     server.once('listening', () => alias.listen(4802, host));
     server.once('close', () => { if (alias.listening) alias.close(); });
   }
+  const timer = setInterval(() => {
+    for (const run of graphs.values()) run.tick();
+  }, 400);
   server.on('close', () => {
+    clearInterval(timer);
+    for (const run of graphs.values()) run.close();
     for (const t of live.values()) t.stop();
   });
   return server;

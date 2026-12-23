@@ -522,3 +522,67 @@ test('continuation snapshots a reviewed brief in the same project and keeps prev
   assert.equal(second.context, context.text);
   assert.equal(second.parent, first.id);
 });
+
+test('a stage graph runs a real check, returns its failure and waits for the person', async (t) => {
+  const { projectA, send, home, spawned, start } = await fixture(t);
+  const project = await send('import', { path: projectA });
+  fs.writeFileSync(path.join(projectA, 'package.json'), '{"scripts":{"test":"node --test"}}');
+  assert.deepEqual((await send('checks', { project: project.id })).checks, ['npm test']);
+  const stage = (id, extra) => ({ id, title: id, kind: 'agent', agent: 'codex', needs: [], work: 'Praca', attempts: 3, routes: [], ...extra });
+  const input = {
+    ...submission(project.id),
+    strategy: 'graph',
+    team: [member('codex'), member('claude')],
+    graph: {
+      done: 'Plik istnieje',
+      minutes: 10,
+      maxRuns: 10,
+      stages: [
+        stage('build'),
+        stage('verify', {
+          kind: 'check',
+          needs: ['build'],
+          check: '"' + process.execPath + '" -e "require(\'fs\').statSync(\'done.txt\')"',
+          routes: [{ outcome: 'failed', to: 'build' }],
+        }),
+        stage('ready', { kind: 'human', needs: ['verify'] }),
+      ],
+    },
+  };
+  await send('launch', { ...input, requestId: requestId(), team: [member('codex', { mode: 'read-only' })] }, 400);
+  await send('launch', { ...input, requestId: requestId(), graph: { stages: [] } }, 400);
+  const { id: room, graph, members } = await send('launch', input);
+  assert.deepEqual(members.map((m) => m.id), ['codex']);
+  assert.equal(graph.stages[0].state, 'running');
+  assert.equal(spawned.length, 1);
+  assert.ok(spawned[0].opts.args.includes('--add-dir'));
+  const view = () => send('graph', { room });
+  const report = async (outcome) => {
+    const { stages } = await view();
+    fs.writeFileSync(
+      path.join(home, 'rooms', room, 'reports', stages.build.ticket + '.json'),
+      JSON.stringify({ outcome, summary: 'Gotowe' }),
+    );
+  };
+  const until = async (ready) => {
+    for (let i = 0; i < 100; i++) {
+      const data = await view();
+      if (ready(data)) return data;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.fail('The graph did not reach the expected state.');
+  };
+  await report('passed');
+  await until((d) => d.stages.build.tries === 2);
+  assert.match(spawned[1].opts.args.at(-1), /ENOENT/);
+  fs.writeFileSync(path.join(projectA, 'done.txt'), '');
+  await report('passed');
+  const { stages } = await until((d) => d.stages.ready.state === 'human');
+  assert.equal((await send('messages', { room })).length, 2);
+  await send('graph', { room, op: 'approve', stage: 'ready', ticket: 'old' }, 400);
+  const second = await start();
+  assert.equal((await second.send('graph', { room })).stages.ready.ticket, stages.ready.ticket);
+  await second.send('graph', { room, op: 'approve', stage: 'ready', ticket: stages.ready.ticket });
+  assert.equal((await second.send('graph', { room })).status, 'done');
+  assert.equal(spawned.length, 2);
+});

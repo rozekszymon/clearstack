@@ -2,7 +2,7 @@
 
 Run Codex, Claude Code, Gemini and GitHub Copilot CLI in one local browser window. Give each agent a role, check their work side by side and send a screenshot to one agent or the whole team. Switch between English and Polish in the header.
 
-[Run locally](#run-locally) · [First session](#your-first-session) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
+[Run locally](#run-locally) · [First session](#your-first-session) · [Stage graphs](#stage-graphs) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
 
 ![Codex, Claude and Gemini discussing offline route search, with two screenshots ready to send to all three agents and a context meter for each](docs/session.png)
 
@@ -34,7 +34,7 @@ Try this in a project with an existing search feature.
 
 > Codex, cache saved routes for offline search. Claude, test a first visit offline, cached results and reconnecting. Gemini, check both route cards at 390 px and 768 px and share a preview. Agree on file ownership before editing. Report what passed and what still needs work.
 
-The agents share the working directory. **Coordinated** gives the first agent the lead. **Parallel** asks agents to split the files. **Analysis only** requests read-only or plan mode where supported. Check the launch settings before starting.
+The agents share the working directory. **Coordinated** gives the first agent the lead. **Parallel** asks agents to split the files. **Analysis only** requests read-only or plan mode where supported. **Stage graph** runs the work in steps with real checks, see [Stage graphs](#stage-graphs). Check the launch settings before starting.
 
 | During a session | Where to go |
 | --- | --- |
@@ -77,6 +77,46 @@ ClearLOCH saves each image once in the room folder and sends its local path to t
 ![Separate simulated terminal output for Codex, Claude and Gemini in the same ClearLOCH session](docs/terminals.png)
 
 </details>
+
+## Stage graphs
+
+Choose **Collaboration → Stage graph** when the task has more than one step and you want to stop passing results between agents by hand. LOCH starts every stage as soon as its inputs are ready, runs your check command itself and sends a failure back to the stage that can fix it.
+
+![A stage graph with two parallel designs, one decision, a user approval, build, tests and review. Dashed arrows show where each failure returns.](docs/stage-graph.png)
+
+Three templates fill in the stages. You can edit every one of them.
+
+| Template | Stages |
+| --- | --- |
+| **Architecture** | Requirements, two independent designs in parallel, one decision, your approval, build, tests, review |
+| **Bug repair** | Reproduce, patch, tests, review |
+| **Quick loop** | One agent works until the command passes or its attempts run out |
+
+A stage is an **Agent**, a **Command** or **Your decision**. Click it to set the agent, the instructions, the stages it starts after, the number of attempts and where each failed outcome returns. Write the **Acceptance criteria** once and every stage receives them.
+
+![The stage editor with the Build stage selected](docs/graph-editor.png)
+
+### How a run moves
+
+1. Each stage starts a fresh CLI process. It receives the task, the criteria and short results from the stages before it, not the whole conversation. Stages that use different agents can run at the same time. Two stages with the same agent take turns, so add a second copy of a CLI to run them in parallel.
+2. The agent ends by writing a small JSON report with an outcome and a summary. LOCH closes that terminal and starts what comes next, usually within half a second.
+3. A command passes only with exit code 0. A failure returns with its output, and only the target stage and the work built on it run again. In this example the empty export lost its headers, so **Tests** returned to **Build**.
+4. When the same failure comes back after a repair, the next prompt says so and asks for a different cause.
+5. An unknown outcome is rejected. It never counts as approval.
+
+![Build is on its second attempt with the output of the failed test](docs/graph-return.png)
+
+The graph stops and asks you when an agent is blocked, closes without a report, or reaches a limit on attempts, runs or time. Answer in the note field and continue from that stage. Waiting for you does not use the time limit. Runs that need you also appear in **Approvals**.
+
+![Design approval shows the decision, the rejected option and the files to change](docs/graph-approval.png)
+
+Progress is saved after every step in `rooms/<session>/graph.json`. After a LOCH restart the finished stages stay finished and the interrupted one waits for **Resume**. **Return to this stage** sends the work back to any stage with your note. **Reuse task** copies the graph to a new task.
+
+Check commands run in the project folder with your permissions, without a CLI approval prompt, and stop after ten minutes. The editor lists them before you start. LOCH suggests a command from files such as `package.json` and never loads a graph from a repository. An agent can edit the tests that your command runs, so keep a review or **Your decision** at the end of important work.
+
+So that handing over a report does not need a permission each time, LOCH gives Codex (`--add-dir`) and Claude Code (`--add-dir` and an `Edit` rule) access to the session's `reports` folder only. Gemini and Copilot may ask. Other permission prompts work as usual. Read-only and plan modes cannot write a report, so a graph needs the standard mode.
+
+The design follows the harness, loop and graph split described in [this guide](https://x.com/rel1vs337/status/2131402716123406647).
 
 ## Supported agents
 
@@ -129,6 +169,6 @@ The folder stores project paths, settings, tasks, screenshots and room history. 
 
 ## Development
 
-From `clear-loch`, run `npm test`. The suite uses temporary folders and simulated launches. It covers project import, parallel agents, request checks, approvals, terminal I/O, usage counters and channel isolation. It sends no tasks to AI accounts. Node 22 may print an experimental SQLite notice.
+From `clear-loch`, run `npm test`. The suite uses temporary folders and simulated launches. It covers project import, stage graphs, parallel agents, request checks, approvals, terminal I/O, usage counters and channel isolation. It sends no tasks to AI accounts. Node 22 may print an experimental SQLite notice.
 
 [ClearStack](../README.md) · [MIT license](../LICENSE) · [Security](../SECURITY.md)

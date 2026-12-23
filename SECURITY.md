@@ -38,6 +38,8 @@ Audited 2026-12-22 against our standard (RBAC only, least privilege, deny by def
 - **ClearMap `--lan` is plain HTTP.** Someone who can watch the traffic of that network can read the pairing cookie. A
   paired device stays paired for a year; delete `~/.config/clearmap/lan-secret` and restart to unpair all of them. Use
   it on your home network only.
+- **ClearLOCH stage graphs run the check commands you type** in the project folder, with your permissions and without a CLI
+  approval. LOCH shows them before the start and never loads a graph or a command from a repository.
 - **ClearLOCH approvals guard against mistakes, not against a hostile agent.** Any program under your local account,
   the agents included, can read the page's token and answer a prompt.
 
