@@ -19,12 +19,14 @@ export async function readCounters(rooms, starts, projects = []) {
                 ? claudeUsage
                 : null;
           if (!meter) return;
-          const started = starts?.get(r.id + '/' + m.id)?.startedAt ?? r.created;
+          const entry = starts?.get(r.id + '/' + m.id);
+          const started = entry?.startedAt ?? r.created;
           const result = await meter(
             r.id,
             m.id,
             started,
             projects.find((p) => p.id === r.project)?.path,
+            entry?.account,
           ).catch(() => null);
           if (result)
             m.usage = {

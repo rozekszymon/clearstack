@@ -7,12 +7,14 @@
     <title>ClearLOCH</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237669ee'/%3E%3Cpath fill='white' d='M4 10 16 3 28 10 16 17ZM4 14 16 21 28 14V19L16 26 4 19Z'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23004739'/%3E%3Cpath fill='white' d='M4 10 16 3 28 10 16 17ZM4 14 16 21 28 14V19L16 26 4 19Z'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="/term.css" />
     <link rel="stylesheet" href="/app.css" />
     <link rel="stylesheet" href="/models.css" />
     <link rel="stylesheet" href="/graph.css" />
+    <link rel="stylesheet" href="/connect.css" />
+    <link rel="stylesheet" href="/crew.css" />
     <script src="/term.js" defer></script>
     <script src="/fit.js" defer></script>
     <script src="/i18n.js" defer></script>
@@ -20,14 +22,31 @@
     <script src="/app.js" type="module"></script>
   </head>
   <body>
-    <aside id="rail">
-      <div class="brand">
-        <svg width="29" height="32" viewBox="0 0 32 32" fill="#9285ff">
-          <path d="M1 9 16 1l15 8-15 8zm7 0 8 4 8-4-8-4Z" fill-rule="evenodd" />
-          <path d="m1 12 15 8 15-8v4l-15 8-15-8Z" opacity=".8" />
-          <path d="m1 19 15 8 15-8v4l-15 8-15-8Z" opacity=".53" /></svg
-        ><span>CLEAR<b>LOCH</b></span>
+    <header class="row">
+      <div class="flex trail">
+        <button id="menu" aria-label="Otwórz menu"><i data-i="menu"></i></button>
+        <span class="brand">Clear Loch</span>
+        <button id="projectInfo"></button>
       </div>
+      <div class="flex">
+        <a
+          class="flex quiet"
+          id="studio"
+          target="_blank"
+          rel="noopener"
+          href="http://127.0.0.1:4799/"
+          hidden
+          >Studio VFX<i data-i="arrow-up-right"></i
+        ></a>
+        <button id="voice" class="flex" aria-pressed="false" title="Tryb głosowy" aria-label="Tryb głosowy"><i data-i="mic"></i><span>Głos</span></button>
+        <select id="lang" aria-label="Język">
+          <option value="pl">PL</option>
+          <option value="en">EN</option>
+        </select>
+        <button id="badge" class="flex idle"><i data-i="activity"></i><span>Sesje</span></button>
+      </div>
+    </header>
+    <aside id="rail">
       <nav>
         <button id="new" class="nav"><i data-i="square-pen"></i>Nowe zadanie</button>
         <button id="sessions" class="nav">
@@ -36,6 +55,7 @@
         <button id="decisions" class="nav">
           <i data-i="bell"></i>Do decyzji<span class="count">0</span>
         </button>
+        <button id="people" class="nav"><i data-i="users"></i>Znajomi<span class="count"></span></button>
       </nav>
       <div class="sep"></div>
       <div class="row eyebrow">
@@ -50,35 +70,11 @@
         <div id="recent"></div>
       </div>
       <div class="bottom">
-        <button id="preferences" class="nav"><i data-i="sliders-horizontal"></i>Ustawienia<span id="version" class="small muted" style="margin-left:auto"></span></button>
-        <div id="health" class="flex"><span class="dot"></span><span>Łączenie…</span></div>
+        <button id="preferences" class="nav"><i data-i="sliders-horizontal"></i>Ustawienia</button>
       </div>
     </aside>
     <button id="scrim" aria-label="Zamknij menu" hidden></button>
     <div class="main">
-      <header class="row">
-        <div class="flex trail">
-          <button id="menu" aria-label="Otwórz menu"><i data-i="menu"></i></button>
-          <i data-i="folder-open"></i><button id="projectInfo"></button><span class="slash">/</span
-          ><span id="pageName">Nowe zadanie</span>
-        </div>
-        <div class="flex">
-          <a
-            class="flex quiet"
-            id="studio"
-            target="_blank"
-            rel="noopener"
-            href="http://127.0.0.1:4799/"
-            hidden
-            >Studio VFX<i data-i="arrow-up-right"></i
-          ></a>
-          <select id="lang" aria-label="Język">
-            <option value="pl">PL</option>
-            <option value="en">EN</option>
-          </select>
-          <button id="badge" class="flex idle"><i data-i="activity"></i><span>Sesje</span></button>
-        </div>
-      </header>
       <main>
         <section id="create" hidden>
           <div class="row pageTitle">
@@ -134,7 +130,7 @@
                     <option value="graph">Graf etapów</option>
                   </select>
                 </div>
-                <div class="flow" id="preview"></div>
+                <div id="preview"></div>
                 <button id="projectLive" class="flex" hidden></button>
                 <p id="strategyNote" class="muted"></p>
                 <div id="graphEditor" translate="no" hidden></div>
@@ -148,6 +144,7 @@
             <div class="card team">
               <div class="row">
                 <h2>Zespół</h2>
+                <button id="autoPower" class="routeAction" type="button" hidden></button>
                 <span id="picked"></span>
               </div>
               <div id="agents"></div>
@@ -213,6 +210,7 @@
               <button id="resume" class="primary"><i data-i="corner-up-right"></i>Kontynuuj</button>
             </div>
           </div>
+          <div id="liveFlow"></div>
           <div class="card" id="recap" hidden></div>
           <div class="roomDetails">
             <details class="card" id="brief">
@@ -226,7 +224,6 @@
             </details>
           </div>
           <div id="graphView" class="card" translate="no" hidden></div>
-          <div id="liveFlow" class="flow"></div>
           <button id="pulseBar" aria-haspopup="dialog" aria-controls="pulseDialog">
             <span class="pulseHeading"
               ><i data-i="activity"></i><strong id="pulseTitle" role="status"></strong
@@ -366,6 +363,7 @@
             </div>
           </div>
         </section>
+        <section id="friends" translate="no" hidden></section>
         <section id="prefs" hidden>
           <h1>Ustawienia</h1>
           <div class="card">
@@ -378,6 +376,8 @@
               Wersja oznacza wykrycie programu. Logowanie i zgody odbywają się w jego terminalu.
             </p>
           </div>
+          <div class="card" id="accountsCard" translate="no"></div>
+          <div class="card" id="phoneCard" translate="no"></div>
           <div class="card">
             <h2>Widok i powiadomienia</h2>
             <div class="setting">
@@ -410,6 +410,32 @@
         </section>
       </main>
     </div>
+    <section id="voicePanel" aria-label="Tryb głosowy" hidden>
+      <div class="row">
+        <h2>Tryb głosowy</h2>
+        <button id="voiceClose" class="close" aria-label="Zamknij"><i data-i="x"></i></button>
+      </div>
+      <textarea id="voiceText" maxlength="4000" aria-label="Twoja wiadomość"></textarea>
+      <p id="voiceNote" class="muted small" role="status" translate="no"></p>
+      <div class="flex">
+        <button id="voiceTalk" class="btn" type="button" translate="no"><i data-i="mic"></i><span></span></button>
+        <button id="voiceSend" class="primary" type="button" translate="no"></button>
+      </div>
+      <div class="flex voiceOptions">
+        <label class="flex"><input id="voiceRead" type="checkbox" />Czytaj na głos</label>
+        <label class="flex"><input id="voiceFree" type="checkbox" />Słuchaj po pytaniu</label>
+      </div>
+    </section>
+    <footer id="status" class="row">
+      <div id="health" class="flex"><span class="dot"></span><span>Łączenie…</span></div>
+      <span id="version"></span>
+    </footer>
+    <nav id="dock" aria-label="Menu dolne">
+      <button data-go="create">Nowe</button>
+      <button data-go="history">Sesje</button>
+      <button data-go="inbox">Decyzje<span class="count" hidden></span></button>
+      <button data-go="friends">Znajomi</button>
+    </nav>
     <dialog id="agentDialog" aria-labelledby="agentName">
       <div class="row modelHeader">
         <div>
@@ -455,7 +481,19 @@
               ><select id="webSearch" aria-describedby="searchHint"></select>
             </div>
           </div>
+          <p class="muted small" id="powerHint" hidden></p>
           <p class="muted small" id="searchHint" hidden></p>
+          <div class="fields">
+            <div id="accountField" hidden>
+              <label for="account">Konto</label>
+              <select id="account"></select>
+            </div>
+            <div id="accessField" hidden>
+              <label for="access">Dostęp do plików</label>
+              <select id="access"></select>
+            </div>
+          </div>
+          <p class="small" id="accessNote" hidden></p>
           <div class="setting" id="modelVerbose">
             <div>
               <label for="verbose">Więcej szczegółów</label>
@@ -537,6 +575,7 @@
         </button>
       </div>
       <p class="muted small" id="pickStatus" role="status" hidden></p>
+      <button class="routeAction" id="wholeComputer" type="button"><i data-i="monitor"></i><span>Cały komputer (folder domowy)</span></button>
       <label for="projectTitle">Nazwa w LOCH</label
       ><input id="projectTitle" maxlength="80" placeholder="Domyślnie nazwa folderu" />
       <div class="actions">

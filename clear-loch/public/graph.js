@@ -39,7 +39,11 @@ export const graphReason = (g) =>
   g.status === 'paused'
     ? reasons[g.reason] || g.reason
     : g.status === 'done'
-      ? say('Graf ukończony', 'Graph complete')
+      ? g.goal
+        ? say('Cel osiągnięty', 'Goal reached')
+        : (g.rounds || g.graph?.rounds) > 1
+          ? say('Rundy wykorzystane', 'All rounds used')
+          : say('Graf ukończony', 'Graph complete')
       : g.status === 'stopped'
         ? say('Graf zatrzymany', 'Graph stopped')
         : '';
@@ -67,13 +71,47 @@ const item = (id, kind, title, needs, work, extra = {}) => ({
   check: '',
   attempts: 3,
   routes: [],
+  power: 'auto',
   ...extra,
 });
 const back = (outcome, to) => ({ outcome, to });
 
 // lead owns the changes, other works independently. With one agent the branches run in turn.
 export function templates(lead, other, command = '') {
+  // Both agents argue before one of them builds. Without a known command the reviewer tests the result.
+  const autopilot = [
+    item('propose', 'agent', say('Pomysł', 'Proposal'), [], say(
+      'Obejrzyj obecny stan projektu i zadanie. Zaproponuj jeden następny krok, który da użytkownikowi najwięcej, i do trzech alternatyw. Podaj powód, koszt i sposób sprawdzenia. Nie zmieniaj plików.',
+      'Look at the current state of the project and the task. Propose the one next step that brings the user the most, and up to three alternatives. Give the reason, the cost and how to verify it. Do not change files.',
+    ), { agent: lead }),
+    item('challenge', 'agent', say('Dyskusja', 'Discussion'), ['propose'], say(
+      'Odpowiedz autorowi pomysłu. Sprawdź jego założenia w projekcie, wskaż słabe miejsca i zaproponuj coś lepszego, jeśli istnieje. Nie zgadzaj się z grzeczności. Nie zmieniaj plików.',
+      'Answer the author of the proposal. Check the assumptions against the project, name the weak points and propose something better if it exists. Do not agree out of politeness. Do not change files.',
+    ), { agent: other }),
+    item('build', 'agent', say('Budowa', 'Build'), ['propose', 'challenge'], say(
+      'Rozstrzygnij dyskusję, zapisz wybór z powodem i wykonaj go w całości. Dodaj test. Jesteś jedynym właścicielem zmian w plikach. Nie wdrażaj niczego do chmury.',
+      'Settle the discussion, write down the choice with its reason and complete it. Add a test. You are the only owner of file changes. Do not deploy anything to the cloud.',
+    ), { agent: lead, attempts: 4 }),
+    ...(command
+      ? [item('verify', 'check', say('Testy', 'Tests'), ['build'], '', { check: command, attempts: 4, routes: [back('failed', 'build')] })]
+      : []),
+    item('judge', 'agent', say('Ocena', 'Verdict'), [command ? 'verify' : 'build'], say(
+      'Sprawdź wynik jak wymagający użytkownik: uruchom go, jeśli się da, i porównaj z zadaniem oraz kryteriami. Nie zmieniaj plików. Zgłoś wrong_result z dowodem albo passed i napisz, czego jeszcze brakuje.',
+      'Check the result like a demanding user: run it if you can and compare it with the task and criteria. Do not change files. Report wrong_result with evidence, or passed, and say what is still missing.',
+    ), { agent: other, power: 'max', attempts: 4, routes: [back('wrong_result', 'build')] }),
+  ];
   return {
+    autopilot: {
+      label: say('Autopilot', 'Autopilot'),
+      hint: say(
+        'Agenci sami wybierają następny krok, dyskutują, budują i oceniają. Powtarzają rundy do osiągnięcia celu albo limitu.',
+        'Agents choose the next step, argue, build and judge on their own. They repeat rounds until the goal or a limit is reached.',
+      ),
+      minutes: 240,
+      maxRuns: 40,
+      rounds: 5,
+      stages: autopilot,
+    },
     architecture: {
       label: say('Architektura', 'Architecture'),
       hint: say(
@@ -98,7 +136,7 @@ export function templates(lead, other, command = '') {
         item('decide', 'agent', say('Wybór i plan', 'Decision and plan'), ['design_a', 'design_b'], say(
           'Porównaj oba projekty z wymaganiami. Rozstrzygnij sprzeczności, wybierz jeden wariant i zapisz decyzję z odrzuconą alternatywą oraz planem plików do zmiany. Nie zmieniaj jeszcze plików projektu.',
           'Compare both designs with the requirements. Resolve contradictions, pick one and write down the decision, the rejected alternative and the files to change. Do not change project files yet.',
-        ), { agent: lead, routes: [back('missing_input', 'brief')] }),
+        ), { agent: lead, power: 'max', routes: [back('missing_input', 'brief')] }),
         item('approve', 'human', say('Zgoda na projekt', 'Design approval'), ['decide'], say(
           'Sprawdź decyzję i plan, zanim ktokolwiek zmieni pliki.',
           'Check the decision and the plan before anyone changes files.',
@@ -111,7 +149,7 @@ export function templates(lead, other, command = '') {
         item('review', 'agent', say('Przegląd', 'Review'), ['verify'], say(
           'Porównaj zmiany z zatwierdzonym planem i kryteriami. Sprawdź bezpieczeństwo i przypadki brzegowe. Nie zmieniaj plików. Zgłoś wrong_result z konkretnym dowodem albo passed.',
           'Compare the changes with the approved plan and criteria. Check security and edge cases. Do not change files. Report wrong_result with concrete evidence, or passed.',
-        ), { agent: other, attempts: 4, routes: [back('wrong_result', 'build')] }),
+        ), { agent: other, power: 'max', attempts: 4, routes: [back('wrong_result', 'build')] }),
       ],
     },
     repair: {
@@ -135,7 +173,7 @@ export function templates(lead, other, command = '') {
         item('review', 'agent', say('Przegląd', 'Review'), ['verify'], say(
           'Sprawdź, czy poprawka usuwa przyczynę i nie psuje innych przypadków. Nie zmieniaj plików. Zgłoś wrong_result z dowodem albo passed.',
           'Check that the patch removes the cause and does not break other cases. Do not change files. Report wrong_result with evidence, or passed.',
-        ), { agent: other, attempts: 4, routes: [back('wrong_result', 'patch')] }),
+        ), { agent: other, power: 'max', attempts: 4, routes: [back('wrong_result', 'patch')] }),
       ],
     },
     loop: {
@@ -229,7 +267,7 @@ export function drawGraph(target, stages, { state = {}, selected = '', pick, who
     node.style.left = at.get(s.id).x + 'px';
     node.style.top = at.get(s.id).y + 'px';
     const note = live
-      ? stateNames[live.state] + (live.tries ? ` · ${live.tries}/${live.limit}` : '')
+      ? stateNames[live.state] + (live.tries ? ` · ${live.tries}/${live.limit}` : '') + (live.power === 'light' ? say(' · lżej', ' · light') : live.power === 'max' ? say(' · maks.', ' · max') : '')
       : s.kind === 'agent'
         ? who(s.agent)
         : kindNames[s.kind];
@@ -302,6 +340,7 @@ export class GraphEditor {
       done: this.graph.done,
       minutes: this.graph.minutes,
       maxRuns: this.graph.maxRuns,
+      rounds: this.graph.rounds || 1,
       stages: this.graph.stages,
     };
   }
@@ -367,8 +406,9 @@ export class GraphEditor {
     );
     const limits = el('div', 'graphFields');
     limits.append(
-      this.number(say('Limit czasu (min)', 'Time limit (min)'), graph.minutes, 5, 600, (v) => (graph.minutes = v)),
-      this.number(say('Limit uruchomień', 'Run limit'), graph.maxRuns, 1, 100, (v) => (graph.maxRuns = v)),
+      this.number(say('Limit czasu (min)', 'Time limit (min)'), graph.minutes, 5, 1440, (v) => (graph.minutes = v)),
+      this.number(say('Limit uruchomień', 'Run limit'), graph.maxRuns, 1, 300, (v) => (graph.maxRuns = v)),
+      this.number(say('Rundy', 'Rounds'), graph.rounds || 1, 1, 50, (v) => (graph.rounds = v)),
     );
     box.append(done, limits);
     this.note = el('p', 'small graphNote');
@@ -461,6 +501,18 @@ export class GraphEditor {
     );
     if (s.kind === 'agent')
       head.append(this.select(say('Agent', 'Agent'), this.agents.map((a) => [a, this.who(a)]), s.agent, (v) => (s.agent = v)));
+    if (s.kind === 'agent') {
+      const power = this.select(say('Moc etapu', 'Stage power'), [
+        ['auto', say('Automatyczna', 'Automatic')],
+        ['max', say('Zawsze maksimum', 'Always maximum')],
+        ['light', say('Drobiazg, zacznij niżej', 'Small, start lower')],
+      ], s.power || 'auto', (v) => (s.power = v));
+      power.title = say(
+        'Działa dla agentów z mocą „Automatyczna”. Poprawki zawsze idą na maksimum.',
+        'Applies to agents with automatic effort. Retries always run at the maximum.',
+      );
+      head.append(power);
+    }
     if (s.kind !== 'human') head.append(this.number(say('Próby', 'Attempts'), s.attempts, 1, 8, (v) => (s.attempts = v)));
     box.append(head);
     if (s.kind !== 'check')
@@ -584,6 +636,7 @@ export class GraphView {
     head.append(
       label,
       el('span', 'muted small', [
+        ...(data.graph.rounds > 1 ? [say('Runda ', 'Round ') + (data.round || 1) + '/' + data.graph.rounds] : []),
         passed + '/' + data.graph.stages.length + ' ' + say('etapów', 'stages'),
         data.runs + '/' + data.limits.maxRuns + ' ' + say('uruchomień', 'runs'),
         duration(data.spent) + ' / ' + data.limits.minutes + ' min',
@@ -599,6 +652,14 @@ export class GraphView {
     this.details = el('div');
     this.box.append(this.details);
     this.redraw();
+    if (data.history?.length) {
+      const list = el('details', 'graphLog');
+      list.open = this.roundsOpen;
+      list.ontoggle = () => (this.roundsOpen = list.open);
+      list.append(el('summary', '', say('Poprzednie rundy', 'Earlier rounds') + ' · ' + data.history.length));
+      for (const h of [...data.history].reverse()) list.append(el('strong', '', say('Runda ', 'Round ') + h.round), el('pre', '', h.summary));
+      this.box.append(list);
+    }
     this.drawEvents(data);
     // Bring the stage that works or waits into view on narrow screens.
     const now = this.map.querySelector('.is-human, .is-running, .is-checking');
@@ -708,6 +769,7 @@ export class GraphView {
       resumed: say('wznowiony', 'resumed'),
       stopped: say('zatrzymany', 'stopped'),
       done: say('ukończony', 'complete'),
+      round: say('nowa runda', 'new round'),
     };
     const list = el('details', 'graphLog');
     list.open = this.logOpen;

@@ -1,6 +1,5 @@
 'use strict';
 import {
-  LochFlow,
   readDecision,
   answerDecision,
   samePrompt,
@@ -15,6 +14,9 @@ import {
   queueState,
   noteRoute,
 } from './flow.js';
+import { Connect } from './connect.js';
+import { Crew } from './crew.js';
+import { Voice } from './voice.js';
 import { GraphEditor, GraphView, graphReason, graphWaits } from './graph.js';
 const { t: tr, lang } = window.I18N,
   english = lang === 'en';
@@ -43,6 +45,7 @@ const titles = {
   inbox: tr('Do decyzji'),
   room: tr('Sesja'),
   prefs: tr('Ustawienia'),
+  friends: english ? 'Friends' : 'Znajomi',
 };
 const labels = { codex: 'Codex', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot' };
 const roles = {
@@ -62,6 +65,7 @@ const efforts = {
   max: tr('Maksymalna'),
   ultra: 'Ultra',
   persistent: 'Persistent',
+  auto: english ? 'Auto max' : 'Auto maks.',
 };
 const status = {
   running: tr('Otwarta'),
@@ -89,6 +93,8 @@ quietMinutes.value = ['0', '1', '3', '5', '10'].includes(saved.quietMinutes) ? s
 quietMinutes.onchange = () => (saved.quietMinutes = quietMinutes.value);
 const hintFor = (m) => agentHint(m, Number(quietMinutes.value));
 let connected = false;
+// crypto.randomUUID needs HTTPS or localhost. A paired phone uses plain HTTP on the home network.
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
 function displayStatus(m, state = m.state, room = active) {
   if (!connected && running(m)) return 'offline';
   if (state !== m.state) return state;
@@ -210,25 +216,29 @@ function go(next) {
     history.replaceState(
       null,
       '',
-      next === 'history' ? '#sessions' : next === 'inbox' ? '#approvals' : location.pathname,
+      next === 'history' ? '#sessions' : next === 'inbox' ? '#approvals' : next === 'friends' ? '#friends' : location.pathname,
     );
   serial++;
   closeTerminal();
   page = next;
+  if (next !== 'room') setTimeout(() => voice.draw());
   for (const key of Object.keys(titles)) $(key).hidden = key !== page;
   for (const [id, key] of Object.entries({
     new: 'create',
     sessions: 'history',
     decisions: 'inbox',
     preferences: 'prefs',
+    people: 'friends',
   }))
     $(id).classList.toggle('active', key === next);
-  $('pageName').textContent = titles[next];
+  for (const b of $('dock').children)
+    b.classList.toggle('active', b.dataset.go === (next === 'room' ? 'history' : next));
   $('room').classList.remove('big');
   menu(false);
   if (next === 'history') historyList();
   if (next === 'inbox') pendingList();
   if (next === 'prefs') prefs();
+  if (next === 'friends') connect.friends();
   if (next !== 'room') drawProjectSessions();
   window.scrollTo(0, 0);
 }
@@ -238,6 +248,10 @@ function menu(show) {
 }
 $('menu').onclick = () => menu(true);
 $('scrim').onclick = () => menu(false);
+for (const b of $('dock').children) {
+  const source = { create: 'new', history: 'sessions', inbox: 'decisions', friends: 'people' }[b.dataset.go];
+  b.onclick = () => $(source).click();
+}
 function projectHistory(filter = 'project') {
   $('filter').value = filter;
   $('searchHistory').value = '';
@@ -254,6 +268,7 @@ $('allDecisions').onchange = () => {
 };
 $('allDecisions').checked = saved.allDecisions === '1';
 $('preferences').onclick = () => go('prefs');
+$('people').onclick = () => go('friends');
 $('badge').onclick = () => {
   if ($('decisions').classList.contains('pending')) go('inbox');
   else projectHistory(rooms.some((r) => inProject(r) && workers(r).length) ? 'working' : 'project');
@@ -298,11 +313,11 @@ function drawProjectPreview() {
   );
   const selected = team
     .filter((s) => s.enabled)
-    .map((s) => ({ id: s.id, state: ids.has(s.id) ? 'working' : null }));
+    .map((s) => ({ id: s.id, role: s.role, state: ids.has(s.id) ? 'working' : null }));
   const key = JSON.stringify([project.id, selected]);
   if (key === previewSignature) return;
   previewSignature = key;
-  drawFlow($('preview'), selected);
+  preview.draw(selected, { empty: tr('Włącz agenta w zespole.') });
 }
 function drawProjectSessions() {
   const local = rooms.filter(inProject);
@@ -558,6 +573,13 @@ $('add').onclick = async () => {
   $('projectDialog').close();
   choose(meta.projects.find((p) => p.id === data.id));
 };
+// The home folder as a project: agents start there instead of in one repository.
+$('wholeComputer').onclick = async () => {
+  const data = await api('import', { computer: true, name: english ? 'Whole computer' : 'Cały komputer' });
+  meta.projects = data.projects;
+  $('projectDialog').close();
+  choose(meta.projects.find((p) => p.id === data.id));
+};
 $('projectInfo').onclick = () => {
   if (!project) return addProject();
   $('projectName').textContent = project.name;
@@ -574,28 +596,33 @@ $('showProject').onclick = () => {
   go('history');
 };
 
-function drawFlow(target, list, room = false) {
-  LochFlow.stop(target);
-  target.replaceChildren();
-  if (!list.length) {
-    target.append(el('span', 'muted', tr('Włącz agenta w zespole.')));
-    return;
-  }
-  const nodes = [...list];
-  nodes.splice(Math.ceil(nodes.length / 2), 0, { id: 'hub' });
-
-  for (const n of nodes) {
-    const node = button('node ' + n.id, () =>
-      room ? tab(n.id === 'hub' ? 'chat' : n.id) : n.id === 'hub' ? $('strategy').focus() : configure(n.id),
-    );
-    node.append(avatar(n.id), el('span', '', n.id === 'hub' ? 'LOCH' : who(n.id)));
-    if (n.state) {
-      node.append(el('span', 'dot ' + n.state));
-      node.title = who(n.id) + ' · ' + (hints[n.state] || status[n.state]);
-    }
-    target.append(node);
-  }
-  LochFlow.connect(target, nodes, colors);
+const preview = new Crew($('preview'), {
+  avatar,
+  who,
+  pick: (id) => configure(id),
+  label: (m) => m.role || '',
+});
+const liveCrew = new Crew($('liveFlow'), {
+  avatar,
+  who,
+  pick: (id) => tab(id),
+  label(m) {
+    const stage = active?.graph?.stages.find((s) => s.agent === m.id && s.state === 'running');
+    if (m.state === 'turn') return tr('Czeka na swoją kolej');
+    return stage?.title || hints[m.state] || status[m.state] || '';
+  },
+});
+function drawCrew() {
+  // A stage that runs is work, even before the terminal shows its first line.
+  const state = (m) => {
+    const shown = displayStatus(m),
+      graph = active.graph;
+    if (graph?.stages.some((s) => s.agent === m.id && s.state === 'running')) return ['running', 'quiet'].includes(shown) ? 'working' : shown;
+    // Between stages a terminal is closed, but the agent is still part of the running team.
+    if (shown === 'exited' && graph?.status === 'running') return 'turn';
+    return shown === 'exited' && graph?.status === 'done' ? 'done' : shown;
+  };
+  liveCrew.draw(active.members.map((m) => ({ ...m, state: state(m) })), { last: active.last });
 }
 function drawTeam() {
   $('agents').replaceChildren(
@@ -615,6 +642,8 @@ function drawTeam() {
         efforts[s.effort || (!s.model && a.defaultEffort) || a.modelInfo?.[selectedModel]?.defaultEffort],
         mode?.id ? tr(mode.label) : '',
         s.verbose || s.verbosity === 'high' ? tr('Szczegóły') : '',
+        meta.accounts?.find((x) => x.id === s.account)?.name,
+        s.access && (english ? 'Whole computer' : 'Cały komputer'),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -661,6 +690,20 @@ function drawTeam() {
     }),
   );
   const selected = team.filter((s) => s.enabled);
+  // One switch for the whole team: every agent at its maximum, small graph stages lower.
+  const able = selected.filter((s) => provider(s.id).auto),
+    automatic = able.length > 0 && able.every((s) => s.effort === 'auto');
+  $('autoPower').hidden = !able.length;
+  $('autoPower').setAttribute('aria-pressed', String(automatic));
+  $('autoPower').textContent = english ? 'Auto max' : 'Auto maks.';
+  $('autoPower').title = english
+    ? 'Run at the highest effort. Small graph stages step down on their own. Uses your quota faster.'
+    : 'Praca na najwyższej mocy. Drobne etapy grafu same schodzą niżej. Szybciej zużywa limit konta.';
+  $('autoPower').onclick = () =>
+    save(
+      team.map((s) => (able.includes(s) ? { ...s, effort: automatic ? '' : 'auto' } : s)),
+      project.strategy,
+    );
   $('picked').textContent = selected.length + (english ? ' of ' : ' z ') + '8';
   $('duplicate').disabled = team.length >= meta.providers.length + 7 || selected.length >= 8;
   drawProjectPreview();
@@ -689,7 +732,6 @@ const projectChecks = new Map();
 function drawGraphEditor() {
   const show = project.strategy === 'graph';
   $('graphEditor').hidden = !show;
-  $('preview').hidden = show;
   if (!show) return;
   const id = project.id;
   const open = () => {
@@ -734,8 +776,8 @@ $('strategy').onchange = () => save(team, $('strategy').value);
 $('duplicate').onclick = () => {
   const dialog = $('copies');
   $('copiesHelp').textContent = english
-    ? 'Up to 8 agents per task. Each instance has its own model, role and terminal. Instances share your account limits.'
-    : 'Do 8 agentów w zadaniu. Każdy ma osobny model, rolę i terminal. Instancje korzystają ze wspólnego limitu konta.';
+    ? 'Up to 8 agents per task. Each instance has its own model, role and terminal. Assign a separate account to an instance to use its own limit.'
+    : 'Do 8 agentów w zadaniu. Każdy ma osobny model, rolę i terminal. Przypisz instancji osobne konto, aby korzystała z własnego limitu.';
   $('copyOptions').replaceChildren(
     ...meta.providers
       .filter((a) => a.available)
@@ -791,7 +833,7 @@ function configure(id) {
         ? ' · Sign in to Google in the terminal if prompted.'
         : ' · Przy pierwszym starcie zaloguj się do Google w terminalu.'
       : '');
-  const readSettings = window.LochModels.configure(a, s, project.strategy, efforts, colors[a.id]);
+  const readSettings = window.LochModels.configure(a, s, project.strategy, efforts, colors[a.id], meta.accounts, meta.folders);
   $('saveAgent').onclick = async function submit() {
     const config = readSettings();
     if (!$('custom').hidden && !config.model) return toast(tr('Wpisz identyfikator modelu.'));
@@ -1034,7 +1076,7 @@ $('launch').onclick = async () => {
   $('strategy').disabled = true;
   update();
   try {
-    requestId ||= crypto.randomUUID().replaceAll('-', '');
+    requestId ||= randomId();
     const result = await api('launch', {
       project: project.id,
       team: launchOrder(),
@@ -1203,7 +1245,7 @@ function legacyMirror(target) {
     if (!samePrompt(answered, next)) answered = null;
     if (!next || answered) return (prompt = null);
     if (!samePrompt(prompt, next) || prompt.focus !== next.focus)
-      prompt = { ...next, id: crypto.randomUUID() };
+      prompt = { ...next, id: randomId() };
     return prompt;
   }
   function read() {
@@ -1588,6 +1630,7 @@ async function syncRooms() {
     const updates = attentionInbox(visibleRooms(list));
     rooms = list;
     checkOutbox(list);
+    voice.observe(list);
     drawProjectSessions();
     const hash = JSON.stringify(
       [
@@ -1616,6 +1659,9 @@ async function syncRooms() {
       n = pending.length + updates.length + graphInbox(visibleRooms(list)).length;
     $('decisions').classList.toggle('pending', !!n);
     $('decisions').lastElementChild.textContent = n;
+    const docked = $('dock').querySelector('.count');
+    docked.hidden = !n;
+    docked.textContent = n;
     $('badge').classList.toggle('pending', !!n);
     if (n) $('badge').lastElementChild.textContent = tr('Do decyzji · ') + n;
     drawProjectSessions();
@@ -1952,6 +1998,7 @@ function updateAttention(force = false) {
 }
 function drawLive() {
   drawControls();
+  drawCrew();
   renderDecisions(
     $('roomDecisions'),
     waiting().filter(({ r }) => r.id === active.id),
@@ -1959,11 +2006,7 @@ function drawLive() {
   updateAttention(true);
 }
 function drawRoster() {
-  drawFlow(
-    $('liveFlow'),
-    active.members.map((m) => ({ ...m, state: displayStatus(m) })),
-    true,
-  );
+  drawCrew();
   $('tablist').replaceChildren();
   for (const m of active.members) {
     if (['external', 'archived'].includes(m.state)) continue;
@@ -2037,6 +2080,8 @@ function showSettings(r) {
       (s.verbosity || info?.verbosity) &&
         tr('Szczegółowość') + ' · ' + (efforts[s.verbosity || info?.verbosity] || s.verbosity),
       s.verbose && tr('Więcej szczegółów'),
+      s.account && (english ? 'Account' : 'Konto') + ' · ' + (meta.accounts?.find((x) => x.id === s.account)?.name || '—'),
+      s.access && (english ? 'Whole computer' : 'Cały komputer'),
       s.webSearch && tr('Internet') + ' · ' + s.webSearch,
       s.deniedTools?.length && tr('Wyłączone narzędzia') + ' · ' + s.deniedTools.join(', '),
       info?.version && info.cli + ' ' + info.version,
@@ -2097,6 +2142,7 @@ async function openRoom(id, agent) {
   $('roomName').textContent = record.title;
   drawRecap(record);
   graphView.show(record);
+  voice.draw();
   showSettings(record);
   $('sourceRoom').hidden = !record.parent;
   $('sourceRoom').textContent = tr('Poprzednia sesja') + ' ↗';
@@ -3479,7 +3525,7 @@ async function retrySeparate(r, m) {
     lang,
     images,
     context: { room, text: text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ') },
-    requestId: crypto.randomUUID().replaceAll('-', ''),
+    requestId: randomId(),
   };
   const target = { room: r.id, agent: m.id, generation: m.generation };
   if (running(m)) {
@@ -3599,7 +3645,7 @@ function connectTerminal(current, id, screen, titleEl, recover) {
     cursorBlink: true,
     allowProposedApi: false,
     allowTransparency: false,
-    theme: { background: '#101014', foreground: '#e9e9ee', cursor: '#a296ff' },
+    theme: { background: '#151515', foreground: '#f4f1ea', cursor: '#b3a6ff' },
   });
   const fit = new FitAddon.FitAddon();
   t.loadAddon(fit);
@@ -3728,7 +3774,71 @@ $('kill').onclick = async () => {
   });
   $('confirmStop').close();
 };
+const voice = new Voice({
+  who,
+  toast,
+  room: () => (page === 'room' ? active : null),
+  // One sentence is enough to start. The team, accounts and access stay as the person set them.
+  async launch(text) {
+    if (busy) throw Error('Poczekaj na uruchomienie zespołu.');
+    if (!project?.exists) throw Error('Folder niedostępny. Sprawdź ścieżkę projektu.');
+    go('create');
+    const id = project.id;
+    if (!projectChecks.has(id)) projectChecks.set(id, await api('checks', { project: id }).then((r) => r.checks, () => []));
+    if (project.strategy !== 'graph' && !(await save(team, 'graph'))) throw Error('Nie udało się zapisać ustawień.');
+    graphEditor.open(id, team.filter((a) => a.enabled).map((a) => a.id), projectChecks.get(id));
+    if (graphEditor.graph?.template !== 'autopilot') graphEditor.use('autopilot');
+    $('task').value = text;
+    $('task').oninput();
+    if ($('launch').disabled) throw Error(graphEditor.problem() || 'Włącz agenta w zespole.');
+    await $('launch').onclick();
+  },
+  async send(text) {
+    const graph = active.graph;
+    // A paused team waits for an answer. Otherwise the message goes to the agent who works now.
+    if (graph?.status === 'paused') {
+      const { pause } = await api('graph', { room: active.id });
+      await api('graph', { room: active.id, op: 'resume', ticket: pause, note: text });
+      return refreshRooms();
+    }
+    const now = graph?.stages.find((s) => s.state === 'running')?.agent;
+    if (now) {
+      $('noteTarget').value = now;
+      $('noteTarget').onchange();
+    }
+    if ($('noteText').value.trim()) throw Error('Najpierw wyślij lub usuń szkic wiadomości.');
+    $('noteText').value = text;
+    $('noteText').oninput();
+    if ($('noteSend').disabled) {
+      $('noteText').value = '';
+      $('noteText').oninput();
+      throw Error('Żaden agent nie czeka teraz na wiadomość.');
+    }
+    await $('noteSend').onclick();
+  },
+});
+const connect = new Connect({
+  api,
+  toast,
+  avatar,
+  icon,
+  who,
+  size: () => Number(saved.font || 14),
+  meta: () => meta,
+  changed(reply) {
+    // The project settings may have lost a removed account.
+    if (reply.accounts) meta.accounts = reply.accounts;
+    if (!reply.projects) return;
+    meta.projects = reply.projects;
+    const now = meta.projects.find((p) => p.id === project?.id);
+    if (!now) return;
+    project = now;
+    team = team.map((s) => (s.account && !meta.accounts.some((a) => a.id === s.account) ? { ...s, account: '' } : s));
+    drawTeam();
+  },
+});
 function prefs() {
+  connect.settings();
   $('detected').replaceChildren(
     ...meta.providers.map((a) => {
       const row = el('div', 'row'),
@@ -3796,6 +3906,10 @@ function routeTo(route) {
   }
   if (route === '#approvals') {
     go('inbox');
+    return;
+  }
+  if (route === '#friends') {
+    go('friends');
     return;
   }
   if (route === '#sessions') {

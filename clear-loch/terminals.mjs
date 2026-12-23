@@ -54,7 +54,7 @@ export class TerminalSession {
   #rows;
   #stopping = false;
 
-  constructor({ command, args = [], cwd, cols = 100, rows = 30, onChange = () => {} }) {
+  constructor({ command, args = [], env = {}, cwd, cols = 100, rows = 30, onChange = () => {} }) {
     dimensions(cols, rows);
     if (
       typeof command !== 'string' ||
@@ -73,7 +73,9 @@ export class TerminalSession {
       rows,
       name: 'xterm-256color',
       useConptyDll: process.platform === 'win32',
-      env: { ...process.env, TERM: 'xterm-256color' },
+      env: Object.fromEntries(
+        Object.entries({ ...process.env, ...env, TERM: 'xterm-256color' }).filter(([, v]) => v !== undefined),
+      ),
     });
     this.#screen = new headless.Terminal({ cols, rows, allowProposedApi: true, scrollback: 0 });
     // Let background CLIs query the cursor or terminal type while no view is focused.

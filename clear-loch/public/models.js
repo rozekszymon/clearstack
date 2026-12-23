@@ -55,7 +55,7 @@ window.LochModels = (() => {
     control.value = items.includes(current) ? current : '';
   }
 
-  function configure(provider, original, strategy, efforts, color) {
+  function configure(provider, original, strategy, efforts, color, accounts = [], folders = []) {
     const dialog = $('agentDialog'),
       model = $('model'),
       custom = $('custom');
@@ -70,6 +70,8 @@ window.LochModels = (() => {
     const tools = provider.restrictTools || [],
       blocked = new Set(original.deniedTools || []);
     const review = strategy === 'review';
+    const account = $('account'),
+      access = $('access');
     const selectModel = () => (model.value === '*' ? custom.value.trim() : model.value);
     const effectiveModel = () => (model.value === '' ? provider.defaultModel : selectModel());
     const info = () => lookup(provider.modelInfo, effectiveModel()) || {};
@@ -142,7 +144,34 @@ window.LochModels = (() => {
       }),
     );
 
+    const own = accounts.filter((a) => a.provider === provider.id);
+    $('accountField').hidden = !provider.accounts;
+    account.replaceChildren(
+      new Option(local('Domyślne na komputerze', 'Default on this computer'), ''),
+      ...own.map((a) => new Option(a.name, a.id)),
+    );
+    account.value = own.some((a) => a.id === original.account) ? original.account : '';
+    $('accessField').hidden = !provider.access;
+    access.replaceChildren(
+      new Option(local('Tylko projekt', 'Project only'), ''),
+      new Option(local('Cały komputer', 'Whole computer'), 'computer'),
+    );
+    access.value = provider.access && original.access === 'computer' ? 'computer' : '';
+
     function preview() {
+      $('accessNote').hidden = !access.value;
+      $('accessNote').textContent =
+        local('Agent sięgnie do: ', 'The agent can reach: ') +
+        folders.join(', ') +
+        local(
+          '. To także prywatne pliki. Prośby o zgodę działają jak zwykle.',
+          '. That includes private files. Permission prompts work as usual.',
+        );
+      $('powerHint').hidden = effort.value !== 'auto';
+      $('powerHint').textContent = local(
+        'Najwyższy poziom modelu. W grafie drobne etapy schodzą niżej, a każda poprawka wraca na maksimum. Szybciej zużywa limit konta.',
+        'The highest level of the model. In a graph small stages step down and every retry returns to the maximum. Uses your quota faster.',
+      );
       if (!review && provider.id === 'codex') {
         $('modelModeHint').hidden = mode.value !== 'review';
         $('modelModeHint').textContent = t('Codex może zapisywać w projekcie. Dodatkowe prośby oceni osobny model. Może je odrzucić i zużyć dodatkowe tokeny.');
@@ -151,6 +180,7 @@ window.LochModels = (() => {
         slug = effectiveModel();
       const defaultEffort = (!model.value && provider.defaultEffort) || spec.defaultEffort;
       const selectedEffort = effort.value || defaultEffort;
+      const chosen = effort.value === 'auto' ? effort.selectedOptions[0].textContent : '';
       const selectedVerbosity = verbosity.value || spec.defaultVerbosity;
       const source = {
         cache: local('Lokalny katalog modeli', 'Local model catalog'),
@@ -172,7 +202,7 @@ window.LochModels = (() => {
         ],
         [
           local('Poziomy mocy', 'Effort levels'),
-          !spec.source && !effort.disabled && effort.options.length - 1,
+          !spec.source && !effort.disabled && effort.options.length - (provider.auto ? 2 : 1),
         ],
         [local('Blokady narzędzi', 'Tool controls'), !spec.source && tools.length],
         [local('Kontekst (tokeny)', 'Context (tokens)'), tokens(spec.context)],
@@ -184,7 +214,7 @@ window.LochModels = (() => {
         [t('Tryb pracy'), mode.selectedOptions[0]?.textContent],
         [
           t('Moc rozumowania'),
-          lookup(efforts, selectedEffort) || selectedEffort || effort.options[0].textContent,
+          chosen || lookup(efforts, selectedEffort) || selectedEffort || effort.options[0].textContent,
         ],
         [
           local('Odpowiedzi', 'Responses'),
@@ -229,6 +259,11 @@ window.LochModels = (() => {
       custom.hidden = model.value !== '*';
       const available = lookup(provider.effortByModel, effectiveModel()) || provider.efforts;
       choices(effort, available, efforts, effortValue, available.length ? t('Domyślna') : t('Ustawia model'));
+      if (provider.auto) {
+        effort.add(new Option(local('Automatyczna (maksimum)', 'Automatic (maximum)'), 'auto'), 1);
+        effort.disabled = false;
+        if (effortValue === 'auto') effort.value = 'auto';
+      }
       const supported = info().supportsVerbosity !== false;
       choices(
         verbosity,
@@ -241,7 +276,7 @@ window.LochModels = (() => {
     }
     refresh(original.effort, original.verbosity || (original.verbose ? 'high' : ''));
     model.onchange = custom.oninput = () => refresh(effort.value, verbosity.value);
-    mode.onchange = effort.onchange = verbose.onchange = verbosity.onchange = web.onchange = preview;
+    mode.onchange = effort.onchange = account.onchange = access.onchange = verbose.onchange = verbosity.onchange = web.onchange = preview;
     const reset = $('modelReset');
     reset.querySelector('span').textContent = local('Domyślne modelu', 'Model defaults');
     reset.title = local(
@@ -263,6 +298,8 @@ window.LochModels = (() => {
       verbosity: verbosity.value,
       webSearch: web.value,
       deniedTools: [...blocked],
+      account: account.value,
+      access: access.value,
     });
   }
   return { configure };

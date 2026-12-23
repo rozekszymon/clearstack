@@ -255,3 +255,68 @@ test('report access covers one folder and only for CLIs that support it', () => 
   assert.ok(!args('claude', path.resolve('/tmp/a,Bash(b)')).includes('--allowedTools'));
   assert.ok(!args('gemini', path.resolve('/tmp/r')).includes('--add-dir'));
 });
+
+const loop = (extra = {}) =>
+  graph(
+    [
+      stage('build'),
+      stage('judge', { needs: ['build'], agent: team.at(-1).id, routes: [{ outcome: 'wrong_result', to: 'build' }] }),
+    ],
+    { rounds: 3, ...extra },
+  );
+const finish = (h, id, finished) => {
+  fs.writeFileSync(path.join(h.run.reports, h.s(id).ticket + '.json'), JSON.stringify({ outcome: 'passed', summary: 'wynik ' + id, finished }));
+  h.tick();
+};
+
+test('rounds repeat the graph, hand over earlier results and stop at the limit', (t) => {
+  const h = harness(t, loop());
+  h.tick();
+  for (const round of [1, 2, 3]) {
+    assert.equal(h.run.state.round, round);
+    if (round === 1) fs.writeFileSync(path.join(h.run.reports, 'build.md'), 'stara notatka');
+    h.report('build', 'passed', 'zmiana ' + round);
+    h.tick();
+    assert.ok(!h.opened.at(-1).prompt.includes('build.md)') || round === 1, 'notes of an old round are not inputs');
+    h.report('judge', 'passed');
+    h.tick();
+  }
+  assert.equal(h.run.state.status, 'done');
+  assert.ok(!h.run.state.goal);
+  assert.equal(h.opened.length, 6);
+  assert.match(h.opened[2].prompt, /Runda 2 z 3/);
+  assert.match(h.opened[2].prompt, /zmiana 1/);
+  assert.ok(fs.existsSync(path.join(h.run.reports, 'round-1-build.md')));
+});
+
+test('only the closing agent can end the rounds, and only with an explicit true', (t) => {
+  const h = harness(t, loop());
+  h.tick();
+  finish(h, 'build', true);
+  h.tick();
+  finish(h, 'judge', 'true');
+  h.tick();
+  assert.equal(h.run.state.round, 2);
+  h.report('build', 'passed');
+  h.tick();
+  finish(h, 'judge', true);
+  assert.equal(h.run.state.status, 'done');
+  assert.equal(h.run.state.goal, true);
+  assert.equal(h.run.brief().goal, true);
+});
+
+test('rounds respect the run limit and a restart keeps the round', (t) => {
+  const h = harness(t, loop({ maxRuns: 3 }));
+  h.tick();
+  h.report('build', 'passed');
+  h.tick();
+  h.report('judge', 'passed');
+  h.tick();
+  h.report('build', 'passed');
+  h.tick();
+  assert.equal(h.run.state.reason, 'runs');
+  h.make(false);
+  assert.equal(h.run.state.round, 2);
+  assert.equal(h.run.state.history.length, 1);
+  assert.throws(() => validateGraph(loop({ rounds: 51 }), team), RangeError);
+});

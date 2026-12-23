@@ -9,6 +9,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ClearLOCH 0.4.0 adds [voice and autopilot](clear-loch/README.md#voice-and-autopilot): say the goal, and the agents propose, discuss,
+  build, test and judge in rounds until it is reached or a limit stops them. It also adds separate Codex and Claude accounts,
+  optional access to the whole computer, automatic effort, control from a paired phone and an encrypted status for friends.
+  The interface has the ClearStack look, with small robots that show the real state and messages of each agent.
 - ClearLOCH 0.3.0 adds [stage graphs](clear-loch/README.md#stage-graphs). Stages run in parallel where they can, a real command decides whether
   the work passes, a failure returns with its output to the stage you choose, and attempts, runs and time have hard limits.
   Templates cover architecture, bug repair and a quick loop. Progress survives a restart.

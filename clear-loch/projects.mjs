@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 import { legacyRooms, legacyTopics } from './channel.mjs';
+import { supportsAccess } from './providers.mjs';
 
 export const uid = () => randomBytes(4).toString('hex');
 export function check(value, message = 'Niepoprawne dane.') {
@@ -60,7 +61,7 @@ export function fromAgent(providers, id) {
   if (typeof id !== 'string' || !/^(?:codex|claude|gemini|copilot)[2-8]?$/.test(id)) return;
   return providers.find((p) => p.id === id.replace(/[2-8]$/, ''));
 }
-export function settings(input, providers) {
+export function settings(input, providers, accounts = []) {
   check(
     Array.isArray(input) &&
       input.length <= providers.length + 7 &&
@@ -101,6 +102,17 @@ export function settings(input, providers) {
         'Sprawdź ustawienia modelu.',
       );
       if (s.deniedTools.length) extras.deniedTools = [...new Set(s.deniedTools)];
+    }
+    if (s.account) {
+      check(
+        accounts.some((a) => a.id === s.account && a.provider === provider.id),
+        'To konto usunięto. Wybierz inne w ustawieniach agenta.',
+      );
+      extras.account = s.account;
+    }
+    if (s.access) {
+      check(s.access === 'computer' && supportsAccess(provider), 'Ten agent nie obsługuje dostępu do całego komputera.');
+      extras.access = s.access;
     }
     return {
       id: s.id,

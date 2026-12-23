@@ -116,7 +116,7 @@ async function collect(s, dir, room, agent, start) {
       : null;
   return { tokens, kind: 'total', contextUsed, contextLimit, remaining, estimated: true };
 }
-export async function claudeUsage(room, agent, start, cwd) {
+export async function claudeUsage(room, agent, start, cwd, account) {
   if (
     !/^[a-f0-9]{8}$/.test(room) ||
     !/^claude[2-8]?$/.test(agent) ||
@@ -126,7 +126,7 @@ export async function claudeUsage(room, agent, start, cwd) {
   )
     return null;
   const dir = path.join(
-    process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
+    account || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
     'projects',
     cwd.replace(/[^a-zA-Z0-9]/g, '-'),
   );
