@@ -4,32 +4,30 @@
 .graphScroll { overflow-x: auto; padding-bottom: 6px; }
 .graphCanvas { position: relative; margin: 0 auto; }
 .graphCanvas svg { position: absolute; inset: 0; pointer-events: none; }
-.graphCanvas path { fill: none; stroke: #55545d; stroke-width: 1.6; }
+.graphCanvas path { fill: none; stroke: var(--faint); stroke-width: 1.6; }
 .graphCanvas .edge.passed { stroke: var(--green); }
 .graphCanvas .edge.live { stroke: var(--accent); stroke-width: 2.2; }
-.graphCanvas .return { stroke: #8a6a45; stroke-dasharray: 4 4; }
+.graphCanvas .return { stroke: var(--amber-edge); stroke-dasharray: 4 4; }
 .graphCanvas .tip { stroke-dasharray: none; }
 .graphCanvas .stage {
   position: absolute; width: 158px; height: 62px; padding: 8px 12px; text-align: left;
-  background: #242427; border: 1px solid #45444c; border-radius: 10px;
+  background: var(--black); border: 0; border-top: 3px solid var(--edge); border-radius: 8px;
 }
-.graphCanvas .stage.check { border-radius: 3px; }
-.graphCanvas .stage.human { border-radius: 24px; padding-left: 18px; }
 .graphCanvas .stage b, .graphCanvas .stage span {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .graphCanvas .stage b { font-weight: 550; }
 .graphCanvas .stage span { color: var(--soft); font-size: 13px; }
-.graphCanvas .stage:hover { border-color: #75727f; }
+.graphCanvas .stage:hover { border-color: var(--faint); }
 .graphCanvas .stage:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
-.graphCanvas .is-running, .graphCanvas .is-checking { border-color: var(--accent); background: #29263d; }
+.graphCanvas .is-running, .graphCanvas .is-checking { border-color: var(--accent); background: var(--violet-tint); }
 .graphCanvas .is-running span, .graphCanvas .is-checking span { color: var(--lilac); }
-.graphCanvas .is-human { border-color: var(--amber); background: #322a20; }
+.graphCanvas .is-human { border-color: var(--amber); background: var(--raised); }
 .graphCanvas .is-human span { color: var(--amber); }
-.graphCanvas .is-passed { border-color: #3f7a60; }
+.graphCanvas .is-passed { border-color: var(--green-edge); }
 .graphCanvas .is-passed span { color: var(--green); }
-.graphCanvas .stage.selected { box-shadow: 0 0 0 2px var(--lilac); }
-.stageForm, .graphAsk { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0; background: #18181a; }
+.graphCanvas .stage.selected { outline: 2px solid var(--lilac); }
+.stageForm, .graphAsk { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin: 12px 0; background: var(--black); }
 .graphFields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .graphFields > .graphField { flex: 1 1 140px; }
 .graphField { display: block; margin: 0 0 12px; }
@@ -50,7 +48,7 @@
 .graphAsk .flex { flex-wrap: wrap; gap: 8px; }
 .graphAsk pre {
   max-height: 260px; overflow: auto; margin: 8px 0 12px; padding: 10px 12px; border-radius: 8px;
-  background: #101011; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--m);
+  background: var(--black); white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--m);
 }
 .graphLog summary, .graphAsk summary { cursor: pointer; color: var(--soft); font-size: 13.5px; }
 .graphLog p { margin: 5px 0; color: var(--soft); overflow-wrap: anywhere; }

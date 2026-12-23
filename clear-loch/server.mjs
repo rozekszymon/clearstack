@@ -40,6 +40,9 @@ const assets = {
   '/graph.js': 'public/graph.js',
   '/graph.css': 'public/graph.css',
   '/connect.js': 'public/connect.js',
+  '/crew.js': 'public/crew.js',
+  '/crew.css': 'public/crew.css',
+  '/voice.js': 'public/voice.js',
   '/connect.css': 'public/connect.css',
   '/term.js': 'node_modules/@xterm/xterm/lib/xterm.js',
   '/term.css': 'node_modules/@xterm/xterm/css/xterm.css',
@@ -459,6 +462,7 @@ export async function makeApp({
       post(agent, kind, body) {
         try {
           addMessage(directory, room.id, agent, kind, body);
+          recaps.delete(room.id); // The bubble and the voice need it now, not in a few seconds.
         } catch {
           // The chat is a view of the run. A locked database must not stop the graph.
         }

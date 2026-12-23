@@ -1,12 +1,12 @@
 #agentDialog {
   --inset: 24px;
-  --line: #38383e;
+  --line: var(--line);
   --agent-color: var(--lilac);
   width: min(855px, 96vw);
   max-width: 96vw;
   max-height: 94dvh;
   padding: 0;
-  background: #1d1d1f;
+  background: var(--panel);
   overflow: hidden;
 }
 #agentDialog[open] {
@@ -40,7 +40,7 @@
   gap: var(--inset);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #494850 transparent;
+  scrollbar-color: var(--edge) transparent;
   scrollbar-width: thin;
 }
 .modelSettings label {
@@ -60,7 +60,7 @@
 #agentDialog select {
   padding: 7px 10px;
   text-overflow: ellipsis;
-  background: #151517;
+  background: var(--black);
 }
 #modelReset {
   color: var(--lilac);
@@ -107,7 +107,7 @@
   min-width: 0;
 }
 #modelTools legend {
-  color: #dfdee4;
+  color: var(--text);
   gap: 6px;
   padding: 0;
 }
@@ -129,14 +129,14 @@
   padding: 6px 8px;
   border-radius: 7px;
   cursor: pointer;
-  background: #242426;
-  border: 1px solid #404047;
+  background: var(--raised);
+  border: 1px solid var(--edge);
   font-size: 13px;
 }
 #deniedTools label:has(:checked) {
-  border-color: #896444;
-  color: #ffca8e;
-  background: #37291d;
+  border-color: var(--amber-edge);
+  color: var(--amber);
+  background: var(--amber-tint);
 }
 #deniedTools input {
   appearance: auto;
@@ -150,15 +150,9 @@
 }
 #modelSpecs {
   padding: 18px;
-  border-radius: 13px;
-  border: 1px solid color-mix(in srgb, var(--agent-color) 12%, #323236);
-  background:
-    radial-gradient(
-      ellipse 75% 180px at 90% 0,
-      color-mix(in srgb, var(--agent-color) 10%, transparent),
-      transparent
-    ),
-    #161618;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--agent-color) 12%, var(--line));
+  background: var(--black);
   overflow-wrap: anywhere;
 }
 .modelCaption {
@@ -181,7 +175,7 @@
   line-height: 1.2;
 }
 #modelDescription {
-  color: #c1c0c8;
+  color: var(--text);
   margin: 6px 0 0;
   line-height: 1.45;
 }

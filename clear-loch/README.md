@@ -2,7 +2,7 @@
 
 Run Codex, Claude Code, Gemini and GitHub Copilot CLI in one local browser window. Give each agent a role, check their work side by side and send a screenshot to one agent or the whole team. Switch between English and Polish in the header.
 
-[Run locally](#run-locally) · [First session](#your-first-session) · [Stage graphs](#stage-graphs) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
+[Run locally](#run-locally) · [First session](#your-first-session) · [Voice and autopilot](#voice-and-autopilot) · [Stage graphs](#stage-graphs) · [Access and accounts](#access-and-accounts) · [Phone](#use-it-from-your-phone) · [Friends](#friends) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
 
 ![Codex, Claude and Gemini discussing offline route search, with two screenshots ready to send to all three agents and a context meter for each](docs/session.png)
 
@@ -47,6 +47,8 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
 
+The small robots show what each CLI is doing. A busy robot types, a robot with a raised hand needs you, and a speech bubble shows the start of a real message from the session. A letter flies between them when a new message arrives. They read the same status as the rest of the page, so they never claim work that the terminal does not report.
+
 ### Compare the work
 
 **Message to** suggests a single recipient using the text, configured roles and agent availability. You choose the recipient. **Ask /btw** prepares a side question for [Codex](https://developers.openai.com/codex/cli/slash-commands/) or [Claude Code](https://code.claude.com/docs/en/interactive-mode#side-questions-with-btw). Check the answer in that terminal and return to the parent conversation before sending instructions. Side questions still use tokens.
@@ -59,7 +61,7 @@ The agents share the working directory. **Coordinated** gives the first agent th
 
 **Usage → Solo vs team** compares cumulative readings for the current agent runs with your measured solo total. In a single-agent room, **Save solo reading** keeps a snapshot for the project until this page is reloaded. You can also enter a total yourself. Compare matching work and cache accounting. Partial counts show which totals are missing. No comparison starts a model run.
 
-Moving connections follow progress indicators from the CLI. The team diagram combines matching agent slots across the selected project. A session shows only its own agents. A terminal waiting for input, reporting a quota limit or showing a completed result has a still connection. A frozen progress indicator stops animating after 15 seconds. A CLI that works silently may look idle.
+The robots follow progress indicators from the CLI. The team picture combines matching agent slots across the selected project. A session shows only its own agents. A terminal waiting for input, reporting a quota limit or showing a completed result has a robot that is not working. A frozen progress indicator stops counting as work after 15 seconds. A CLI that works silently may look idle.
 
 Open **Preview** to compare the latest images agents have shared. Click a card to enlarge it. In this example, the sunset card has a lighter background behind the “Saved offline” badge.
 
@@ -78,16 +80,40 @@ ClearLOCH saves each image once in the room folder and sends its local path to t
 
 </details>
 
+## Voice and autopilot
+
+Say what you want and let the team take it from there. Open the voice panel with the microphone button, describe the goal and say **start**. LOCH picks the **Autopilot** graph, starts the agents and reads their messages aloud.
+
+![The voice panel with a spoken goal and the two agents ready to start](docs/voice.png)
+
+![The autopilot loop: proposal, discussion, build, tests and verdict, then another round until the goal is reached](docs/autopilot-loop.png)
+
+One agent proposes the next step and another looks for its weak points. The first one builds it, your check command tests it, and the second one judges the result against the goal. If something is still missing, a new round starts with the results of the earlier ones. ![Codex builds in the second round while Claude waits for its turn. A speech bubble shows its last message.](docs/autopilot.png)
+
+The loop ends when the judging agent reports that the goal is reached, or at the limit you set. The defaults are 5 rounds, 40 agent runs and 4 hours.
+
+The agents settle reversible choices themselves. They stop and ask when they lack access, or when a step costs money, deploys, publishes or cannot be undone. That rule is an instruction in their prompt. The hard stop is the CLI's own permission prompt, which autopilot leaves on, so a run can wait for you in **Approvals**. Autopilot uses a lot of quota. Set the limits before a long run.
+
+| Say | What happens |
+| --- | --- |
+| **start** | Starts the described task |
+| **send** | Sends your message to the running session. If the graph is waiting for you, it becomes your answer. |
+| **start over** | Clears the text |
+| **quiet** | Stops the reading |
+
+Speech never approves a permission. Recognition uses the browser's [Web Speech API](https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API). LOCH asks for on-device recognition first. When the browser has none for your language, the audio may go to the browser vendor's speech service, and LOCH asks for your consent before the first use. If your browser has no speech recognition, type or use your keyboard's dictation.
+
 ## Stage graphs
 
 Choose **Collaboration → Stage graph** when the task has more than one step and you want to stop passing results between agents by hand. LOCH starts every stage as soon as its inputs are ready, runs your check command itself and sends a failure back to the stage that can fix it.
 
 ![A stage graph with two parallel designs, one decision, a user approval, build, tests and review. Dashed arrows show where each failure returns.](docs/stage-graph.png)
 
-Three templates fill in the stages. You can edit every one of them.
+Four templates fill in the stages. You can edit every one of them.
 
 | Template | Stages |
 | --- | --- |
+| **Autopilot** | Proposal, discussion, build, tests when a command is known, verdict, repeated in [rounds](#voice-and-autopilot) |
 | **Architecture** | Requirements, two independent designs in parallel, one decision, your approval, build, tests, review |
 | **Bug repair** | Reproduce, patch, tests, review |
 | **Quick loop** | One agent works until the command passes or its attempts run out |
@@ -117,6 +143,36 @@ Check commands run in the project folder with your permissions, without a CLI ap
 So that handing over a report does not need a permission each time, LOCH gives Codex (`--add-dir`) and Claude Code (`--add-dir` and an `Edit` rule) access to the session's `reports` folder only. Gemini and Copilot may ask. Other permission prompts work as usual. Read-only and plan modes cannot write a report, so a graph needs the standard mode.
 
 The design follows the harness, loop and graph split described in [this guide](https://x.com/rel1vs337/status/2131402716123406647).
+
+## Access and accounts
+
+![ClearLOCH connects your browser and a paired phone to agents on separate accounts, and shares an encrypted status with friends through a secret gist](docs/access.png)
+
+**Whole computer.** By default an agent works in the project folder. Switch on whole-computer access in the agent's settings when a task spans several folders, or add **Whole computer** as a project to start in your home folder. LOCH adds the extra directories with the CLI's own option. The sandbox and the permission prompts stay on.
+
+**Separate accounts.** In **Settings** you can add named accounts for Codex and Claude Code and choose one for each agent, for example work and personal. The CLI opens its own sign-in. Each account is a folder that LOCH passes as [`CODEX_HOME`](https://learn.chatgpt.com/docs/config-file/environment-variables) or [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/authentication). LOCH never opens the credentials inside. Two Claude Console sign-ins without an API key are not kept apart, so use this for subscription accounts.
+
+**Automatic power.** With **Effort** set to automatic, an agent works at full strength by default. In a stage graph an agent can report that the next step is trivial, and that step runs at a lower effort. A retry after a failure always goes back to full strength.
+
+## Use it from your phone
+
+Phone access is off until you switch it on in **Settings**. LOCH then opens a second address on your home network and shows a QR code with a one-time code. Scan it with a phone on the same Wi-Fi.
+
+A paired phone can start tasks, write to agents and answer approvals. It cannot browse folders, manage accounts, change friends or pair other devices. The connection is plain HTTP, so use it only on a network you trust. Browsers block the microphone on such an address. Use the dictation key on the phone's keyboard. LOCH can still read aloud.
+
+![A session on a phone](docs/phone.png)
+
+## Friends
+
+Friends can see that you are working and on what, and you can see them. Sharing is off by default and needs the [GitHub CLI](https://cli.github.com/) signed in.
+
+![A friend's card with two agents at work](docs/friends.png)
+
+1. Switch on sharing. LOCH creates a secret gist on your GitHub account and shows your code.
+2. Tick the projects friends may see by name. For those they also see the current stage and the first line of the task, up to 100 characters. Other work appears without any of that.
+3. Send the code to a friend privately and paste theirs.
+
+The status always holds your display name, the agents, their state and the start time. It is encrypted with AES-256-GCM and the key is only in the code. It never contains the rest of a task, messages, files or terminal output. Friends can only look. The gist shows your GitHub user name to anyone with its address, and GitHub keeps its earlier encrypted versions.
 
 ## Supported agents
 
@@ -158,9 +214,9 @@ In **Sessions**, search by project, task, agent, room ID or summary. **Reuse tas
 
 ## Local data and trust
 
-ClearLOCH listens on `127.0.0.1` and checks the host, origin and a per-run request token. Keep it on your machine, avoid network proxies and run it without administrator privileges. Any program running under your local account can read the page and its token, so it can control the terminals and answer approval prompts. That includes the agents themselves: approvals guard against mistakes, not against a hostile agent.
+ClearLOCH listens on `127.0.0.1` and checks the host, origin and a per-run request token. [Phone access](#use-it-from-your-phone) adds a second listener for paired devices only while it is on. Avoid network proxies and run it without administrator privileges. Any program running under your local account can read the page and its token, so it can control the terminals and answer approval prompts. That includes the agents themselves: approvals guard against mistakes, not against a hostile agent.
 
-Agents inherit your environment and permissions. Their providers can receive prompts, files and screenshots through the configured CLIs. ClearLOCH uses the existing CLI sign-ins. Keep the local data folder private.
+Agents inherit your environment and permissions. Their providers can receive prompts, files and screenshots through the configured CLIs. ClearLOCH uses the CLI sign-ins and the [accounts](#access-and-accounts) you add. Keep the local data folder private.
 
 - **Windows** — `%LOCALAPPDATA%\ClearStack\LOCH`
 - **Other systems** — `~/.local/share/ClearStack/LOCH`
@@ -169,6 +225,6 @@ The folder stores project paths, settings, tasks, screenshots and room history. 
 
 ## Development
 
-From `clear-loch`, run `npm test`. The suite uses temporary folders and simulated launches. It covers project import, stage graphs, parallel agents, request checks, approvals, terminal I/O, usage counters and channel isolation. It sends no tasks to AI accounts. Node 22 may print an experimental SQLite notice.
+From `clear-loch`, run `npm test`. The suite uses temporary folders and simulated launches. It covers project import, stage graphs, autopilot rounds, voice commands, accounts, phone pairing, friends, parallel agents, request checks, approvals, terminal I/O, usage counters and channel isolation. It sends no tasks to AI accounts. Node 22 may print an experimental SQLite notice.
 
 [ClearStack](../README.md) · [MIT license](../LICENSE) · [Security](../SECURITY.md)

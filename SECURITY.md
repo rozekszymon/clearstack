@@ -25,9 +25,9 @@ Audited 2026-12-22 against our standard (RBAC only, least privilege, deny by def
 
 | Rule | ClearLOCH | ClearMotion |
 | --- | --- | --- |
-| Identity only, no keys | uses the sign-ins of the agent CLIs already on the computer; stores no keys | no sign-in and no cloud access |
+| Identity only, no keys | uses the sign-ins of the agent CLIs; extra accounts are folders the CLI fills, LOCH never opens the credentials in them | no sign-in and no cloud access |
 | Least privilege | agents run with your own permissions; approval prompts are shown to you | serves a fixed list of its own files, read-only; models stay in the browser tab |
-| Deny by default (network) | listens on `127.0.0.1`, exact Host and Origin check, per-run token on every call | listens on `127.0.0.1` |
+| Deny by default (network) | listens on `127.0.0.1`, exact Host and Origin check, per-run token on every call; phone access is off by default and adds a home-network address for paired devices only (see below) | listens on `127.0.0.1` |
 | Browser hardening | strict CSP, no framing | static page |
 | Supply chain | `package-lock.json`, `npm audit` in CI | `package-lock.json`, `npm audit` in CI |
 
@@ -42,6 +42,17 @@ Audited 2026-12-22 against our standard (RBAC only, least privilege, deny by def
   approval. LOCH shows them before the start and never loads a graph or a command from a repository.
 - **ClearLOCH approvals guard against mistakes, not against a hostile agent.** Any program under your local account,
   the agents included, can read the page's token and answer a prompt.
+
+- **ClearLOCH phone access is plain HTTP.** Someone who can watch that network can read the device secret and control the
+  agents. Pairing needs a one-time code. Use it on your home network only and switch it off when you do not need it.
+- **ClearLOCH whole-computer access widens what an agent can read and change.** It is off by default, and the CLI's sandbox
+  and prompts stay on.
+- **ClearLOCH friends share an encrypted status through a secret GitHub gist.** Anyone with the code can read it. The gist
+  address shows the GitHub user name, and old encrypted versions stay in its history.
+- **ClearLOCH voice may use the browser vendor's speech service** when the browser cannot recognize the language on the
+  device. LOCH asks first. Speech cannot approve a permission.
+- **ClearLOCH autopilot runs without you between permission prompts.** The rule to ask before money, deploys and publishing
+  is a prompt instruction, not a technical block.
 
 ## Open items
 

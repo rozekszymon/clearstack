@@ -1,4 +1,5 @@
 // Accounts, phone access and friends. Everything a friend or a device sends is shown as plain text.
+import { Crew } from './crew.js';
 const { t: tr, lang } = window.I18N;
 const pl = lang !== 'en';
 const say = (polish, english) => (pl ? polish : english);
@@ -131,7 +132,7 @@ export class Connect {
     dialog.showModal();
     const t = new Terminal({
       cols: 100, rows: 24, fontSize: this.size(), fontFamily: 'Cascadia Mono, Consolas, monospace', cursorBlink: true,
-      theme: { background: '#101014', foreground: '#e9e9ee', cursor: '#a296ff' },
+      theme: { background: '#151515', foreground: '#f4f1ea', cursor: '#b3a6ff' },
     });
     const fit = new FitAddon.FitAddon();
     t.loadAddon(fit);
@@ -280,13 +281,13 @@ export class Connect {
       for (const w of status.work) {
         const row = el('div', 'friendWork');
         const about = [w.project, w.title].filter(Boolean).join(' · ') || say('Zadanie bez nazwy', 'Private task');
-        row.append(el('p', '', about), el('p', 'muted small', [w.stage && say('Etap: ', 'Stage: ') + w.stage, w.since && say('od ', 'since ') + ago(w.since, now)].filter(Boolean).join(' · ')));
-        const agents = el('div', 'flex friendAgents');
-        for (const a of w.agents) {
-          const chip = el('span', 'flex friendAgent ' + a.state);
-          chip.append(this.avatar(a.id), el('span', '', this.who(a.id) + ' · ' + stateNames[a.state]));
-          agents.append(chip);
-        }
+        row.append(el('p', '', about), el('p', 'muted small', [w.stage && say('Etap: ', 'Stage: ') + w.stage, w.since && say('start ', 'started ') + ago(w.since, now)].filter(Boolean).join(' · ')));
+        const agents = el('div');
+        new Crew(agents, {
+          avatar: this.avatar,
+          who: this.who,
+          label: (m) => stateNames[m.state],
+        }).draw(w.agents);
         row.append(agents);
         card.append(row);
       }
