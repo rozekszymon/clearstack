@@ -15,6 +15,7 @@ import {
   queueState,
   noteRoute,
 } from './flow.js';
+import { GraphEditor, GraphView, graphReason, graphWaits } from './graph.js';
 const { t: tr, lang } = window.I18N,
   english = lang === 'en';
 const $ = (id) => document.getElementById(id);
@@ -667,12 +668,40 @@ function drawTeam() {
     team: tr('Koordynator dzieli pracę, a pozostali sprawdzają rozwiązanie.'),
     parallel: tr('Agenci dzielą zadanie i pracują równolegle nad osobnymi plikami.'),
     review: tr('Zespół porównuje propozycje i opisuje ryzyka. Bez zmian w projekcie.'),
+    graph: tr('Etapy ruszają same, gdy mają wyniki poprzednich. Nieudany test wraca do wskazanego etapu.'),
   };
   $('strategyNote').textContent =
     selected.length === 1 && project.strategy === 'team'
       ? tr('Agent pracuje samodzielnie i publikuje wynik w kanale LOCH.')
       : notes[project.strategy];
+  drawGraphEditor();
   update();
+}
+const graphEditor = new GraphEditor($('graphEditor'), {
+  who,
+  changed() {
+    requestId = '';
+    update();
+  },
+});
+const graphView = new GraphView($('graphView'), { api, who, toast, openAgent: (id) => tab(id) });
+const projectChecks = new Map();
+function drawGraphEditor() {
+  const show = project.strategy === 'graph';
+  $('graphEditor').hidden = !show;
+  $('preview').hidden = show;
+  if (!show) return;
+  const id = project.id;
+  const open = () => {
+    if (project.id !== id || project.strategy !== 'graph') return;
+    graphEditor.open(id, team.filter((a) => a.enabled).map((a) => a.id), projectChecks.get(id) || []);
+    update();
+  };
+  if (projectChecks.has(id)) return open();
+  // Without a suggestion the user types the command.
+  api('checks', { project: id })
+    .then(({ checks }) => projectChecks.set(id, checks), () => projectChecks.set(id, []))
+    .then(open);
 }
 async function save(next, strategy) {
   if (busy) return false;
@@ -850,9 +879,12 @@ function update() {
     !n ||
     !project.exists ||
     $('agents').inert ||
+    (project.strategy === 'graph' && !!graphEditor.problem()) ||
     !!(source && !source.text.trim());
   $('launch').querySelector('span').textContent = busy
     ? tr('Otwieram sesje…')
+    : project.strategy === 'graph'
+    ? tr('Uruchom graf')
     : n === 2
       ? tr('Uruchom duet')
       : n === 1
@@ -1007,6 +1039,7 @@ $('launch').onclick = async () => {
       project: project.id,
       team: launchOrder(),
       strategy: project.strategy,
+      ...(project.strategy === 'graph' && { graph: graphEditor.value() }),
       task: $('task').value,
       context: source ? { room: source.room, text: source.text } : undefined,
       requestId,
@@ -1442,7 +1475,27 @@ function renderDecisions(box, list) {
   else if (!list.length && !box.children.length)
     box.append(empty(tr('Nie wykryto pytań oczekujących na odpowiedź.')));
 }
+const graphInbox = (list) => list.filter((r) => graphWaits(r.graph));
+function drawGraphInbox() {
+  const list = graphInbox(visibleRooms(rooms));
+  $('inboxGraphs').hidden = !list.length;
+  $('inboxGraphs').replaceChildren(
+    ...list.map((r) => {
+      const b = button('entry card', () => openRoom(r.id, 'chat'));
+      const copy = el('div');
+      const gate = r.graph.stages.find((s) => s.state === 'human');
+      copy.append(
+        el('strong', '', graphReason(r.graph) || gate.title),
+        el('p', 'muted small', projectFor(r)?.name + ' · ' + r.title),
+      );
+      b.append(icon('workflow'), copy, icon('arrow-right'));
+      return b;
+    }),
+  );
+  return list.length;
+}
 function pendingList() {
+  const graphs = drawGraphInbox();
   const approvals = waiting(),
     updates = attentionInbox(visibleRooms(rooms));
   const outside = waiting(rooms).length + attentionInbox(rooms).length - approvals.length - updates.length;
@@ -1451,7 +1504,7 @@ function pendingList() {
     tr('Zgody') + ' · ' + approvals.length + '   /   ' + tr('Wymaga odpowiedzi') + ' · ' + updates.length;
   renderDecisions($('waiting'), approvals);
   $('approvalInfo').hidden = !approvals.length;
-  $('waiting').hidden = !approvals.length && !!updates.length;
+  $('waiting').hidden = !approvals.length && !!(updates.length || graphs);
   $('inboxUpdates').hidden = !updates.length;
   const signature = JSON.stringify(updates.map(({ r, m, kind }) => [r.id, m.id, kind, r.title]));
   if ($('inboxUpdates').dataset.version === signature) return;
@@ -1560,7 +1613,7 @@ async function syncRooms() {
     }
     oldRooms = hash;
     const pending = waiting(),
-      n = pending.length + updates.length;
+      n = pending.length + updates.length + graphInbox(visibleRooms(list)).length;
     $('decisions').classList.toggle('pending', !!n);
     $('decisions').lastElementChild.textContent = n;
     $('badge').classList.toggle('pending', !!n);
@@ -1609,6 +1662,8 @@ async function syncRooms() {
         );
         active.members = info.members;
         active.last = info.last;
+        active.graph = info.graph;
+        graphView.show(active);
         drawRecap({ ...active, ...info });
         if (replaced) tab(member);
         else drawLive();
@@ -2041,6 +2096,7 @@ async function openRoom(id, agent) {
   history.replaceState(null, '', '#session/' + id);
   $('roomName').textContent = record.title;
   drawRecap(record);
+  graphView.show(record);
   showSettings(record);
   $('sourceRoom').hidden = !record.parent;
   $('sourceRoom').textContent = tr('Poprzednia sesja') + ' ↗';
@@ -2108,6 +2164,12 @@ function reuse(previous = null) {
         'Kontynuuj pracę od ostatniego zapisanego etapu. Sprawdź najpierw aktualny stan projektu i otwarte sprawy.',
       )
     : active.task;
+  if (active.stageGraph && !previous) {
+    localStorage['loch.graph.' + project.id] = JSON.stringify({ ...active.stageGraph, edited: true });
+    graphEditor.key = '';
+    if (project.strategy === 'graph') drawGraphEditor();
+    else save(team, 'graph');
+  }
   attach(pictures.map((p) => p.file));
   $('task').focus({ preventScroll: true });
   if (previous) $('task').select();

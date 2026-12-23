@@ -191,6 +191,24 @@ function legacy(cwd, duo) {
 export const legacyRooms = (cwd) => legacy(cwd, true);
 export const legacyTopics = (cwd) => legacy(cwd, false);
 
+export function addMessage(directory, room, agent, kind, message) {
+  validate(directory, room, [agent]);
+  const { path } = database(directory, room);
+  const db = new DatabaseSync(path);
+  try {
+    db.exec(`PRAGMA trusted_schema = OFF; PRAGMA busy_timeout = 4000; BEGIN IMMEDIATE;
+      CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, topic TEXT, agent TEXT, kind TEXT, body TEXT, utc TEXT)`);
+    if (!hasUtc(db)) db.exec('ALTER TABLE messages ADD COLUMN utc TEXT');
+    const result = db
+      .prepare('INSERT INTO messages(topic,agent,kind,body,utc) VALUES(?,?,?,?,?)')
+      .run('duo.' + room, agent, kind, message, new Date().toISOString());
+    db.exec('COMMIT');
+    return result.lastInsertRowid;
+  } finally {
+    db.close();
+  }
+}
+
 function run([directory, room, agent, kind, message, ...extra]) {
   validate(directory, room, [agent]);
   if (kind === 'read' && message === undefined) {
@@ -204,20 +222,7 @@ function run([directory, room, agent, kind, message, ...extra]) {
     message.length > 2000
   )
     throw new Error('Podaj rodzaj i wiadomość od 1 do 2000 znaków.');
-  const { path } = database(directory, room);
-  const db = new DatabaseSync(path);
-  try {
-    db.exec(`PRAGMA trusted_schema = OFF; PRAGMA busy_timeout = 4000; BEGIN IMMEDIATE;
-      CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, topic TEXT, agent TEXT, kind TEXT, body TEXT, utc TEXT)`);
-    if (!hasUtc(db)) db.exec('ALTER TABLE messages ADD COLUMN utc TEXT');
-    const result = db
-      .prepare('INSERT INTO messages(topic,agent,kind,body,utc) VALUES(?,?,?,?,?)')
-      .run('duo.' + room, agent, kind, message.trim(), new Date().toISOString());
-    db.exec('COMMIT');
-    console.log(result.lastInsertRowid);
-  } finally {
-    db.close();
-  }
+  console.log(addMessage(directory, room, agent, kind, message.trim()));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === script) {

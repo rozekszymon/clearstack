@@ -7,6 +7,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Who judges on a team map is the Claude account signed in on the map's computer (`~/.claude.json`), matched to `ui.team`; nobody judges under another's name.
 
+### Added
+
+- ClearLOCH 0.3.0 adds [stage graphs](clear-loch/README.md#stage-graphs). Stages run in parallel where they can, a real command decides whether
+  the work passes, a failure returns with its output to the stage you choose, and attempts, runs and time have hard limits.
+  Templates cover architecture, bug repair and a quick loop. Progress survives a restart.
+
 ### Fixed
 
 - ClearExplorer: `--read-only` and `--no-browser` work as documented. A bare flag was ignored, so `--read-only` started

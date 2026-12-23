@@ -352,7 +352,17 @@ export async function discover() {
 
 // provider MUST come from discover() on the server. Only settings, task text
 // and the server's own attachment paths may vary from one request to the next.
-export function buildCommand(provider, settings, prompt, images = []) {
+// Let an agent hand over its stage report without a permission prompt. This covers one LOCH folder
+// and file edits only. Every other action keeps the CLI's own permission rules.
+function reportAccess(provider, folder) {
+  if (typeof folder !== 'string' || !path.isAbsolute(folder) || /[\r\n\0,()*]/.test(folder)) return [];
+  if (provider.id === 'codex') return ['--add-dir', folder];
+  if (provider.id !== 'claude') return [];
+  const posix = folder.replace(/^([A-Za-z]):/, (_, drive) => '/' + drive.toLowerCase()).replaceAll('\\', '/');
+  return ['--add-dir', folder, '--allowedTools', 'Edit(/' + posix + '/**)'];
+}
+
+export function buildCommand(provider, settings, prompt, images = [], reports = '') {
   if (!provider?.available || !provider.command) throw new Error('Najpierw zainstaluj wybranego agenta.');
   const {
     model = '',
@@ -402,6 +412,7 @@ export function buildCommand(provider, settings, prompt, images = []) {
   }
   const args = [...provider.args];
   if (model) args.push('--model', model);
+  if (reports) args.push(...reportAccess(provider, reports));
   switch (provider.id) {
     case 'codex':
       if (mode === 'read-only') args.push('--sandbox', 'read-only');
