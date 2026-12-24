@@ -425,6 +425,7 @@ function choose(p) {
   go('create');
 }
 function addProject() {
+  if (meta.device) return toast(tr('Projekt dodasz tylko na komputerze.'));
   $('projectTitle').value = $('path').value = '';
   $('browse').hidden = !meta.folderBrowser && !meta.picker;
   $('pickStatus').hidden = true;
@@ -3926,6 +3927,7 @@ function routeTo(route) {
 async function start() {
   const route = location.hash;
   meta = await api('init');
+  $('import').hidden = $('addProject').hidden = !!meta.device;
   $('version').textContent = meta.version ? 'v' + meta.version : '';
   notificationUI();
   choose(meta.projects.find((p) => p.id === saved.project) || meta.projects[0]);

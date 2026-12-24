@@ -246,6 +246,10 @@ test('a pairing code works once, expires and stops after five guesses', async (t
   const req = { headers: { cookie: 'a=b; loch_device=' + secret } };
   assert.equal(phone.device(req).name, 'biPhoneb');
   assert.equal(phone.device({ headers: { cookie: 'loch_device=' + 'a'.repeat(64) } }), undefined);
+  const paired = now;
+  now += 181 * 24 * 3600000;
+  assert.equal(phone.device(req), undefined, 'an old pairing ends on the server too');
+  now = paired;
   await phone.act({ op: 'remove', id: phone.data.devices[0].id });
   assert.equal(phone.device(req), undefined);
   await phone.act({ op: 'off' });
@@ -316,7 +320,7 @@ test('a phone gets nothing before pairing and cannot change who has access', { s
   assert.equal((await lan('POST', '/api/init', { Origin: origin, Cookie: cookie }, {})).status, 403, 'the cookie alone is not enough');
   const init = JSON.parse((await lan('POST', '/api/init', { ...auth, Cookie: cookie }, {})).raw);
   assert.equal(init.device, 'iPhone');
-  for (const name of ['phone', 'accounts', 'signin', 'pick'])
+  for (const name of ['phone', 'accounts', 'signin', 'pick', 'folders', 'import'])
     assert.equal((await lan('POST', '/api/' + name, { ...auth, Cookie: cookie }, {})).status, 400, name);
   await local('friends', { op: 'share', name: 'Ja' });
   assert.match((await local('friends')).code, /^LOCH1\./);

@@ -62,8 +62,8 @@ const types = {
 };
 // The only files an unpaired phone can load. They contain no session token and no data.
 const pairing = { '/': 'public/pair.html', '/pair.js': 'public/pair.js' };
-// Settings that decide who may reach this computer stay at this computer.
-const localOnly = ['pick', 'phone', 'accounts', 'signin'];
+// Settings that decide who may reach this computer, and which folders LOCH uses, stay at this computer.
+const localOnly = ['pick', 'folders', 'import', 'phone', 'accounts', 'signin'];
 const host = '127.0.0.1';
 // The room comes from the authenticated local server. Never use a path or filename supplied by the UI.
 export async function uploadNote(room, encoded, home = dataRoot) {

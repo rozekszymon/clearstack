@@ -10,6 +10,7 @@ import { check, uid } from './projects.mjs';
 
 const cookieName = 'loch_device';
 const codeMs = 5 * 60000;
+const deviceSeconds = 180 * 24 * 3600; // The cookie and the stored device end together.
 const maxTries = 5;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -155,13 +156,14 @@ export class Phone {
       seen: this.now(),
     });
     this.save();
-    return `${cookieName}=${secret}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Strict`;
+    return `${cookieName}=${secret}; Path=/; Max-Age=${deviceSeconds}; HttpOnly; SameSite=Strict`;
   }
   device(req) {
     const secret = new RegExp('(?:^|;\\s*)' + cookieName + '=([a-f0-9]{64})(?:;|$)').exec(req.headers.cookie || '')?.[1];
     if (!secret || !this.data.enabled) return;
     const mark = hash(secret);
-    const device = this.data.devices.find((d) => same(d.hash, mark));
+    const oldest = this.now() - deviceSeconds * 1000;
+    const device = this.data.devices.find((d) => same(d.hash, mark) && d.created > oldest);
     if (device && this.now() - device.seen > 60000) {
       device.seen = this.now();
       this.save();
