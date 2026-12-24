@@ -16,6 +16,7 @@
     'Agent na tym koncie jeszcze pracuje. Najpierw go zakończ.': 'An agent still works on this account. Stop it first.',
     'Ten agent nie obsługuje dostępu do całego komputera.': 'This agent does not support whole-computer access.',
     'To ustawienie zmienisz tylko na komputerze.': 'Change this setting on the computer.',
+    'Projekt dodasz tylko na komputerze.': 'Add projects on the computer.',
     'Komputer nie ma adresu w sieci domowej. Sprawdź Wi-Fi.': 'The computer has no home network address. Check the Wi-Fi.',
     'Nie udało się otworzyć adresu w sieci domowej.': 'Could not open the home network address.',
     'Tego adresu już nie ma. Odśwież widok.': 'This address is gone. Refresh the view.',

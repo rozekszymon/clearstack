@@ -158,7 +158,9 @@ The design follows the harness, loop and graph split described in [this guide](h
 
 Phone access is off until you switch it on in **Settings**. LOCH then opens a second address on your home network and shows a QR code with a one-time code. Scan it with a phone on the same Wi-Fi.
 
-A paired phone can start tasks, write to agents and answer approvals. It cannot browse folders, manage accounts, change friends or pair other devices. The connection is plain HTTP, so use it only on a network you trust. Browsers block the microphone on such an address. Use the dictation key on the phone's keyboard. LOCH can still read aloud.
+A paired phone can start tasks, write to agents and answer approvals. It cannot browse folders, add projects, manage accounts, change friends or pair other devices. A pairing ends after 180 days.
+
+**Treat a paired phone like your keyboard.** It can type into the agents' terminals and start stage graphs with check commands, so it can run any command with your permissions. The connection is plain HTTP, and someone who can watch the network could copy the phone's secret and do the same. Use it only on a network you trust. Browsers block the microphone on such an address. Use the dictation key on the phone's keyboard. LOCH can still read aloud.
 
 ![A session on a phone](docs/phone.png)
 

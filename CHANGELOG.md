@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- ClearLOCH: a paired phone can no longer browse the computer's folders or add projects, as the README says. A pairing
+  ends after 180 days on the computer too.
 - ClearExplorer: `--read-only` and `--no-browser` work as documented. A bare flag was ignored, so `--read-only` started
   the app with writes on.
 

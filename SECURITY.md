@@ -42,9 +42,10 @@ Audited 2026-12-22 against our standard (RBAC only, least privilege, deny by def
   approval. LOCH shows them before the start and never loads a graph or a command from a repository.
 - **ClearLOCH approvals guard against mistakes, not against a hostile agent.** Any program under your local account,
   the agents included, can read the page's token and answer a prompt.
-
-- **ClearLOCH phone access is plain HTTP.** Someone who can watch that network can read the device secret and control the
-  agents. Pairing needs a one-time code. Use it on your home network only and switch it off when you do not need it.
+- **A phone paired with ClearLOCH can run any command as you.** It types into the agents' terminals and starts check
+  commands. The connection is plain HTTP, so someone who can watch that network can copy the device secret and do the
+  same. Pairing needs a one-time code and ends after 180 days. Use it on your home network only and switch it off when
+  you do not need it.
 - **ClearLOCH whole-computer access widens what an agent can read and change.** It is off by default, and the CLI's sandbox
   and prompts stay on.
 - **ClearLOCH friends share an encrypted status through a secret GitHub gist.** Anyone with the code can read it. The gist
