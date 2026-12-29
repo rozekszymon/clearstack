@@ -11,6 +11,18 @@ Local tools for working with code, AI agents, Azure resources and 3D animation.
 | [ClearMotion](clear-motion/) | Compare motion variants on your own rig, edit joint rotations and export an animated model. | [Run locally](clear-motion/#run-locally) |
 | [ClearExplorer](clear-explorer/) | Browse Azure Storage, Cosmos DB, Service Bus and App Service with your Entra ID and Azure roles. | [Install](clear-explorer/#run-it) |
 
+## Early version
+
+ClearStack is public early. Each tool has automated tests, and some parts have not been tried in real use yet:
+
+| Tool | Not tested yet |
+| --- | --- |
+| ClearLOCH 0.4 | Real Codex and Claude accounts (so far it ran with simulated agents), microphone and speech, a physical phone, status sharing through real GitHub gists, and version 0.4 on Windows and macOS. |
+| ClearExplorer | The DevOps and Log Analytics views are newer than version 0.5.0 and have had less use than the rest. Start with `--read-only` on resources that matter. |
+| ClearMap | It runs the map command of the repository you open. Open only repositories you trust. |
+
+Read [SECURITY.md](SECURITY.md) before you turn on phone access, whole-computer access or `--lan`. Found a problem? [Open an issue](https://github.com/rozekszymon/clearstack/issues).
+
 ## ClearLOCH
 
 In this demo, Codex caches saved routes, Claude tests reconnects and Gemini spots a hard-to-read badge. Attach both screenshots to one message and send it to the whole team. [Set up a team →](clear-loch/#your-first-session)

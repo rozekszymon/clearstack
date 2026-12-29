@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- README lists what has not been tested in real use yet.
 - ClearLOCH 0.4.0 adds [voice and autopilot](clear-loch/README.md#voice-and-autopilot): say the goal, and the agents propose, discuss,
   build, test and judge in rounds until it is reached or a limit stops them. It also adds separate Codex and Claude accounts,
   optional access to the whole computer, automatic effort, control from a paired phone and an encrypted status for friends.

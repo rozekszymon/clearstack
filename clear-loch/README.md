@@ -22,7 +22,7 @@ npm start
 
 Open [127.0.0.1:4801](http://127.0.0.1:4801/). On later launches you can double-click `ClearLOCH.cmd` to open the dashboard in the background. To start in a particular folder, run `node server.mjs "C:\Projects\Example"` from `clear-loch` instead of `npm start`.
 
-Windows x64 is the tested platform. Other platforms may need a native build of `node-pty`. On Linux, install Python 3, Make and a C++ compiler, then run `npm ci` with install scripts enabled and `npm start`.
+Earlier versions were used on Windows x64. Version 0.4 has run only on Linux with simulated agents so far. Other platforms may need a native build of `node-pty`. On Linux, install Python 3, Make and a C++ compiler, then run `npm ci` with install scripts enabled and `npm start`.
 
 ## Your first session
 
