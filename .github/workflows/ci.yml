@@ -24,7 +24,7 @@ jobs:
           /tmp/gitleaks git --no-banner --redact .
       - name: Actions pinned to commit SHAs
         run: |
-          if grep -rhoE 'uses:[[:space:]]*[^ #]+' .github/workflows | sed -E 's/uses:[[:space:]]*//' | grep -vE '^\./' | grep -vE '@[0-9a-f]{40}$'; then
+          if grep -rhoE '^[[:space:]]*(- )?uses:[[:space:]]*[^ #]+' .github/workflows | sed -E 's/.*uses:[[:space:]]*//' | grep -vE '^\./' | grep -vE '@[0-9a-f]{40}$'; then
             echo "Pin every action to a full commit SHA." >&2; exit 1
           fi
 
