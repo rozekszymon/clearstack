@@ -11,7 +11,7 @@ function message(text, error = false) {
   ui.status.textContent = text; ui.status.classList.toggle('error', error);
 }
 const scene = new T.Scene();
-scene.background = new T.Color(0x19272a);
+scene.background = new T.Color(0x0b0b0e);
 let renderer;
 try { renderer = new T.WebGLRenderer({antialias:true}); }
 catch { message('The 3D preview needs WebGL 2. Enable hardware acceleration and reopen the studio.', true); throw new Error('WebGL 2 unavailable'); }
@@ -22,7 +22,7 @@ const orbit = new OrbitControls(camera, renderer.domElement);
 scene.add(new T.HemisphereLight(0xfff5e1, 0x829497, 2));
 const key = new T.DirectionalLight(0xffe6c1, 2.5);
 key.position.set(3, 5, 4); scene.add(key);
-const grid = new T.GridHelper(12, 24, 0x536461, 0x34464a);
+const grid = new T.GridHelper(12, 24, 0x45454f, 0x22222a);
 scene.add(grid);
 new ResizeObserver(() => {
   const {clientWidth:w, clientHeight:h} = ui.stage;

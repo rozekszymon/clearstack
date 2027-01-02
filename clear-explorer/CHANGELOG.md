@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- New look shared by the ClearStack tools: black surfaces, Inter and JetBrains Mono, white main buttons, and counts that glow
+  green or orange when they need a look. New app icon.
+
 ### Fixed
 
 - `--read-only` and `--no-browser` work as documented. A bare flag was ignored at the end of the line, and stopped the

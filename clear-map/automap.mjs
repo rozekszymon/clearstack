@@ -224,8 +224,8 @@ export function autoDefinition(repo) {
         { id: 'all', label: 'Everything', groups: ['structure', 'claude', 'docs'], with: [] },
       ],
       defaultFilter: 'structure',
-      kindColors: { repository: '#E8C14A', folder: '#8F7BFF', code: '#5EC2E8', test: '#7FD1A4', doc: '#C9B48A', instructions: '#EC5A31',
-        skill: '#2FAD6B', agent: '#674AFC', command: '#F2A7C3', hook: '#D9A26B', config: '#9a968c', media: '#B9A9FF', file: '#6d6a62' },
+      kindColors: { repository: '#E8C14A', folder: '#6d9bff', code: '#5EC2E8', test: '#7FD1A4', doc: '#C9B48A', instructions: '#EC5A31',
+        skill: '#2FAD6B', agent: '#3f78ff', command: '#F2A7C3', hook: '#D9A26B', config: '#9a968c', media: '#b9ccff', file: '#6d6a62' },
       examples: {
         '*': ['What is this project, in five sentences?', 'Which folders have no tests?', 'Build the real map of this project: read .clearmap/INIT_PROMPT.md'],
         folder: ['What does {label} do, and who uses it?', 'What would you clean up in {label}?'],

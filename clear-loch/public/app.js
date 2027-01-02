@@ -3646,7 +3646,7 @@ function connectTerminal(current, id, screen, titleEl, recover) {
     cursorBlink: true,
     allowProposedApi: false,
     allowTransparency: false,
-    theme: { background: '#151515', foreground: '#f4f1ea', cursor: '#b3a6ff' },
+    theme: { background: '#08080a', foreground: '#f6f6f8', cursor: '#8fb0ff' },
   });
   const fit = new FitAddon.FitAddon();
   t.loadAddon(fit);

@@ -6,21 +6,31 @@ const el = (tag, cls = '', text = '') => {
   n.textContent = text;
   return n;
 };
-const ROBOT = `<svg viewBox="0 0 120 124" aria-hidden="true">
+// Each CLI has its own head shape. The light from below shows the state, never the brand.
+const heads = {
+  codex: 'x="10" y="14" width="130" height="96" rx="32"',
+  claude: 'x="16" y="6" width="118" height="107" rx="53"',
+  other: 'x="5" y="21" width="140" height="87" rx="43"',
+};
+let drawn = 0;
+const robot = (id) => {
+  const head = heads[id.replace(/[2-8]$/, '')] || heads.other,
+    u = `bot${++drawn}`;
+  return `<svg viewBox="0 0 150 146" aria-hidden="true">
+  <defs>
+    <linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop class="botTop"/><stop class="botMid" offset=".5"/><stop class="botLow" offset="1"/></linearGradient>
+    <radialGradient id="${u}b" cx=".5" cy="1.12" r=".75"><stop class="botLight"/><stop class="botLight" offset=".45" stop-opacity=".42"/><stop class="botLight" offset="1" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop class="botRim" stop-opacity=".5"/><stop class="botRim" offset=".4" stop-opacity=".09"/><stop class="botLight" offset=".7" stop-opacity=".5"/><stop class="botLight" offset="1"/></linearGradient>
+    <radialGradient id="${u}d"><stop class="botLight" stop-opacity=".8"/><stop class="botLight" offset="1" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse class="botFloor" cx="75" cy="135" rx="64" ry="9" fill="url(#${u}d)"/>
   <g class="botUp">
-    <path class="botLine" d="M60 20V11"/><circle class="botLamp" cx="60" cy="7" r="5"/>
-    <rect class="botSkin" x="20" y="34" width="8" height="18" rx="4"/><rect class="botSkin" x="92" y="34" width="8" height="18" rx="4"/>
-    <rect class="botSkin" x="26" y="19" width="68" height="47" rx="13"/>
-    <rect class="botFace" x="34" y="28" width="52" height="29" rx="8"/>
-    <g class="botEyes"><rect x="45" y="36" width="7" height="12" rx="3.5"/><rect x="68" y="36" width="7" height="12" rx="3.5"/></g>
-    <path class="botSmile" d="M44 45q4.500-7 9 0M67 45q4.500-7 9 0"/>
+    <rect ${head} fill="url(#${u}a)"/><rect class="botGlow" ${head} fill="url(#${u}b)"/><rect ${head} fill="none" stroke="url(#${u}c)" stroke-width="1.8"/>
+    <g class="botGaze"><g class="botEyes"><rect x="51" y="45" width="12" height="24" rx="6"/><rect x="87" y="45" width="12" height="24" rx="6"/></g></g>
+    <path class="botSmile" d="M47 63q10-16 20 0M83 63q10-16 20 0"/>
   </g>
-  <rect class="botBody" x="36" y="69" width="48" height="36" rx="10"/>
-  <rect class="botArm left" x="22" y="74" width="11" height="29" rx="5.500"/>
-  <rect class="botArm right" x="87" y="74" width="11" height="29" rx="5.500"/>
-  <rect class="botDesk" x="4" y="112" width="112" height="6" rx="3"/>
-  <path class="botLaptop" d="M38 84h44a4 4 0 0 1 4 4v24H34V88a4 4 0 0 1 4-4Z"/>
 </svg>`;
+};
 const poses = {
   working: 'busy',
   waiting: 'asks',
@@ -77,7 +87,7 @@ export class Crew {
       root.type = 'button';
       root.onclick = () => this.pick(m.id);
     }
-    figure.innerHTML = ROBOT;
+    figure.innerHTML = robot(m.id);
     const logo = this.avatar(m.id);
     logo.classList.add('botLogo');
     figure.append(logo);

@@ -17,7 +17,7 @@ const gh = (args, cwd) => new Promise((resolve, reject) => {
 });
 
 const MARK = /^element:\s*(\S+)\s*$/gim;
-const STATUS_COLOR = { Backlog: '#6d6a62', Todo: '#E8C14A', 'In progress': '#5EC2E8', Review: '#8F7BFF', Done: '#2FAD6B' };
+const STATUS_COLOR = { Backlog: '#6d6a62', Todo: '#E8C14A', 'In progress': '#5EC2E8', Review: '#6d9bff', Done: '#2FAD6B' };
 
 export function createGithub(cfg, cwd) {
   if (!cfg?.repo) return null;
@@ -122,7 +122,7 @@ export function createGithub(cfg, cwd) {
         return `Commented on #${mine[0].number}`;
       }
       const body = [text, '', `Map element: ${entity.kind} "${entity.label}".`, link ? `Map: ${link}` : '', '', `element: ${entity.id}`].filter((x) => x !== null).join('\n');
-      await gh(['label', 'create', label, '-R', cfg.repo, '--color', '674AFC', '--description', 'From the map (ClearMap)', '--force'], cwd);
+      await gh(['label', 'create', label, '-R', cfg.repo, '--color', '3F78FF', '--description', 'From the map (ClearMap)', '--force'], cwd);
       const url = (await gh(['issue', 'create', '-R', cfg.repo, '--title', `${entity.label}: ${text.split('\n')[0].slice(0, 70)}`, '--body', body, '--label', label], cwd)).trim();
       if (cfg.project) {
         const item = JSON.parse(await gh(['project', 'item-add', String(cfg.project.number), '--owner', cfg.project.owner, '--url', url, '--format', 'json'], cwd));

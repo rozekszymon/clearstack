@@ -6,6 +6,8 @@ ClearMap draws Git repositories with a built-in extractor or a command that prin
 
 ![Select a map element, request an edit and review the result](docs/loop.gif)
 
+The recordings in this guide show the earlier colours. The steps are the same.
+
 ## The loop
 
 1. ClearMap shows the current state of the map.

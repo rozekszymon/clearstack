@@ -10,7 +10,10 @@ strings, no SAS tokens, no secrets on disk. If your account may read it in Azure
 if it may not, it tells you which permission is missing, which of your roles apply, and the command that grants
 the right one.
 
-![ClearExplorer 0.2: filter over 400 tables, 100 000 rows, favourites, Cosmos DB and Service Bus](docs/media/clearexplorer-v0.2.gif)
+![A Service Bus queue with its counts, the peeked messages and the body of the selected one](docs/media/clearexplorer.png)
+
+The screenshots use demo data. [This recording](docs/media/clearexplorer-v0.2.gif) shows version 0.2, with the earlier look,
+on a real Azure subscription with 400 tables and 100 000 rows.
 
 ## What it does
 
@@ -53,7 +56,7 @@ Your workspace must already receive the selected telemetry. Linking does not con
 A 403 from Azure does not end in a toast. The view shows **No access** with the reason Azure gave, and under it
 your access report for that resource:
 
-![No access: the missing permission, your roles and the command to grant it](docs/media/clearexplorer-access.gif)
+![No access: the missing permission, your roles and the command to grant it](docs/media/access-denied.png)
 
 - **What you can do here**: every ClearExplorer feature for that resource type, marked ✓ or ✗, with the
   exact operation Azure checks (for example `.../tableServices/tables/entities/read`) and the role that grants
@@ -70,7 +73,9 @@ Every resource also has **My access** in the sidebar and in the view header, to 
 
 ### After a role change or a PIM activation
 
-![Waiting for Azure to apply a role, then access granted](docs/media/clearexplorer-pim-refresh.gif)
+![The Access menu with the age of the token, Refresh access and New token](docs/media/access-refresh.png)
+
+[Recorded on Azure](docs/media/clearexplorer-pim-refresh.gif) with the earlier look: waiting for a role to apply, then access granted.
 
 - **Refresh and retry** on a "No access" screen (or **↻ Access → Refresh access** in the top bar) drops what
   ClearExplorer cached: role assignments, lists, tokens and the SDK connections that hold them. The screen then
@@ -120,7 +125,7 @@ How:
 
 ### As an app (Windows, macOS)
 
-![ClearExplorer in its own window on Windows](docs/media/clearexplorer-desktop-windows.png)
+![ClearExplorer in its own window on Windows, before the current look](docs/media/clearexplorer-desktop-windows.png)
 
 ClearExplorer also comes as a desktop app: the same interface in its own window, with the local server inside
 the app. It listens only on `127.0.0.1` and stops when you close the window. Links to the Azure portal (such as

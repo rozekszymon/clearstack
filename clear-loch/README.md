@@ -4,7 +4,7 @@ Run Codex, Claude Code, Gemini and GitHub Copilot CLI in one local browser windo
 
 [Run locally](#run-locally) · [First session](#your-first-session) · [Voice and autopilot](#voice-and-autopilot) · [Stage graphs](#stage-graphs) · [Access and accounts](#access-and-accounts) · [Phone](#use-it-from-your-phone) · [Friends](#friends) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
 
-![Codex, Claude and Gemini discussing offline route search, with two screenshots ready to send to all three agents and a context meter for each](docs/session.png)
+![Simulated ClearLOCH session: Codex, Claude and Gemini work on offline route search and a speech bubble shows the latest message](docs/session.png)
 
 *These screenshots show a simulated session in Harbor, a sample route planner. Codex implements the cache, Claude tests reconnects and Gemini checks the layout. The usage numbers are examples.*
 
@@ -47,7 +47,7 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
 
-The small robots show what each CLI is doing. A busy robot types, a robot with a raised hand needs you, and a speech bubble shows the start of a real message from the session. A letter flies between them when a new message arrives. They read the same status as the rest of the page, so they never claim work that the terminal does not report.
+The small robots show what each CLI is doing. Each CLI has its own head shape, and the light from below is its state: blue works, orange needs you, green has finished and grey waits. A speech bubble shows the start of a real message from the session. A letter flies between them when a new message arrives. They read the same status as the rest of the page, so they never claim work that the terminal does not report.
 
 ### Compare the work
 
@@ -88,7 +88,7 @@ Say what you want and let the team take it from there. Open the voice panel with
 
 ![The autopilot loop: proposal, discussion, build, tests and verdict, then another round until the goal is reached](docs/autopilot-loop.png)
 
-One agent proposes the next step and another looks for its weak points. The first one builds it, your check command tests it, and the second one judges the result against the goal. If something is still missing, a new round starts with the results of the earlier ones. ![Codex builds in the second round while Claude waits for its turn. A speech bubble shows its last message.](docs/autopilot.png)
+One agent proposes the next step and another looks for its weak points. The first one builds it, your check command tests it, and the second one judges the result against the goal. If something is still missing, a new round starts with the results of the earlier ones. ![Codex fixes the build on its second attempt while Claude waits for its turn. A speech bubble shows its last message.](docs/autopilot.png)
 
 The loop ends when the judging agent reports that the goal is reached, or at the limit you set. The defaults are 5 rounds, 40 agent runs and 4 hours.
 

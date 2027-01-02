@@ -49,10 +49,11 @@ const assets = {
   '/fit.js': 'node_modules/@xterm/addon-fit/lib/addon-fit.js',
 };
 for (const range of ['latin', 'latin-ext']) {
-  assets['/anton-' + range + '.woff2'] =
-    'node_modules/@fontsource/anton/files/anton-' + range + '-400-normal.woff2';
-  assets['/outfit-' + range + '.woff2'] =
-    'node_modules/@fontsource-variable/outfit/files/outfit-' + range + '-wght-normal.woff2';
+  for (const font of ['inter', 'inter-tight', 'jetbrains-mono']) {
+    const name = font + '-' + range;
+    assets['/' + name + '.woff2'] =
+      'node_modules/@fontsource-variable/' + font + '/files/' + name + '-wght-normal.woff2';
+  }
 }
 const types = {
   '.js': 'text/javascript; charset=utf-8',

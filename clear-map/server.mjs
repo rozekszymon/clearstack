@@ -690,7 +690,7 @@ const handler = (viaLan) => async (req, res) => {
     const liveKeyed = url.pathname.startsWith(`/live/${liveKey}/`);
     if (!liveKeyed && !sameSecret(cookieOf(req, PAIR_COOKIE), lan.secret)) {
       res.writeHead(403, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end('<!DOCTYPE html><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;padding:24px;background:#151515;color:#eee"><h1>ClearMap</h1><p>This device is not paired. On the computer, open the map and press the phone button, then scan the QR code (or open the pairing link printed in the server\'s log).</p>');
+      return res.end('<!DOCTYPE html><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;padding:24px;background:#08080a;color:#f6f6f8"><h1>ClearMap</h1><p>This device is not paired. On the computer, open the map and press the phone button, then scan the QR code (or open the pairing link printed in the server\'s log).</p>');
     }
   }
   try {
