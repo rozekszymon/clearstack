@@ -1,7 +1,7 @@
 #agentDialog {
   --inset: 24px;
   --line: var(--line);
-  --agent-color: var(--lilac);
+  --agent-color: var(--sky);
   width: min(855px, 96vw);
   max-width: 96vw;
   max-height: 94dvh;
@@ -63,7 +63,7 @@
   background: var(--black);
 }
 #modelReset {
-  color: var(--lilac);
+  color: var(--sky);
   margin-bottom: 6px;
   font-size: 13px;
   gap: 5px;
@@ -127,7 +127,7 @@
   gap: 6px;
   margin: 0;
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: 14px;
   cursor: pointer;
   background: var(--raised);
   border: 1px solid var(--edge);
@@ -150,7 +150,7 @@
 }
 #modelSpecs {
   padding: 18px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--agent-color) 12%, var(--line));
   background: var(--black);
   overflow-wrap: anywhere;

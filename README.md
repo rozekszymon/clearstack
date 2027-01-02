@@ -27,7 +27,7 @@ Read [SECURITY.md](SECURITY.md) before you turn on phone access, whole-computer 
 
 In this demo, Codex caches saved routes, Claude tests reconnects and Gemini spots a hard-to-read badge. Attach both screenshots to one message and send it to the whole team. [Set up a team →](clear-loch/#your-first-session)
 
-[![Simulated ClearLOCH session with Codex, Claude and Gemini, a draft with two screenshots and each agent’s remaining context](clear-loch/docs/session.png)](clear-loch/)
+[![Simulated ClearLOCH session: Codex, Claude and Gemini work on offline route search and a speech bubble shows the latest message](clear-loch/docs/session.png)](clear-loch/)
 
 [Voice and autopilot](clear-loch/#voice-and-autopilot) · [Compare previews](clear-loch/docs/previews.png) · [See the three terminals](clear-loch/docs/terminals.png) · [Review a request](clear-loch/docs/approval.png) · [Mobile layout](clear-loch/docs/phone.png)
 

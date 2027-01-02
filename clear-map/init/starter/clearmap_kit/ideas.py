@@ -164,7 +164,7 @@ def project(m, root, map_id, extra=()):
                                                                f'Next step: {v["next"]}' if v.get('next') else '') if x) or None})
     # Every element an idea is about carries a chip, so its ideas are one click away.
     for t, n in about.items():
-        m.entities[t]['tags'] = (m.entities[t].get('tags') or []) + [{'text': f'ideas {n}', 'color': '#674AFC'}]
+        m.entities[t]['tags'] = (m.entities[t].get('tags') or []) + [{'text': f'ideas {n}', 'color': '#3F78FF'}]
 
 
 EXTRACT = """Below are prompts the owner of this repository wrote to Claude Code, numbered. Find the IDEAS in them: features,

@@ -4,7 +4,7 @@ Run Codex, Claude Code, Gemini and GitHub Copilot CLI in one local browser windo
 
 [Run locally](#run-locally) · [First session](#your-first-session) · [Voice and autopilot](#voice-and-autopilot) · [Stage graphs](#stage-graphs) · [Access and accounts](#access-and-accounts) · [Phone](#use-it-from-your-phone) · [Friends](#friends) · [Approvals](#approvals-and-usage) · [Local data](#local-data-and-trust)
 
-![Codex, Claude and Gemini discussing offline route search, with two screenshots ready to send to all three agents and a context meter for each](docs/session.png)
+![Simulated ClearLOCH session: Codex, Claude and Gemini work on offline route search and a speech bubble shows the latest message](docs/session.png)
 
 *These screenshots show a simulated session in Harbor, a sample route planner. Codex implements the cache, Claude tests reconnects and Gemini checks the layout. The usage numbers are examples.*
 
@@ -88,7 +88,7 @@ Say what you want and let the team take it from there. Open the voice panel with
 
 ![The autopilot loop: proposal, discussion, build, tests and verdict, then another round until the goal is reached](docs/autopilot-loop.png)
 
-One agent proposes the next step and another looks for its weak points. The first one builds it, your check command tests it, and the second one judges the result against the goal. If something is still missing, a new round starts with the results of the earlier ones. ![Codex builds in the second round while Claude waits for its turn. A speech bubble shows its last message.](docs/autopilot.png)
+One agent proposes the next step and another looks for its weak points. The first one builds it, your check command tests it, and the second one judges the result against the goal. If something is still missing, a new round starts with the results of the earlier ones. ![Codex fixes the build on its second attempt while Claude waits for its turn. A speech bubble shows its last message.](docs/autopilot.png)
 
 The loop ends when the judging agent reports that the goal is reached, or at the limit you set. The defaults are 5 rounds, 40 agent runs and 4 hours.
 
@@ -130,7 +130,7 @@ A stage is an **Agent**, a **Command** or **Your decision**. Click it to set the
 4. When the same failure comes back after a repair, the next prompt says so and asks for a different cause.
 5. An unknown outcome is rejected. It never counts as approval.
 
-![Build is on its second attempt with the output of the failed test](docs/graph-return.png)
+![Build is on its second attempt with the output of the last test run](docs/graph-return.png)
 
 The graph stops and asks you when an agent is blocked, closes without a report, or reaches a limit on attempts, runs or time. Answer in the note field and continue from that stage. Waiting for you does not use the time limit. Runs that need you also appear in **Approvals**.
 

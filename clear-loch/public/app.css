@@ -1,52 +1,71 @@
 @font-face {
-  font-family: Outfit;
-  src: url(/outfit-latin.woff2);
+  font-family: Inter;
+  src: url(/inter-latin.woff2);
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
-  font-family: Outfit;
-  src: url(/outfit-latin-ext.woff2);
+  font-family: Inter;
+  src: url(/inter-latin-ext.woff2);
   font-weight: 100 900;
   unicode-range: U+0100-024F;
   font-display: swap;
 }
 @font-face {
-  font-family: Anton;
-  src: url(/anton-latin.woff2);
+  font-family: 'Inter Tight';
+  src: url(/inter-tight-latin.woff2);
+  font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
-  font-family: Anton;
-  src: url(/anton-latin-ext.woff2);
+  font-family: 'Inter Tight';
+  src: url(/inter-tight-latin-ext.woff2);
+  font-weight: 100 900;
   unicode-range: U+0100-024F;
   font-display: swap;
 }
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url(/jetbrains-mono-latin.woff2);
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url(/jetbrains-mono-latin-ext.woff2);
+  font-weight: 100 800;
+  unicode-range: U+0100-024F;
+  font-display: swap;
+}
+/* The ClearStack look: near-black surfaces, white main buttons, light from below for live state. */
 :root {
   color-scheme: dark;
-  --black: #151515;
-  --panel: #1b1b1b;
-  --raised: #222222;
-  --line: #2e2e2e;
-  --edge: #454340;
-  --faint: #8a877f;
-  --soft: #a8a59e;
-  --text: #f4f1ea;
-  --forest: #004739;
-  --accent: #674afc;
-  --violet-tint: #2a2354;
-  --lilac: #b3a6ff;
-  --green: #6fd39f;
-  --green-edge: #2f7a58;
-  --green-tint: #12302a;
-  --amber: #ff9c7d;
-  --amber-edge: #94523a;
-  --amber-tint: #3a2119;
+  --black: #08080a;
+  --panel: #101013;
+  --raised: #1b1b20;
+  --line: #26262d;
+  --edge: #45454f;
+  --faint: #8d8d9a;
+  --soft: #a9a9b6;
+  --text: #f6f6f8;
+  --ink: #0b0b0d;
+  --accent: #3f78ff;
+  --blue-tint: #121c38;
+  --sky: #8fb0ff;
+  --green: #5fe3a1;
+  --green-edge: #1a7a4c;
+  --green-tint: #0c2a1c;
+  --amber: #ff9a6b;
+  --amber-edge: #8c4423;
+  --amber-tint: #2e170d;
+  --blue-c: #3f78ff;
+  --green-c: #1fce76;
+  --orange-c: #ff6a2b;
   --border: var(--line);
-  --title: Anton, Impact, sans-serif;
-  --m: 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
+  --title: 'Inter Tight', Inter, 'Segoe UI', sans-serif;
+  --m: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
   --side: 256px;
-  --top: 56px;
+  --top: 76px;
   --foot: 30px;
 }
 * {
@@ -57,10 +76,10 @@
 }
 body {
   margin: 0;
-  background: var(--raised);
+  background: var(--black);
   color: var(--text);
   font:
-    15px/1.45 Outfit,
+    15px/1.45 Inter,
     'Segoe UI',
     sans-serif;
 }
@@ -107,7 +126,7 @@ button:focus-visible,
 select:focus-visible,
 a:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--lilac);
+  outline: 2px solid var(--sky);
   outline-offset: 3px;
 }
 i[data-i] {
@@ -147,16 +166,14 @@ p {
   margin: 0;
 }
 h1 {
-  font: 400 clamp(32px, 3vw, 44px)/1.12 var(--title);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font: 450 clamp(34px, 3.2vw, 50px)/1.05 var(--title);
+  letter-spacing: -0.042em;
   overflow-wrap: anywhere;
 }
 h2,
 #taskLabel {
-  font: 400 19px/1.2 var(--title);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font: 500 20px/1.2 var(--title);
+  letter-spacing: -0.022em;
 }
 .truncate {
   overflow: hidden;
@@ -167,9 +184,8 @@ h2,
 #rail {
   position: fixed;
   inset: var(--top) auto var(--foot) 0;
-  background: var(--panel);
+  background: var(--black);
   width: var(--side);
-  border-right: 1px solid var(--line);
   padding: 14px 10px 0;
   display: flex;
   flex-direction: column;
@@ -177,9 +193,8 @@ h2,
   z-index: 5;
 }
 .brand {
-  font: 400 23px/1.1 var(--title);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font: 600 19px/1.1 var(--title);
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -191,7 +206,7 @@ h2,
   gap: 12px;
   font-weight: 440;
   margin: 2px 0;
-  border-radius: 8px;
+  border-radius: 14px;
   text-align: left;
   min-height: 43px;
   line-height: 1.25;
@@ -207,7 +222,7 @@ h2,
 .nav.active,
 .nav.active:hover:enabled {
   color: var(--text);
-  background: var(--forest);
+  background: var(--raised);
 }
 .nav .count:empty {
   display: none;
@@ -215,7 +230,7 @@ h2,
 .nav .count {
   margin-left: auto;
   background: var(--line);
-  border-radius: 6px;
+  border-radius: 9px;
   min-width: 21px;
   padding: 2px 6px;
   font-size: 12px;
@@ -231,9 +246,7 @@ h2,
   color: var(--amber-tint);
 }
 .nav:is(#new, #sessions, #decisions, #people, #preferences) {
-  font: 400 17px/1.2 var(--title);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font: 500 15px/1.2 Inter, 'Segoe UI', sans-serif;
 }
 .nav:is(#new, #sessions, #decisions, #people, #preferences) i {
   width: 17px;
@@ -243,10 +256,8 @@ h2,
   margin: 20px 6px;
 }
 .eyebrow {
-  font-size: 11.5px;
-  font-weight: 540;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--faint);
   padding: 0 10px 8px;
 }
@@ -265,11 +276,11 @@ h2,
 .letter {
   font-weight: 650;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: 9px;
   width: 25px;
   height: 25px;
-  background: var(--violet-tint);
-  color: var(--lilac);
+  background: var(--blue-tint);
+  color: var(--sky);
   display: grid;
   place-items: center;
   flex: none;
@@ -281,7 +292,7 @@ h2,
 #projects i {
   margin-left: auto;
   width: 15px;
-  color: var(--lilac);
+  color: var(--sky);
 }
 #projects .projectCount {
   margin-left: auto;
@@ -292,7 +303,7 @@ h2,
   font-size: 12px;
   gap: 5px;
   font-variant-numeric: tabular-nums;
-  border-radius: 7px;
+  border-radius: 12px;
 }
 #projects .projectCount i {
   margin: 0;
@@ -319,7 +330,7 @@ h2,
   margin-bottom: 20px;
 }
 #recent .nav[aria-current] {
-  background: var(--violet-tint);
+  background: var(--blue-tint);
   color: var(--text);
 }
 .sessionLabel {
@@ -349,7 +360,7 @@ h2,
   color: var(--text);
 }
 .sessionLink:has(.review, .question) .sessionAgents {
-  color: var(--lilac);
+  color: var(--sky);
 }
 .sessionLink:has(.waiting, .quota, .blocked) .sessionAgents {
   color: var(--amber);
@@ -380,7 +391,7 @@ h2,
 }
 .dot.question,
 .dot.review {
-  background: var(--lilac);
+  background: var(--sky);
 }
 .dot.quiet {
   background: var(--soft);
@@ -404,11 +415,14 @@ h2,
 }
 header {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 12px 14px auto;
   z-index: 6;
-  height: var(--top);
-  background: var(--forest);
-  padding: 0 20px;
+  height: 54px;
+  background: #0e0e11e0;
+  backdrop-filter: blur(18px);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0 9px 0 22px;
   font-size: 14px;
 }
 .trail {
@@ -419,7 +433,7 @@ header {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--black);
+  background: var(--raised);
   color: var(--text);
   font-weight: 500;
   padding: 8px 16px;
@@ -433,8 +447,8 @@ header {
   font-size: 13px;
   font-weight: 600;
   color: var(--green);
-  background: var(--black);
-  padding: 7px 14px;
+  background: var(--raised);
+  padding: 9px 15px;
   border-radius: 999px;
   gap: 7px;
   white-space: nowrap;
@@ -494,9 +508,10 @@ main {
   gap: 22px;
 }
 .card {
-  border-radius: 12px;
+  border-radius: 24px;
   background: var(--panel);
-  padding: 20px 22px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 22px 24px;
   min-width: 0;
 }
 .left {
@@ -509,7 +524,7 @@ select,
 input:not([type='checkbox']) {
   background: var(--black);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 10px 13px;
   outline: none;
   width: 100%;
@@ -542,29 +557,29 @@ input::placeholder {
   min-height: 87px;
   background: var(--black);
   border: 1px dashed var(--faint);
-  border-radius: 8px;
+  border-radius: 14px;
   color: var(--text);
   font-size: 14px;
   padding: 16px 9px;
 }
 #drop b {
-  color: var(--lilac);
+  color: var(--sky);
   font-weight: 520;
 }
 #drop i {
   width: 22px;
   height: 22px;
-  color: var(--lilac);
+  color: var(--sky);
 }
 #drop:hover,
 #drop.over {
   border-color: var(--accent);
-  background: var(--violet-tint);
+  background: var(--blue-tint);
 }
 kbd,
 .keybar button {
   font:
-    12px Outfit,
+    12px Inter,
     sans-serif;
   padding: 3px 7px;
   border: 1px solid var(--edge);
@@ -601,7 +616,7 @@ kbd,
   height: 100%;
   background: var(--black);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 14px;
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -639,9 +654,9 @@ kbd,
 #picked,
 .pill {
   font-size: 13px;
-  color: var(--lilac);
+  color: var(--sky);
   padding: 4px 10px;
-  background: var(--violet-tint);
+  background: var(--blue-tint);
   border-radius: 20px;
 }
 #agents {
@@ -651,12 +666,12 @@ kbd,
 }
 .member {
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  border-radius: 18px;
+  background: var(--black);
   overflow: hidden;
 }
 .member.enabled {
-  border-color: var(--accent);
+  border-color: var(--edge);
 }
 .member .row {
   padding: 15px 14px;
@@ -689,7 +704,7 @@ kbd,
 }
 .member.unavailable a {
   font-size: 13px;
-  color: var(--lilac);
+  color: var(--sky);
 }
 .avatar {
   width: 38px;
@@ -697,7 +712,7 @@ kbd,
   display: inline-grid;
   place-items: center;
   flex: none;
-  border-radius: 8px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--c) 10%, var(--black));
   border: 1px solid color-mix(in srgb, var(--c) 25%, var(--raised));
   color: var(--c);
@@ -725,7 +740,7 @@ kbd,
 #zoom {
   height: 33px;
   width: 33px;
-  border-radius: 7px;
+  border-radius: 12px;
   flex: none;
   color: var(--soft);
   place-items: center;
@@ -741,7 +756,7 @@ input[type='checkbox'] {
   width: 36px;
   height: 21px;
   background: var(--edge);
-  border-radius: 12px;
+  border-radius: 20px;
   padding: 3px;
   margin: 0;
   cursor: pointer;
@@ -749,7 +764,7 @@ input[type='checkbox'] {
   vertical-align: middle;
 }
 input[type='checkbox']:checked {
-  background: var(--accent);
+  background: var(--green-c);
 }
 input[type='checkbox']:before {
   content: '';
@@ -770,21 +785,22 @@ input[type='checkbox']:checked:before {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
-  padding: 11px 16px;
-  border-radius: 8px;
-  background: var(--black);
-  border: 1px solid var(--line);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid transparent;
 }
 .btn:hover:enabled {
-  background: var(--line);
+  background: #2a2a31;
 }
 .primary {
-  color: var(--text);
-  background: var(--accent);
-  border: 1px solid var(--accent);
+  color: var(--ink);
+  background: white;
+  border: 1px solid white;
 }
 .primary:hover:enabled {
-  background: #573bea;
+  color: var(--ink);
+  background: #dedee6;
 }
 #launch {
   width: 100%;
@@ -793,8 +809,9 @@ input[type='checkbox']:checked:before {
 }
 #launch:disabled {
   opacity: 1;
-  background: var(--accent);
-  color: var(--lilac);
+  background: var(--raised);
+  border-color: transparent;
+  color: var(--faint);
 }
 #launch i {
   width: 17px;
@@ -840,7 +857,7 @@ select {
   font-weight: 500;
   padding: 6px 10px;
   gap: 7px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--raised);
 }
 #projectLive i {
@@ -863,7 +880,7 @@ select {
 }
 #duplicate {
   font-size: 14px;
-  color: var(--lilac);
+  color: var(--sky);
   background: transparent;
   border: 1px dashed var(--edge);
   width: 100%;
@@ -871,8 +888,8 @@ select {
   padding: 10px;
 }
 #duplicate:hover:enabled {
-  color: var(--lilac);
-  background: var(--violet-tint);
+  color: var(--sky);
+  background: var(--blue-tint);
 }
 #duplicate i {
   width: 16px;
@@ -887,10 +904,10 @@ select {
   width: 100%;
   cursor: zoom-in;
   margin-top: 12px;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 .hub {
-  --c: #b3a6ff;
+  --c: var(--sky);
   font: 15px/1.26 var(--title);
   letter-spacing: 0.6px;
 }
@@ -898,7 +915,7 @@ select {
   transform: rotate(45deg);
   width: 37px;
   height: 37px;
-  border-radius: 8px;
+  border-radius: 14px;
   margin: 4.5px;
 }
 .hub svg {
@@ -918,10 +935,10 @@ dialog {
   padding: 26px;
   width: min(470px, 93vw);
   max-height: 92vh;
-  background: var(--raised);
+  background: var(--panel);
   color: var(--text);
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: 28px;
 }
 dialog::backdrop {
   background: #07070ac9;
@@ -947,8 +964,8 @@ dialog #custom {
   margin-top: 8px;
 }
 #browse {
-  color: var(--lilac);
-  background: var(--violet-tint);
+  color: var(--sky);
+  background: var(--blue-tint);
   border-color: var(--accent);
   height: 44px;
   flex-shrink: 0;
@@ -975,7 +992,7 @@ dialog #custom {
   padding: 8px 13px;
 }
 #places button.here {
-  background: var(--violet-tint);
+  background: var(--blue-tint);
   border-color: var(--accent);
   color: var(--text);
 }
@@ -990,7 +1007,7 @@ dialog #custom {
 #folderFilter {
   margin-top: 12px;
   width: 100%;
-  border-radius: 8px;
+  border-radius: 14px;
   font-size: 14px;
   background: var(--black);
   border: 1px solid var(--edge);
@@ -1001,7 +1018,7 @@ dialog #custom {
   padding: 5px;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: 14px;
   height: clamp(155px, 35dvh, 350px);
   margin-top: 10px;
   overflow: auto;
@@ -1016,7 +1033,7 @@ dialog #custom {
   white-space: normal;
 }
 #folderItems .nav i:first-child {
-  color: var(--lilac);
+  color: var(--sky);
 }
 #folderItems .nav i:last-child {
   color: var(--soft);
@@ -1107,7 +1124,7 @@ dialog #custom {
   background: var(--raised);
   color: var(--amber);
   border: 1px solid var(--amber-edge);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 13px 15px;
 }
 #toast {
@@ -1137,7 +1154,7 @@ dialog #toast {
 #askInChat {
   grid-column:1/-1;
   margin: 9px 0;
-  color: var(--lilac);
+  color: var(--sky);
 }
 html {
   scrollbar-gutter: stable;
@@ -1151,7 +1168,7 @@ html {
   padding: 0 16px;
   gap: 18px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--panel);
   margin: 0 0 16px;
   text-align: left;
@@ -1161,7 +1178,7 @@ html {
 }
 #pulseBar:hover,
 #pulseBar:focus-visible {
-  border-color: var(--lilac);
+  border-color: var(--sky);
   background: var(--raised);
 }
 #pulseBar,
@@ -1172,7 +1189,7 @@ html {
   --tone: var(--green);
 }
 :is(#pulseBar, .pulseAgent):is([data-state='question'], [data-state='review']) {
-  --tone: var(--lilac);
+  --tone: var(--sky);
 }
 :is(#pulseBar, .pulseAgent):is(
   [data-state='waiting'],
@@ -1196,7 +1213,7 @@ html {
   color: var(--tone);
 }
 .pulseOpen {
-  color: var(--lilac);
+  color: var(--sky);
   gap: 4px;
 }
 .pulseHeading i,
@@ -1242,7 +1259,7 @@ html {
   position: sticky;
   top: -26px;
   padding: 14px 0;
-  background: var(--raised);
+  background: var(--panel);
   z-index: 2;
 }
 #pulseList {
@@ -1352,7 +1369,7 @@ html {
   font: 13px/1.55 var(--m);
   color: var(--text);
   padding: 14px 16px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--black);
   border: 1px solid var(--line);
 }
@@ -1419,9 +1436,9 @@ html {
   margin-top: 3px;
 }
 .decision-options [data-scope='session'] {
-  color: var(--lilac);
+  color: var(--sky);
   border-color: var(--accent);
-  background: var(--violet-tint);
+  background: var(--blue-tint);
 }
 .decision-options [data-scope='session']:hover:enabled {
   background: var(--accent);
@@ -1433,7 +1450,7 @@ html {
 .broad-access {
   margin-top: 14px;
   background: var(--raised);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 14px 15px;
   color: var(--amber);
   overflow-wrap: anywhere;
@@ -1497,7 +1514,7 @@ html {
   color: var(--soft);
 }
 .sessionCard:hover > i {
-  color: var(--lilac);
+  color: var(--sky);
 }
 .sessionCard .row > .flex {
   flex-shrink: 0;
@@ -1525,7 +1542,7 @@ html {
   font-size: 14px;
 }
 .sessionCard .excerpt span {
-  color: var(--lilac);
+  color: var(--sky);
 }
 .sessionCard div > .flex {
   gap: 6px 16px;
@@ -1545,7 +1562,7 @@ html {
   margin-bottom: 12px;
 }
 .roomMeta button {
-  color: var(--lilac);
+  color: var(--sky);
   gap: 6px;
 }
 .roomMeta i {
@@ -1574,7 +1591,7 @@ html {
 }
 #recap .flex,
 #handoff .flex {
-  color: var(--lilac);
+  color: var(--sky);
   font-weight: 510;
   gap: 8px;
   flex-wrap: wrap;
@@ -1621,7 +1638,7 @@ html {
 #sessionSettings summary,
 #briefBody summary {
   cursor: pointer;
-  color: var(--lilac);
+  color: var(--sky);
   font-size: 14px;
 }
 #contextText {
@@ -1664,7 +1681,7 @@ html {
   font-weight: 500;
   line-height: 1.5;
   padding: 1px 8px;
-  border-radius: 6px;
+  border-radius: 9px;
   background: var(--line);
   color: var(--text);
 }
@@ -1785,17 +1802,17 @@ html {
 #liveFlow {
   margin: 0 0 14px;
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: 24px;
 }
 #attention {
   container-type: inline-size;
   margin: 0 0 18px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--panel);
 }
 .checkIn {
-  --tone: var(--lilac);
+  --tone: var(--sky);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 12px;
@@ -1817,7 +1834,7 @@ html {
 .checkIn .avatar {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 .checkIn .avatar svg,
 .checkIn .avatar i {
@@ -1825,7 +1842,7 @@ html {
   height: 20px;
 }
 .checkIn .avatar.hub {
-  --c: var(--lilac);
+  --c: var(--sky);
 }
 .checkIn .avatar.hub svg {
   transform: none;
@@ -1881,7 +1898,7 @@ html {
   height: 15px;
 }
 .checkActions .reply {
-  background: var(--violet-tint);
+  background: var(--blue-tint);
   border-color: var(--accent);
   color: var(--text);
 }
@@ -1900,7 +1917,7 @@ html {
   color: var(--soft);
   white-space: nowrap;
   flex-wrap: nowrap;
-  border-radius: 8px;
+  border-radius: 14px;
   padding-inline: 7px;
 }
 .checkLater:hover {
@@ -2002,21 +2019,19 @@ html {
 }
 .keybar button {
   padding: 7px 12px;
-  border-radius: 8px;
+  border-radius: 14px;
   font-size: 14px;
   color: var(--soft);
 }
 #tablist button {
   padding: 9px 2px 7px;
-  border-bottom: 3px solid transparent;
-  font: 400 16px/1.2 var(--title);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  border-bottom: 2px solid transparent;
+  font: 500 14.5px/1.2 Inter, 'Segoe UI', sans-serif;
   color: var(--soft);
 }
 #tablist button.selected {
   color: var(--text);
-  border-bottom-color: var(--accent);
+  border-bottom-color: white;
 }
 #termHead {
   padding: 12px 17px;
@@ -2043,7 +2058,7 @@ html {
 .watch {
   background: var(--black);
   border: 1px solid var(--border);
-  border-radius: 13px;
+  border-radius: 20px;
   overflow: hidden;
   min-width: 0;
 }
@@ -2075,7 +2090,7 @@ html {
 .watch .avatar {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 .watch .avatar svg,
 .watch .avatar i {
@@ -2166,7 +2181,7 @@ main:has(#room:not([hidden])) {
 .usageTabs {
   margin-top: 14px;
   background: var(--black);
-  border-radius: 8px;
+  border-radius: 14px;
   gap: 4px;
   padding: 4px;
 }
@@ -2175,7 +2190,7 @@ main:has(#room:not([hidden])) {
   padding: 6px;
   font-size: 13px;
   color: var(--soft);
-  border-radius: 6px;
+  border-radius: 9px;
 }
 .usageTabs button[aria-pressed='true'] {
   background: var(--line);
@@ -2193,7 +2208,7 @@ main:has(#room:not([hidden])) {
 .agentUsage .avatar {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: 12px;
 }
 .agentUsage .avatar svg,
 .agentUsage .avatar i {
@@ -2202,7 +2217,7 @@ main:has(#room:not([hidden])) {
 }
 .agentUsage .btn {
   margin-left: auto;
-  color: var(--lilac);
+  color: var(--sky);
 }
 .agentUsage > .flex {
   gap: 6px;
@@ -2256,11 +2271,11 @@ main:has(#room:not([hidden])) {
   background: var(--line);
 }
 .agentUsage progress::-webkit-progress-value {
-  background: var(--c, var(--lilac));
+  background: var(--c, var(--sky));
   border-radius: 4px;
 }
 .agentUsage progress::-moz-progress-bar {
-  background: var(--c, var(--lilac));
+  background: var(--c, var(--sky));
   border-radius: 4px;
 }
 .agentUsage .usageDetail {
@@ -2288,7 +2303,7 @@ main:has(#room:not([hidden])) {
   margin-top: 6px;
   border: 1px solid var(--accent);
   background: var(--raised);
-  border-radius: 8px;
+  border-radius: 14px;
   color: var(--text);
   padding: 10px;
   font-size: 13px;
@@ -2308,7 +2323,7 @@ main:has(#room:not([hidden])) {
   padding: 12px 16px;
   background: var(--raised);
   border: 1px solid var(--amber-edge);
-  border-radius: 12px;
+  border-radius: 20px;
   gap: 10px;
   margin-bottom: 12px;
   flex-wrap: wrap;
@@ -2327,7 +2342,7 @@ main:has(#room:not([hidden])) {
   padding: 13px;
 }
 #notePanel.over {
-  border-color: var(--lilac);
+  border-color: var(--sky);
   outline: 1px solid var(--accent);
 }
 #leadPicker,
@@ -2360,14 +2375,14 @@ main:has(#room:not([hidden])) {
 .routeAction,
 #leadAdvice summary,
 #comparePanel summary {
-  color: var(--lilac);
+  color: var(--sky);
   font-weight: 500;
   cursor: pointer;
   font-size: 13px;
 }
 .routeAction {
-  background: var(--violet-tint);
-  border-radius: 7px;
+  background: var(--blue-tint);
+  border-radius: 12px;
   padding: 6px 9px;
   min-height: 29px;
   line-height: 1.3;
@@ -2424,7 +2439,7 @@ main:has(#room:not([hidden])) {
   font: inherit;
   padding: 9px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--black);
   color: var(--text);
 }
@@ -2435,11 +2450,11 @@ main:has(#room:not([hidden])) {
   color: var(--green);
 }
 #feed .own {
-  --c: var(--lilac);
+  --c: var(--sky);
 }
 #feed .own .avatar {
-  color: var(--lilac);
-  background: var(--violet-tint);
+  color: var(--sky);
+  background: var(--blue-tint);
 }
 .localNotes {
   padding-bottom: 10px;
@@ -2466,10 +2481,10 @@ main:has(#room:not([hidden])) {
   padding: 7px 9px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--lilac);
+  color: var(--sky);
   border: 1px dashed var(--accent);
   background: var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
 }
 #noteAttach i {
   width: 15px;
@@ -2483,8 +2498,8 @@ main:has(#room:not([hidden])) {
 }
 #noteAttach:hover,
 #notePanel.over #noteAttach {
-  border-color: var(--lilac);
-  background: var(--violet-tint);
+  border-color: var(--sky);
+  background: var(--blue-tint);
 }
 #noteGallery:not(:empty) {
   display: grid;
@@ -2540,7 +2555,7 @@ main:has(#room:not([hidden])) {
   color: var(--text);
   border: 1px solid var(--edge);
   background: var(--black);
-  border-radius: 8px;
+  border-radius: 14px;
 }
 #noteText:focus {
   outline: 1px solid var(--accent);
@@ -2731,7 +2746,7 @@ main:has(#room:not([hidden])) {
   height: 15px;
 }
 .btn.recover {
-  color: var(--lilac);
+  color: var(--sky);
   font-size: 13px;
 }
 .btn.recover.quiet {
@@ -2742,7 +2757,7 @@ main:has(#room:not([hidden])) {
 .recovery-step {
   border: 1px solid var(--edge);
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: 20px;
   padding: 17px;
   margin-top: 14px;
 }
@@ -2760,8 +2775,9 @@ main:has(#room:not([hidden])) {
   font-size: 14px;
 }
 #recoverReconnect {
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--ink);
+  background: white;
+  border-color: white;
 }
 #recoverRestart {
   color: var(--amber);
@@ -2796,7 +2812,7 @@ main:has(#room:not([hidden])) {
   inset: 0;
   z-index: 10;
   padding: 18px;
-  background: var(--raised);
+  background: var(--black);
   overflow: auto;
 }
 .big #liveFlow,
@@ -2811,7 +2827,7 @@ main:has(#room:not([hidden])) {
   margin-bottom: 10px;
   padding: 5px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--panel);
 }
 .chatStep {
@@ -2827,7 +2843,7 @@ main:has(#room:not([hidden])) {
   cursor: pointer;
 }
 .chatStep:hover {
-  color: var(--lilac);
+  color: var(--sky);
 }
 @media (max-width: 860px), (min-width: 1101px) and (max-width: 1250px) {
   .chatStep {
@@ -2907,7 +2923,7 @@ main:has(#room:not([hidden])) {
     margin: 0;
   }
   header {
-    padding: 0 14px;
+    padding: 0 8px;
   }
   #rail {
     display: none;
@@ -2947,6 +2963,7 @@ main:has(#room:not([hidden])) {
     display: none;
   }
   :root {
+    --top: 70px;
     --foot: calc(62px + env(safe-area-inset-bottom));
   }
   #status {
@@ -2970,7 +2987,7 @@ main:has(#room:not([hidden])) {
     font-weight: 600;
   }
   #dock button.active {
-    border-top-color: var(--accent);
+    border-top-color: white;
     color: var(--text);
   }
   #dock .count {
@@ -3030,7 +3047,7 @@ main:has(#room:not([hidden])) {
     font-size: 13px;
   }
   .brand {
-    font-size: 20px;
+    font-size: 16px;
   }
   #lang {
     width: 48px;
@@ -3059,7 +3076,7 @@ main:has(#room:not([hidden])) {
     width: 18px;
   }
   .card {
-    border-radius: 13px;
+    border-radius: 20px;
   }
   #task {
     font-size: 16px;

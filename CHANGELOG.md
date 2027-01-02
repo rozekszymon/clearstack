@@ -7,6 +7,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Who judges on a team map is the Claude account signed in on the map's computer (`~/.claude.json`), matched to `ui.team`; nobody judges under another's name.
 
+### Changed
+
+- One look for ClearLOCH, ClearMap, ClearMotion and ClearExplorer: black surfaces, Inter type, white main buttons and light from
+  below that shows state (blue works, green passed, orange needs you). New banner, app icon, screenshots and diagrams. Fonts
+  ship with ClearLOCH, ClearMotion and ClearExplorer, so those three load nothing from the network for the look.
+
 ### Added
 
 - README lists what has not been tested in real use yet.
@@ -20,6 +26,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- ClearMap: the "Who is judging?" window fits a phone screen.
 - ClearLOCH: a paired phone can no longer browse the computer's folders or add projects, as the README says. A pairing
   ends after 180 days on the computer too.
 - ClearExplorer: `--read-only` and `--no-browser` work as documented. A bare flag was ignored, so `--read-only` started

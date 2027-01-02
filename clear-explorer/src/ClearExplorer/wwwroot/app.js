@@ -400,7 +400,7 @@ function openTab(key, title, build) {
 function activate(tab) {
   if (state.active && state.active !== tab) state.active.el.dispatchEvent(new Event("deactivate"));
   state.active = tab;
-  $("view").replaceChildren(tab ? tab.el : h("div", { class: "empty" }, h("h1", { text: "PICK A RESOURCE" }), h("p", { class: "accent", text: "ENTRA ID. RBAC ONLY. NO KEYS." })));
+  $("view").replaceChildren(tab ? tab.el : h("div", { class: "empty" }, h("h1", { text: "Pick a resource" }), h("p", { class: "accent", text: "Entra ID. RBAC only. No keys." })));
   renderTabs();
 }
 
@@ -1245,7 +1245,7 @@ function prefetch(sub) {
 
 async function start() {
   if (!token) {
-    $("view").replaceChildren(h("div", { class: "empty" }, h("h1", { text: "OPEN FROM THE TERMINAL" }), h("p", { class: "muted", text: "Use the link ClearExplorer printed when it started: it carries this run's access token." })));
+    $("view").replaceChildren(h("div", { class: "empty" }, h("h1", { text: "Open from the terminal" }), h("p", { class: "muted", text: "Use the link ClearExplorer printed when it started: it carries this run's access token." })));
     return;
   }
   document.querySelectorAll(".sections button").forEach((b) => b.addEventListener("click", () => {

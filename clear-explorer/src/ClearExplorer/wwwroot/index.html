@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClearExplorer</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">CLEAR EXPLORER</div>
+    <div class="brand">ClearExplorer</div>
     <label class="sub-picker">
       <span class="sr-only">Subscription</span>
       <select id="subscription" aria-label="Subscription"></select>
@@ -43,8 +43,8 @@
       <div id="tabs" class="tabs" role="tablist"></div>
       <section id="view" class="view">
         <div class="empty">
-          <h1>PICK A RESOURCE</h1>
-          <p class="accent">ENTRA ID. RBAC ONLY. NO KEYS.</p>
+          <h1>Pick a resource</h1>
+          <p class="accent">Entra ID. RBAC only. No keys.</p>
           <p class="muted">Storage and Cosmos DB tables, blobs and queues, Service Bus queues and topics, and App Service settings, read with your own Azure sign-in.</p>
         </div>
       </section>
@@ -60,7 +60,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <dialog id="confirm" class="confirm">
     <form method="dialog">
-      <span class="pill danger" id="confirm-pill">CONFIRM</span>
+      <span class="pill danger" id="confirm-pill">Confirm</span>
       <h2 id="confirm-title"></h2>
       <p id="confirm-text"></p>
       <label for="confirm-input"><span>Type <code id="confirm-expected"></code> to confirm</span></label>
