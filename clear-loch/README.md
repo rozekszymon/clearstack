@@ -130,7 +130,7 @@ A stage is an **Agent**, a **Command** or **Your decision**. Click it to set the
 4. When the same failure comes back after a repair, the next prompt says so and asks for a different cause.
 5. An unknown outcome is rejected. It never counts as approval.
 
-![Build is on its second attempt with the output of the last test run](docs/graph-return.png)
+![Build is on its second attempt with the output of the failed test](docs/graph-return.png)
 
 The graph stops and asks you when an agent is blocked, closes without a report, or reaches a limit on attempts, runs or time. Answer in the note field and continue from that stage. Waiting for you does not use the time limit. Runs that need you also appear in **Approvals**.
 
