@@ -47,7 +47,7 @@ The agents share the working directory. **Coordinated** gives the first agent th
 | Change reasoning effort | **Effort** shows the proposed command. Check the agent's terminal for confirmation. A CLI may remember this choice. |
 | Recover a stalled terminal | **Retry → Reconnect** restores the view. **Restart agent** replaces only that process. The replacement gets the original task, screenshots and shared chat. Restarting can interrupt work and consume more quota. |
 
-The small robots show what each CLI is doing. A busy robot types, a robot with a raised hand needs you, and a speech bubble shows the start of a real message from the session. A letter flies between them when a new message arrives. They read the same status as the rest of the page, so they never claim work that the terminal does not report.
+The small robots show what each CLI is doing. Each CLI has its own head shape, and the light from below is its state: blue works, orange needs you, green has finished and grey waits. A speech bubble shows the start of a real message from the session. A letter flies between them when a new message arrives. They read the same status as the rest of the page, so they never claim work that the terminal does not report.
 
 ### Compare the work
 
